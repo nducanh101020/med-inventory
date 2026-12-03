@@ -1,0 +1,38 @@
+{
+  ".agents/skills/grill-me/agents/openai.yaml": {
+    "mtime": 1796223775.5720148,
+    "seen": 1796232815.397386,
+    "ast_hash": "4f8d07281108635f083a7984848d404b",
+    "semantic_hash": "4f8d07281108635f083a7984848d404b"
+  },
+  "skills-lock.json": {
+    "mtime": 1796281886.0802906,
+    "seen": 1796303963.0750406,
+    "ast_hash": "f293af3afaea06f34419dcc859b4385d",
+    "semantic_hash": "f293af3afaea06f34419dcc859b4385d"
+  },
+  ".agents/skills/grill-me/SKILL.md": {
+    "mtime": 1796223775.5720148,
+    "seen": 1796232815.397386,
+    "ast_hash": "d235df798736c9a2de127ef44ec17c5c",
+    "semantic_hash": "d235df798736c9a2de127ef44ec17c5c"
+  },
+  "PLAN_NGHIEP_VU.md": {
+    "mtime": 1796311629.3468292,
+    "seen": 1796312127.2349982,
+    "ast_hash": "c8efb6dedad22562e0c7b130ffc02b27",
+    "semantic_hash": "c8efb6dedad22562e0c7b130ffc02b27"
+  },
+  "README.md": {
+    "mtime": 1796224699.7812276,
+    "seen": 1796232815.397386,
+    "ast_hash": "2b5b24b834bd7def611b66d0fea355e2",
+    "semantic_hash": "2b5b24b834bd7def611b66d0fea355e2"
+  },
+  "SPEC.md": {
+    "mtime": 1796311932.9296496,
+    "seen": 1796312127.2349982,
+    "ast_hash": "4361f309acaf625fb41293be889ffba8",
+    "semantic_hash": "4361f309acaf625fb41293be889ffba8"
+  }
+}
