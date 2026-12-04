@@ -4,11 +4,11 @@
 
 **Blocked by:** 02 (Screen 4 (Tenders) Endpoints & Vietnamese Parsing Foundation)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] `TongHop` parser reads `A:K`, trims identifiers while preserving Vietnamese diacritics (`BỘ 001`), parses comma-decimal currency (`750.000,00`), and keys rows by normalized **Mã VT** (`.trim().toUpperCase()`).
-- [ ] `NhapKho` and `XuatKho` parsers trim whitespace-padded headers (`" Số lượng "`, `" Đơn giá "`, `" Thành tiền "`), skip trailing space-only blank rows, and join across `TongHop!A ↔ NhapKho!E ↔ XuatKho!D` case-insensitively (e.g., matching `ure019` to `URE019`).
-- [ ] **Cảnh báo date** selects the earliest valid `Hạn sử dụng` in `NhapKho!H` per normalized **Mã VT**, ignores blanks and sentinel dates with year `>= 2050` (e.g., `31/12/2050`), and classifies into `NONE_LONG_TERM`, `EXPIRED` (with `Tồn cuối kỳ > 0`), `CRITICAL_3M`, `WARNING_6M`, and `OK`, alongside 3-tier stock status (`OUT_OF_STOCK`, `LOW_STOCK`, `OK`).
-- [ ] `GET /api/v1/main-warehouse` and `GET /api/v1/main-warehouse/:maVt/history` validate inputs via `zod` (`StandardSchemaValidationPipe`), isolate per-user caches (`?refresh=true`), and return structured `PERMISSION_DENIED` payloads on 403/404.
-- [ ] Pure domain service logic is decoupled from HTTP and verified end-to-end via `supertest` against `AppModule` using real-shape slices from `TongHop`, `NhapKho`, and `XuatKho`.
-- [ ] Follow `nestjs-best-practices` (DI injection tokens, feature-module isolation, constructor injection, error handling, caching) while using `zod` (`StandardSchemaValidationPipe` per `AGENTS.md`) instead of `class-validator`.
+- [x] `TongHop` parser reads `A:K`, trims identifiers while preserving Vietnamese diacritics (`BỘ 001`), parses comma-decimal currency (`750.000,00`), and keys rows by normalized **Mã VT** (`.trim().toUpperCase()`).
+- [x] `NhapKho` and `XuatKho` parsers trim whitespace-padded headers (`" Số lượng "`, `" Đơn giá "`, `" Thành tiền "`), skip trailing space-only blank rows, and join across `TongHop!A ↔ NhapKho!E ↔ XuatKho!D` case-insensitively (e.g., matching `ure019` to `URE019`).
+- [x] **Cảnh báo date** selects the earliest valid `Hạn sử dụng` in `NhapKho!H` per normalized **Mã VT**, ignores blanks and sentinel dates with year `>= 2050` (e.g., `31/12/2050`), and classifies into `NONE_LONG_TERM`, `EXPIRED` (with `Tồn cuối kỳ > 0`), `CRITICAL_3M`, `WARNING_6M`, and `OK`, alongside 3-tier stock status (`OUT_OF_STOCK`, `LOW_STOCK`, `OK`).
+- [x] `GET /api/v1/main-warehouse` and `GET /api/v1/main-warehouse/:maVt/history` validate inputs via `zod` (`StandardSchemaValidationPipe`), isolate per-user caches (`?refresh=true`), and return structured `PERMISSION_DENIED` payloads on 403/404.
+- [x] Pure domain service logic is decoupled from HTTP and verified end-to-end via `supertest` against `AppModule` using real-shape slices from `TongHop`, `NhapKho`, and `XuatKho`.
+- [x] Follow `nestjs-best-practices` (DI injection tokens, feature-module isolation, constructor injection, error handling, caching) while using `zod` (`StandardSchemaValidationPipe` per `AGENTS.md`) instead of `class-validator`.

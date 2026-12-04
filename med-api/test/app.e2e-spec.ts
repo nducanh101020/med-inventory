@@ -339,6 +339,182 @@ const SAMPLE_NHAP_SU_DUNG_GRID: string[][] = [
   ],
 ];
 
+const SAMPLE_TONG_HOP_GRID: string[][] = [
+  ['BÁO CÁO KHO CHÍNH'],
+  [],
+  [
+    'Mã VT',
+    'Tên dùng chung',
+    'Tên thương mại',
+    'Quy cách',
+    'ĐVT',
+    'Tồn đầu',
+    'Nhập',
+    'Xuất',
+    'Tồn cuối',
+    'Giá trị tồn cuối',
+    'Số hợp đồng',
+  ],
+  [
+    '  BỘ 001 ',
+    'Bộ dụng cụ mở khí quản',
+    'Canuy mở khí quản số 7',
+    'Hộp 1 bộ',
+    'Bộ',
+    '10',
+    '5',
+    '0',
+    '15',
+    '750.000,00',
+    'HD26-01',
+  ],
+  [
+    'URE019',
+    'Dây dẫn niệu quản',
+    'Dây JJ 6Fr',
+    'Cái',
+    'Cái',
+    '20',
+    '10',
+    '25',
+    '5',
+    '1.250.000',
+    'HD26-02',
+  ],
+  [
+    'MAY001',
+    'Giấy in nhiệt 5,5 cm',
+    'Giấy in nhiệt',
+    'Cuộn',
+    'Cuộn',
+    '30',
+    '0',
+    '5',
+    '25',
+    '250.000',
+    'HD26-04',
+  ],
+];
+
+const SAMPLE_NHAP_KHO_GRID: string[][] = [
+  [
+    'STT',
+    'Ngày nhập',
+    'Số hóa đơn',
+    'Số chứng từ',
+    'ID vật tư',
+    'Tên vật tư / hóa chất',
+    'Lô date',
+    'Hạn sử dụng',
+    ' Số lượng ',
+    ' Đơn giá ',
+    ' Thành tiền ',
+    'Đơn vị tính',
+  ],
+  [
+    '1',
+    '01/09/2026',
+    'INV-01',
+    'PN-01',
+    'bộ 001',
+    'Bộ dụng cụ mở khí quản',
+    'L01',
+    '15/11/2026',
+    '  5 ',
+    ' 50.000 ',
+    ' 250.000 ',
+    'Bộ',
+  ],
+  [
+    '2',
+    '01/09/2026',
+    'INV-02',
+    'PN-02',
+    'URE019',
+    'Dây dẫn niệu quản',
+    'L02',
+    '31/12/2050',
+    '5',
+    '250.000',
+    '1.250.000',
+    'Cái',
+  ],
+  [
+    '3',
+    '15/09/2026',
+    'INV-03',
+    'PN-03',
+    'URE019',
+    'Dây dẫn niệu quản',
+    'L03',
+    '01/02/2028',
+    '5',
+    '250.000',
+    '1.250.000',
+    'Cái',
+  ],
+  [
+    '4',
+    '01/08/2026',
+    'INV-06',
+    'PN-06',
+    'MAY001',
+    'Giấy in nhiệt 5,5 cm',
+    'L06',
+    '31/12/2050',
+    '30',
+    '10.000',
+    '300.000',
+    'Cuộn',
+  ],
+  [' ', ' ', ' ', ' ', '  ', '  ', '  ', ' ', '  ', '  ', '  ', ' '],
+];
+
+const SAMPLE_XUAT_KHO_GRID: string[][] = [
+  [
+    'STT',
+    'Ngày sử dụng',
+    'Số phiếu',
+    'ID VT',
+    'Tên vật tư / hóa chất',
+    'Loại vật tư',
+    'Khoa phòng',
+    'Đơn vị tính',
+    'Số lượng sử dụng',
+    'Đơn giá',
+    'Giá trị sử dụng',
+    'Ghi chú',
+  ],
+  [
+    '1',
+    '10/09/2026',
+    'PX-01',
+    'ure019',
+    'Dây dẫn niệu quản',
+    'Vật tư',
+    'Khoa Ngoại',
+    'Cái',
+    '  10 ',
+    ' 250.000 ',
+    ' 2.500.000 ',
+    'Xuất sử dụng',
+  ],
+  [
+    '2',
+    '25/09/2026',
+    'PX-02',
+    'URE019',
+    'Dây dẫn niệu quản',
+    'Vật tư',
+    'Kho lẻ tây y',
+    'Cái',
+    '15',
+    '250.000',
+    '3.750.000',
+    'Bổ sung kho lẻ',
+  ],
+];
+
 describe('Application (e2e)', () => {
   let app: INestApplication<App>;
   let verifyCalls: string[];
@@ -355,6 +531,10 @@ describe('Application (e2e)', () => {
       { sub: 'sub-alice', email: 'alice@hospital.vn', name: 'Alice' },
     ],
     ['token-bob', { sub: 'sub-bob', email: 'bob@hospital.vn', name: 'Bob' }],
+    [
+      'token-charlie',
+      { sub: 'sub-charlie', email: 'charlie@hospital.vn', name: 'Charlie' },
+    ],
   ]);
 
   const fakeTokenVerifier: GoogleTokenVerifierPort = {
@@ -393,6 +573,19 @@ describe('Application (e2e)', () => {
           ranges: {
             'XNT_KHOLE!A1:Z': SAMPLE_XNT_KHOLE_GRID,
             'nhap_su_dung kho le!A1:O': SAMPLE_NHAP_SU_DUNG_GRID,
+          },
+        };
+      }
+      if (
+        (accessToken === 'token-alice' || accessToken === 'token-charlie') &&
+        spreadsheetId === 'main-sheet'
+      ) {
+        return {
+          status: 'OK',
+          ranges: {
+            'TongHop!A1:K': SAMPLE_TONG_HOP_GRID,
+            'NhapKho!A1:L': SAMPLE_NHAP_KHO_GRID,
+            'XuatKho!A1:L': SAMPLE_XUAT_KHO_GRID,
           },
         };
       }
@@ -851,6 +1044,139 @@ describe('Application (e2e)', () => {
     await request(app.getHttpServer())
       .get('/api/v1/retail-warehouse?from=not-a-date')
       .set('Authorization', 'Bearer token-bob')
+      .expect(400);
+  });
+
+  it('GET /api/v1/main-warehouse requires bearer auth (401 without token)', async () => {
+    await request(app.getHttpServer())
+      .get('/api/v1/main-warehouse')
+      .expect(401);
+  });
+
+  it('GET /api/v1/main-warehouse returns TongHop items with expiry/stock alerts, caches per user, supports ?refresh=true, and returns PERMISSION_DENIED for unauthorized users', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/main-warehouse')
+      .set('Authorization', 'Bearer token-alice')
+      .expect(200);
+
+    expect(res.body).toMatchObject({
+      status: 'OK',
+      meta: { spreadsheetId: 'main-sheet' },
+      kpis: {
+        totalItems: 3,
+        totalClosingValueVnd: 2250000,
+        expiredCount: 1,
+        lowStockCount: 1,
+      },
+    });
+    expect(res.body.items[0]).toMatchObject({
+      maVt: 'BỘ 001',
+      closingValueVnd: 750000,
+      nearestInboundExpiry: '2026-11-15',
+      expiryAlertStatus: 'EXPIRED',
+      stockStatus: 'OK',
+    });
+    expect(res.body.items[1]).toMatchObject({
+      maVt: 'URE019',
+      nearestInboundExpiry: '2028-02-01',
+      expiryAlertStatus: 'OK',
+      stockStatus: 'LOW_STOCK',
+    });
+    expect(res.body.items[2]).toMatchObject({
+      maVt: 'MAY001',
+      nearestInboundExpiry: null,
+      expiryAlertStatus: 'NONE_LONG_TERM',
+    });
+    expect(fetchRangesCalls).toHaveLength(1);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/main-warehouse')
+      .set('Authorization', 'Bearer token-alice')
+      .expect(200);
+    expect(fetchRangesCalls).toHaveLength(1);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/main-warehouse')
+      .set('Authorization', 'Bearer token-charlie')
+      .expect(200);
+    expect(fetchRangesCalls).toHaveLength(2);
+    expect(fetchRangesCalls[1].token).toBe('token-charlie');
+
+    await request(app.getHttpServer())
+      .get('/api/v1/main-warehouse?refresh=true')
+      .set('Authorization', 'Bearer token-alice')
+      .expect(200);
+    expect(fetchRangesCalls).toHaveLength(3);
+
+    const denied = await request(app.getHttpServer())
+      .get('/api/v1/main-warehouse')
+      .set('Authorization', 'Bearer token-bob')
+      .expect(200);
+
+    expect(denied.body).toMatchObject({
+      status: 'PERMISSION_DENIED',
+      spreadsheetId: 'main-sheet',
+      screen: 'main-warehouse',
+    });
+  });
+
+  it('GET /api/v1/main-warehouse/:maVt/history returns dual-tab NhapKho & XuatKho history with case-insensitive join and filters', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/main-warehouse/ure019/history')
+      .set('Authorization', 'Bearer token-alice')
+      .expect(200);
+
+    expect(res.body).toMatchObject({
+      status: 'OK',
+      maVt: 'ure019',
+      totals: {
+        inboundCount: 2,
+        totalInboundQty: 10,
+        totalInboundValueVnd: 2500000,
+        outboundCount: 2,
+        totalOutboundQty: 25,
+        totalOutboundValueVnd: 6250000,
+      },
+    });
+    expect(res.body.item).toMatchObject({ maVt: 'URE019' });
+    expect(res.body.inboundReceipts.map((r: { lotNumber: string }) => r.lotNumber)).toEqual(['L03', 'L02']);
+    expect(res.body.outboundDispatches.map((d: { voucherNo: string }) => d.voucherNo)).toEqual(['PX-02', 'PX-01']);
+
+    const filteredRes = await request(app.getHttpServer())
+      .get(
+        '/api/v1/main-warehouse/URE019/history?from=2026-09-15&to=2026-09-30&department=Kho%20l%E1%BA%BB%20t%C3%A2y%20y',
+      )
+      .set('Authorization', 'Bearer token-alice')
+      .expect(200);
+
+    expect(filteredRes.body.inboundReceipts).toHaveLength(1);
+    expect(filteredRes.body.outboundDispatches).toHaveLength(1);
+    expect(filteredRes.body.meta).toMatchObject({
+      from: '2026-09-15',
+      to: '2026-09-30',
+      department: 'Kho lẻ tây y',
+    });
+
+    const denied = await request(app.getHttpServer())
+      .get('/api/v1/main-warehouse/URE019/history')
+      .set('Authorization', 'Bearer token-bob')
+      .expect(200);
+    expect(denied.body).toMatchObject({
+      status: 'PERMISSION_DENIED',
+      spreadsheetId: 'main-sheet',
+      screen: 'main-warehouse',
+    });
+  });
+
+  it('GET /api/v1/main-warehouse rejects invalid query params via zod (400)', async () => {
+    await request(app.getHttpServer())
+      .get('/api/v1/main-warehouse?unknownParam=bad')
+      .set('Authorization', 'Bearer token-alice')
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/main-warehouse/URE019/history?from=2026-09-30&to=2026-09-01')
+      .set('Authorization', 'Bearer token-alice')
       .expect(400);
   });
 });

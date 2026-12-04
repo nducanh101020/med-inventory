@@ -45,7 +45,7 @@ export const dateRangeRefreshQuerySchema = z
   .strict()
   .superRefine(validateDateRangeOrder);
 
-export const retailHistoryQuerySchema = z
+export const historyFilterQuerySchema = z
   .object({
     ...dateRangeFields,
     department: z.string().trim().min(1).max(120).optional(),
@@ -53,5 +53,8 @@ export const retailHistoryQuerySchema = z
   .strict()
   .superRefine(validateDateRangeOrder);
 
+export const retailHistoryQuerySchema = historyFilterQuerySchema;
+
 export type DateRangeRefreshQuery = z.infer<typeof dateRangeRefreshQuerySchema>;
-export type RetailHistoryQuery = z.infer<typeof retailHistoryQuerySchema>;
+export type HistoryFilterQuery = z.infer<typeof historyFilterQuerySchema>;
+export type RetailHistoryQuery = HistoryFilterQuery;
