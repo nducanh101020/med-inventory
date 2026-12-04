@@ -12,6 +12,7 @@ import { AuthModule } from './auth/auth.module';
 import { GoogleAuthGuard } from './auth/google-auth.guard';
 import { AppConfig, appConfig, envValidationSchema } from './config';
 import { HealthModule } from './health/health.module';
+import { RetailWarehouseModule } from './retail-warehouse/retail-warehouse.module';
 import { SheetsModule } from './sheets/sheets.module';
 import { TendersModule } from './tenders/tenders.module';
 
@@ -48,6 +49,7 @@ import { TendersModule } from './tenders/tenders.module';
     AuthModule,
     HealthModule,
     TendersModule,
+    RetailWarehouseModule,
   ],
   controllers: [AppController],
   providers: [

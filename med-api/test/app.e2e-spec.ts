@@ -139,6 +139,206 @@ const SAMPLE_ITEMS_GRID: string[][] = [
   ],
 ];
 
+const SAMPLE_XNT_KHOLE_GRID: string[][] = [
+  ['I. TỔNG HỢP THEO VẬT TƯ / HÓA CHẤT'],
+  [],
+  [],
+  [],
+  ['BÁO CÁO KHO LẺ'],
+  [
+    'ID VT',
+    'Tên vật tư / hóa chất',
+    'Loại vật tư',
+    'ĐVT',
+    'Đơn giá',
+    'Tồn đầu kỳ',
+    'Nhập trong kỳ',
+    'Khoa Khám bệnh',
+    'Khoa Nội',
+    'Khoa Ngoại',
+    'Khoa Gây mê hồi sức',
+    'Khoa Phục hồi chức năng',
+    'Khoa Sản',
+    'Khoa Hồi sức chống độc',
+    'Khoa Lão khoa',
+    'Khoa Nhi',
+    'Khoa Châm cứu',
+    'Khoa Ngũ Quan',
+    'Phòng khám A',
+    'Tổng hoàn trả',
+    'Số lượng sử dụng kho lẻ',
+    ' Giá trị sử dụng ',
+    'Tồn cuối kỳ',
+    'Giá trị tồn cuối',
+    'Tồn gốc KL (01/10)',
+    'STT',
+  ],
+  [
+    'BOM049',
+    'Bơm tiêm MPV 5ml',
+    '',
+    'Cái',
+    '819',
+    '1.000',
+    '0',
+    '0',
+    '0',
+    '370',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '81',
+    '0',
+    '0',
+    '451',
+    '369.369',
+    '549',
+    '449.631',
+    '1.000',
+    '1',
+  ],
+  [
+    'DMC013',
+    'Băng dán cá nhân A',
+    'Vật tư',
+    'Cái',
+    '380',
+    '10',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '',
+    '0',
+    '  -   ',
+    '10',
+    '3.800',
+    '10',
+    '2',
+  ],
+  [
+    'DMC013',
+    'Băng dán cá nhân B',
+    'Vật tư',
+    'Cái',
+    '500',
+    '20',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '',
+    '1',
+    '500',
+    '19',
+    '9.500',
+    '20',
+    '3',
+  ],
+  [
+    'TỔNG CỘNG TOÀN VIỆN',
+    '',
+    '',
+    '',
+    '',
+    '',
+    '',
+    '0',
+    '0',
+    '370',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '0',
+    '81',
+    '0',
+    '0',
+    '452',
+    '369.869',
+    '',
+    '462.931',
+  ],
+];
+
+const SAMPLE_NHAP_SU_DUNG_GRID: string[][] = [
+  [
+    'STT',
+    'Ngày tháng năm',
+    'Số phiếu',
+    'ID VT',
+    'Tên vật tư/hóa chất',
+    'Loại vật tư',
+    'Khoa/Phòng sử dụng',
+    'Số lượng xuất dùng',
+    'Số lượng không hoàn',
+    'Đơn giá',
+    'Giá trị sử dụng',
+    'Người nhập',
+    'Ghi chú',
+    'Mã DMC',
+    'Tên danh mục dùng chung',
+  ],
+  [
+    '1',
+    '05/10/2025',
+    'PX001',
+    ' bom049 ',
+    'Bơm tiêm MPV 5ml',
+    'Vật tư',
+    'Khoa Ngoại',
+    '370',
+    '370',
+    '819',
+    '303.030',
+    'Nhân viên A',
+    'DA LIỄU - tủ trực',
+    'DMC01',
+    'Bơm tiêm 5ml',
+  ],
+  [
+    '2',
+    '20/10/2025',
+    'PX002',
+    'BOM049',
+    'Bơm tiêm MPV 5ml',
+    'Vật tư',
+    'Khoa Ngũ Quan',
+    '81',
+    '81',
+    '819',
+    '66.339',
+    'Nhân viên B',
+    'TMH + RHM',
+    'DMC01',
+    'Bơm tiêm 5ml',
+  ],
+];
+
 describe('Application (e2e)', () => {
   let app: INestApplication<App>;
   let verifyCalls: string[];
@@ -184,6 +384,15 @@ describe('Application (e2e)', () => {
           ranges: {
             'Thông tin gói thầu!A1:S': SAMPLE_CONTRACTS_GRID,
             'Ban nhap thong tin VTTH!A1:N': SAMPLE_ITEMS_GRID,
+          },
+        };
+      }
+      if (accessToken === 'token-bob' && spreadsheetId === 'retail-sheet') {
+        return {
+          status: 'OK',
+          ranges: {
+            'XNT_KHOLE!A1:Z': SAMPLE_XNT_KHOLE_GRID,
+            'nhap_su_dung kho le!A1:O': SAMPLE_NHAP_SU_DUNG_GRID,
           },
         };
       }
@@ -505,6 +714,129 @@ describe('Application (e2e)', () => {
     await request(app.getHttpServer())
       .get('/api/v1/tenders?refresh=maybe')
       .set('Authorization', 'Bearer token-alice')
+      .expect(400);
+  });
+
+  it('GET /api/v1/retail-warehouse requires bearer auth (401 without token)', async () => {
+    await request(app.getHttpServer())
+      .get('/api/v1/retail-warehouse')
+      .expect(401);
+  });
+
+  it('GET /api/v1/retail-warehouse returns stock items, KPIs, and summaryRow for authorized user, filters in memory, and refreshes on request', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/retail-warehouse')
+      .set('Authorization', 'Bearer token-bob')
+      .expect(200);
+
+    expect(res.body).toMatchObject({
+      status: 'OK',
+      meta: { spreadsheetId: 'retail-sheet' },
+    });
+    expect(res.body.items).toHaveLength(3);
+    expect(res.body.items[0]).toMatchObject({
+      idVt: 'BOM049',
+      category: 'Chưa phân loại',
+      totalAmountVnd: 369369,
+      sheetUsageValueVnd: 369369,
+    });
+    expect(res.body.items[1].rowKey).not.toBe(res.body.items[2].rowKey);
+    expect(res.body.items[1].sheetUsageValueVnd).toBeNull();
+    expect(res.body.kpis.summaryRow).toEqual({
+      totalUsageQty: 452,
+      totalUsageValueVnd: 369869,
+      totalClosingValueVnd: 462931,
+    });
+    expect(res.body.kpis.departments).toHaveLength(12);
+    expect(fetchRangesCalls).toHaveLength(1);
+
+    const filteredRes = await request(app.getHttpServer())
+      .get('/api/v1/retail-warehouse?from=01/10/2025&to=10/10/2025')
+      .set('Authorization', 'Bearer token-bob')
+      .expect(200);
+
+    expect(filteredRes.body.items[0].totalAmountVnd).toBe(303030);
+    expect(filteredRes.body.meta).toMatchObject({
+      from: '2025-10-01',
+      to: '2025-10-10',
+    });
+    expect(fetchRangesCalls).toHaveLength(1);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/retail-warehouse?refresh=true')
+      .set('Authorization', 'Bearer token-bob')
+      .expect(200);
+
+    expect(fetchRangesCalls).toHaveLength(2);
+  });
+
+  it('GET /api/v1/retail-warehouse returns PERMISSION_DENIED for token-alice', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/retail-warehouse')
+      .set('Authorization', 'Bearer token-alice')
+      .expect(200);
+
+    expect(res.body).toMatchObject({
+      status: 'PERMISSION_DENIED',
+      spreadsheetId: 'retail-sheet',
+      screen: 'retail-warehouse',
+    });
+  });
+
+  it('GET /api/v1/retail-warehouse/:idVt/history returns column M badges and department breakdown for authorized user, and PERMISSION_DENIED for token-alice', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/retail-warehouse/BOM049/history')
+      .set('Authorization', 'Bearer token-bob')
+      .expect(200);
+
+    expect(res.body).toMatchObject({
+      status: 'OK',
+      idVt: 'BOM049',
+      totals: {
+        transactionCount: 2,
+        totalIssuedQty: 451,
+        totalUnreturnedQty: 451,
+        totalUsageValueVnd: 369369,
+      },
+    });
+    expect(res.body.transactions[0].noteBadges).toEqual(['Da liễu', 'Tủ trực']);
+    expect(res.body.transactions[1].noteBadges).toEqual(['RHM', 'TMH']);
+    expect(res.body.departmentBreakdown).toHaveLength(12);
+    expect(res.body.departmentBreakdown).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          department: 'Khoa Ngoại',
+          quantity: 370,
+        }),
+      ]),
+    );
+
+    const denied = await request(app.getHttpServer())
+      .get('/api/v1/retail-warehouse/BOM049/history')
+      .set('Authorization', 'Bearer token-alice')
+      .expect(200);
+
+    expect(denied.body).toMatchObject({
+      status: 'PERMISSION_DENIED',
+      spreadsheetId: 'retail-sheet',
+      screen: 'retail-warehouse',
+    });
+  });
+
+  it('GET /api/v1/retail-warehouse rejects invalid query params, invalid date ranges, or unknown query keys (400)', async () => {
+    await request(app.getHttpServer())
+      .get('/api/v1/retail-warehouse?unknownParam=bad')
+      .set('Authorization', 'Bearer token-bob')
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/retail-warehouse?from=2025-10-20&to=2025-10-10')
+      .set('Authorization', 'Bearer token-bob')
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/retail-warehouse?from=not-a-date')
+      .set('Authorization', 'Bearer token-bob')
       .expect(400);
   });
 });

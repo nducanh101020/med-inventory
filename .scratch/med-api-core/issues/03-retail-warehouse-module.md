@@ -4,10 +4,10 @@
 
 **Blocked by:** 02 (Screen 4 (Tenders) Endpoints & Vietnamese Parsing Foundation)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] `XNT_KHOLE` parser reads headers at row 6 (`A:Z`, trimming padded headers like `" Giá trị sử dụng "`), normalizes blank `Loại vật tư` to `"Chưa phân loại"`, separates `TỔNG CỘNG TOÀN VIỆN` into KPI metadata, and preserves duplicate **ID VT** rows via unique composite `rowKey`.
-- [ ] `nhap_su_dung kho le` parser reads the exact space-named tab (`nhap_su_dung kho le`), joins `D` (**ID VT**) against `XNT_KHOLE!A` (case/whitespace normalized), sums column `K` (`Giá trị sử dụng`) within optional `from`/`to` dates (`DD/MM/YYYY`) into `totalAmountVnd`, and extracts non-exclusive badges (`Da liễu`, `RHM`, `TMH`, **Tủ trực**) from column `M` (`Ghi chú`, untruncated).
-- [ ] `GET /api/v1/retail-warehouse` and `GET /api/v1/retail-warehouse/:idVt/history` validate query/path parameters via `zod` (`StandardSchemaValidationPipe`), isolate per-user `@nestjs/cache-manager` caches (`?refresh=true` supported), and return structured `PERMISSION_DENIED` payloads on 403/404 without crashing other screens.
-- [ ] Pure domain service logic is decoupled from HTTP and verified end-to-end via `supertest` against `AppModule` using real-shape slices from `XNT_KHOLE` and `nhap_su_dung kho le`.
-- [ ] Follow `nestjs-best-practices` (DI injection tokens, feature-module isolation, constructor injection, error handling, caching) while using `zod` (`StandardSchemaValidationPipe` per `AGENTS.md`) instead of `class-validator`.
+- [x] `XNT_KHOLE` parser reads headers at row 6 (`A:Z`, trimming padded headers like `" Giá trị sử dụng "`), normalizes blank `Loại vật tư` to `"Chưa phân loại"`, separates `TỔNG CỘNG TOÀN VIỆN` into KPI metadata, and preserves duplicate **ID VT** rows via unique composite `rowKey`.
+- [x] `nhap_su_dung kho le` parser reads the exact space-named tab (`nhap_su_dung kho le`), joins `D` (**ID VT**) against `XNT_KHOLE!A` (case/whitespace normalized), sums column `K` (`Giá trị sử dụng`) within optional `from`/`to` dates (`DD/MM/YYYY`) into `totalAmountVnd`, and extracts non-exclusive badges (`Da liễu`, `RHM`, `TMH`, **Tủ trực**) from column `M` (`Ghi chú`, untruncated).
+- [x] `GET /api/v1/retail-warehouse` and `GET /api/v1/retail-warehouse/:idVt/history` validate query/path parameters via `zod` (`StandardSchemaValidationPipe`), isolate per-user `@nestjs/cache-manager` caches (`?refresh=true` supported), and return structured `PERMISSION_DENIED` payloads on 403/404 without crashing other screens.
+- [x] Pure domain service logic is decoupled from HTTP and verified end-to-end via `supertest` against `AppModule` using real-shape slices from `XNT_KHOLE` and `nhap_su_dung kho le`.
+- [x] Follow `nestjs-best-practices` (DI injection tokens, feature-module isolation, constructor injection, error handling, caching) while using `zod` (`StandardSchemaValidationPipe` per `AGENTS.md`) instead of `class-validator`.
