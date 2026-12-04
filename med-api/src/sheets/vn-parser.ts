@@ -13,6 +13,7 @@ const VN_THOUSAND_INT_PATTERN = /^-?[1-9]\d{0,2}(\.\d{3})+$/;
 const VN_COMMA_DECIMAL_PATTERN = /^-?(?:0|[1-9]\d{0,2}(?:\.\d{3})+|\d+),\d+$/;
 const STANDARD_DECIMAL_PATTERN = /^-?\d+(\.\d+)?$/;
 const VN_DATE_PATTERN = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
+const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 export interface ParsedVnDate {
   isoDate: string;
@@ -108,21 +109,11 @@ export function parseVnPercent(raw: unknown): number | null {
   return parsed;
 }
 
-export function parseVnDate(raw: unknown): ParsedVnDate | null {
-  const trimmed = trimText(raw);
-  if (!trimmed || isSheetFormulaError(trimmed)) {
-    return null;
-  }
-
-  const match = VN_DATE_PATTERN.exec(trimmed);
-  if (!match) {
-    return null;
-  }
-
-  const day = Number.parseInt(match[1], 10);
-  const month = Number.parseInt(match[2], 10);
-  const year = Number.parseInt(match[3], 10);
-
+function toValidCalendarDate(
+  year: number,
+  month: number,
+  day: number,
+): ParsedVnDate | null {
   if (month < 1 || month > 12 || day < 1 || day > 31) {
     return null;
   }
@@ -142,4 +133,59 @@ export function parseVnDate(raw: unknown): ParsedVnDate | null {
       .padStart(2, '0')}-${day.toString().padStart(2, '0')}`,
     year,
   };
+}
+
+export function resolveHeaderIndex(
+  headers: string[],
+  target: string,
+  fallbackIndex: number,
+  occurrence = 0,
+): number {
+  const normalizedTarget = trimText(target).toLowerCase();
+  let seen = 0;
+  for (let i = 0; i < headers.length; i += 1) {
+    if (trimText(headers[i]).toLowerCase() === normalizedTarget) {
+      if (seen === occurrence) {
+        return i;
+      }
+      seen += 1;
+    }
+  }
+  return fallbackIndex;
+}
+
+export function parseVnDate(raw: unknown): ParsedVnDate | null {
+  const trimmed = trimText(raw);
+  if (!trimmed || isSheetFormulaError(trimmed)) {
+    return null;
+  }
+
+  const match = VN_DATE_PATTERN.exec(trimmed);
+  if (!match) {
+    return null;
+  }
+
+  return toValidCalendarDate(
+    Number.parseInt(match[3], 10),
+    Number.parseInt(match[2], 10),
+    Number.parseInt(match[1], 10),
+  );
+}
+
+export function parseIsoOrVnDate(raw: unknown): ParsedVnDate | null {
+  const trimmed = trimText(raw);
+  if (!trimmed || isSheetFormulaError(trimmed)) {
+    return null;
+  }
+
+  const isoMatch = ISO_DATE_PATTERN.exec(trimmed);
+  if (isoMatch) {
+    return toValidCalendarDate(
+      Number.parseInt(isoMatch[1], 10),
+      Number.parseInt(isoMatch[2], 10),
+      Number.parseInt(isoMatch[3], 10),
+    );
+  }
+
+  return parseVnDate(trimmed);
 }

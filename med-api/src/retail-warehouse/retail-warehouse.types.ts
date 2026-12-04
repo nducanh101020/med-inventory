@@ -5,6 +5,10 @@ export interface RetailDateRange {
   to?: string;
 }
 
+export interface RetailHistoryFilter extends RetailDateRange {
+  department?: string;
+}
+
 export interface RetailStockItem {
   rowKey: string;
   idVt: string;
@@ -84,6 +88,7 @@ export type RetailWarehouseResponse =
         cachedAt: string;
         from?: string;
         to?: string;
+        department?: string;
       };
     }
   | {
@@ -106,6 +111,7 @@ export type RetailHistoryResponse =
         cachedAt: string;
         from?: string;
         to?: string;
+        department?: string;
       };
     }
   | {

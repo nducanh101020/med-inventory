@@ -811,6 +811,20 @@ describe('Application (e2e)', () => {
       ]),
     );
 
+    const deptRes = await request(app.getHttpServer())
+      .get('/api/v1/retail-warehouse/BOM049/history?department=Khoa%20Ngo%E1%BA%A1i')
+      .set('Authorization', 'Bearer token-bob')
+      .expect(200);
+
+    expect(deptRes.body).toMatchObject({
+      status: 'OK',
+      meta: { department: 'Khoa Ngoại' },
+      totals: {
+        transactionCount: 1,
+        totalUsageValueVnd: 303030,
+      },
+    });
+
     const denied = await request(app.getHttpServer())
       .get('/api/v1/retail-warehouse/BOM049/history')
       .set('Authorization', 'Bearer token-alice')

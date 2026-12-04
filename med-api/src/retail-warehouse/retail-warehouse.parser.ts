@@ -2,12 +2,14 @@ import {
   normalizeCodeKey,
   parseVnDate,
   parseVnNumber,
+  resolveHeaderIndex,
   trimText,
 } from '../sheets/vn-parser';
 import type {
   DepartmentBreakdownItem,
   RetailDateRange,
   RetailHistoryEntry,
+  RetailHistoryFilter,
   RetailHistoryTotals,
   RetailNoteBadge,
   RetailStockItem,
@@ -44,18 +46,6 @@ function foldVietnamese(text: string): string {
     .replace(/đ/g, 'd')
     .replace(/Đ/g, 'D')
     .toLowerCase();
-}
-
-function resolveHeaderIndex(
-  headers: string[],
-  target: string,
-  fallbackIndex: number,
-): number {
-  const normalizedTarget = trimText(target).toLowerCase();
-  const idx = headers.findIndex(
-    (header) => trimText(header).toLowerCase() === normalizedTarget,
-  );
-  return idx >= 0 ? idx : fallbackIndex;
 }
 
 function findSummaryHeaderRowIndex(grid: string[][]): number {
@@ -210,15 +200,21 @@ export function parseXntKholeSummary(grid: string[][]): {
 
   const deptStart = col.inboundQty + 1;
   const deptEnd = col.returnedQty;
-  const departmentNames: string[] = [];
+  const parsedDepartmentCols: Array<{ name: string; index: number }> = [];
   for (let i = deptStart; i < deptEnd; i += 1) {
     const label = trimText(headers[i]);
     if (label) {
-      departmentNames.push(label);
+      parsedDepartmentCols.push({ name: label, index: i });
     }
   }
-  const effectiveDepartments =
-    departmentNames.length > 0 ? departmentNames : DEFAULT_DEPARTMENT_HEADERS;
+  const departmentCols =
+    parsedDepartmentCols.length > 0
+      ? parsedDepartmentCols
+      : DEFAULT_DEPARTMENT_HEADERS.map((name, offset) => ({
+          name,
+          index: deptStart + offset,
+        }));
+  const effectiveDepartments = departmentCols.map((entry) => entry.name);
 
   const rawItems: Array<Omit<RetailStockItem, 'totalAmountVnd'>> = [];
   let summaryRow: RetailSummaryRow | null = null;
@@ -246,9 +242,8 @@ export function parseXntKholeSummary(grid: string[][]): {
     }
 
     const departments: Record<string, number> = {};
-    for (let i = 0; i < effectiveDepartments.length; i += 1) {
-      const deptName = effectiveDepartments[i];
-      departments[deptName] = parseVnNumber(row[deptStart + i]) ?? 0;
+    for (const dept of departmentCols) {
+      departments[dept.name] = parseVnNumber(row[dept.index]) ?? 0;
     }
 
     const normalizedId = normalizeCodeKey(firstCell);
@@ -279,23 +274,24 @@ export function parseXntKholeSummary(grid: string[][]): {
   };
 }
 
-export function buildRetailWarehouseDataset(
-  summaryGrid: string[][],
-  historyGrid: string[][],
-  range?: RetailDateRange,
+function buildStockItemsWithAmounts(
+  rawItems: Array<Omit<RetailStockItem, 'totalAmountVnd'>>,
+  historyRows: RetailHistoryEntry[],
 ): {
   items: RetailStockItem[];
-  kpis: RetailWarehouseKpis;
+  categories: string[];
+  computedUsageQty: number;
+  computedClosingValueVnd: number;
+  totalHistoryUsageValueVnd: number;
 } {
-  const { rawItems, departmentNames, summaryRow } =
-    parseXntKholeSummary(summaryGrid);
-  const historyRows = parseRetailHistoryRows(historyGrid, range);
-
   const amountByIdVt = new Map<string, number>();
+  let totalHistoryUsageValueVnd = 0;
+
   for (const entry of historyRows) {
+    const value = entry.usageValueVnd ?? 0;
+    totalHistoryUsageValueVnd += value;
     const key = normalizeCodeKey(entry.idVt);
-    const current = amountByIdVt.get(key) ?? 0;
-    amountByIdVt.set(key, current + (entry.usageValueVnd ?? 0));
+    amountByIdVt.set(key, (amountByIdVt.get(key) ?? 0) + value);
   }
 
   const categorySet = new Set<string>();
@@ -313,22 +309,37 @@ export function buildRetailWarehouseDataset(
     };
   });
 
-  let totalHistoryUsageValueVnd = 0;
-  for (const entry of historyRows) {
-    totalHistoryUsageValueVnd += entry.usageValueVnd ?? 0;
-  }
-
   return {
     items,
+    categories: Array.from(categorySet).sort((a, b) => a.localeCompare(b, 'vi')),
+    computedUsageQty,
+    computedClosingValueVnd,
+    totalHistoryUsageValueVnd,
+  };
+}
+
+export function buildRetailWarehouseDataset(
+  summaryGrid: string[][],
+  historyGrid: string[][],
+  range?: RetailDateRange,
+): {
+  items: RetailStockItem[];
+  kpis: RetailWarehouseKpis;
+} {
+  const { rawItems, departmentNames, summaryRow } =
+    parseXntKholeSummary(summaryGrid);
+  const historyRows = parseRetailHistoryRows(historyGrid, range);
+  const assembled = buildStockItemsWithAmounts(rawItems, historyRows);
+
+  return {
+    items: assembled.items,
     kpis: {
-      totalItems: items.length,
-      totalUsageQty: summaryRow?.totalUsageQty ?? computedUsageQty,
-      totalUsageValueVnd: totalHistoryUsageValueVnd,
+      totalItems: assembled.items.length,
+      totalUsageQty: summaryRow?.totalUsageQty ?? assembled.computedUsageQty,
+      totalUsageValueVnd: assembled.totalHistoryUsageValueVnd,
       totalClosingValueVnd:
-        summaryRow?.totalClosingValueVnd ?? computedClosingValueVnd,
-      categories: Array.from(categorySet).sort((a, b) =>
-        a.localeCompare(b, 'vi'),
-      ),
+        summaryRow?.totalClosingValueVnd ?? assembled.computedClosingValueVnd,
+      categories: assembled.categories,
       departments: departmentNames,
       summaryRow,
     },
@@ -339,7 +350,7 @@ export function buildRetailHistory(
   summaryGrid: string[][],
   historyGrid: string[][],
   idVt: string,
-  range?: RetailDateRange,
+  filters?: RetailHistoryFilter,
 ): {
   item: RetailStockItem | null;
   transactions: RetailHistoryEntry[];
@@ -347,14 +358,29 @@ export function buildRetailHistory(
   totals: RetailHistoryTotals;
 } {
   const targetKey = normalizeCodeKey(idVt);
-  const dataset = buildRetailWarehouseDataset(summaryGrid, historyGrid, range);
-  const matchedItem =
-    dataset.items.find((item) => normalizeCodeKey(item.idVt) === targetKey) ??
-    null;
+  const { rawItems, departmentNames } = parseXntKholeSummary(summaryGrid);
+  const historyRows = parseRetailHistoryRows(historyGrid, filters);
 
-  const transactions = parseRetailHistoryRows(historyGrid, range).filter(
+  const matchingEntries = historyRows.filter(
     (entry) => normalizeCodeKey(entry.idVt) === targetKey,
   );
+  const matchedRawItem =
+    rawItems.find((item) => normalizeCodeKey(item.idVt) === targetKey) ?? null;
+
+  let matchedItemTotalVnd = 0;
+  for (const entry of matchingEntries) {
+    matchedItemTotalVnd += entry.usageValueVnd ?? 0;
+  }
+  const matchedItem: RetailStockItem | null = matchedRawItem
+    ? { ...matchedRawItem, totalAmountVnd: matchedItemTotalVnd }
+    : null;
+
+  const deptFilter = trimText(filters?.department).toLowerCase();
+  const transactions = deptFilter
+    ? matchingEntries.filter(
+        (entry) => entry.department.toLowerCase() === deptFilter,
+      )
+    : matchingEntries;
 
   const totals: RetailHistoryTotals = {
     transactionCount: transactions.length,
@@ -371,7 +397,7 @@ export function buildRetailHistory(
 
   const deptEntries = matchedItem
     ? Object.entries(matchedItem.departments)
-    : dataset.kpis.departments.map((dept) => [dept, 0] as const);
+    : departmentNames.map((dept) => [dept, 0] as const);
 
   const totalDeptQty = deptEntries.reduce((sum, [, qty]) => sum + qty, 0);
   const departmentBreakdown: DepartmentBreakdownItem[] = deptEntries.map(

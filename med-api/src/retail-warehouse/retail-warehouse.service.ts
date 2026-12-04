@@ -21,6 +21,7 @@ import {
 } from './retail-warehouse.parser';
 import type {
   RetailDateRange,
+  RetailHistoryFilter,
   RetailHistoryResponse,
   RetailWarehouseResponse,
 } from './retail-warehouse.types';
@@ -29,6 +30,10 @@ export const RETAIL_SUMMARY_RANGE = 'XNT_KHOLE!A1:Z';
 export const RETAIL_HISTORY_RANGE = 'nhap_su_dung kho le!A1:O';
 
 export interface RetailWarehouseOptions extends RetailDateRange {
+  refresh?: boolean;
+}
+
+export interface RetailHistoryOptions extends RetailHistoryFilter {
   refresh?: boolean;
 }
 
@@ -79,7 +84,7 @@ export class RetailWarehouseService {
   async getItemHistory(
     user: AuthenticatedUser,
     idVt: string,
-    options: RetailWarehouseOptions = {},
+    options: RetailHistoryOptions = {},
   ): Promise<RetailHistoryResponse> {
     const { spreadsheetId, snapshot } = await this.loadRawSnapshot(
       user,
@@ -90,19 +95,23 @@ export class RetailWarehouseService {
       return this.buildPermissionDenied(spreadsheetId);
     }
 
-    const range: RetailDateRange = { from: options.from, to: options.to };
+    const filter: RetailHistoryFilter = {
+      from: options.from,
+      to: options.to,
+      department: options.department,
+    };
     const history = buildRetailHistory(
       snapshot.summaryGrid,
       snapshot.historyGrid,
       idVt,
-      range,
+      filter,
     );
 
     return {
       status: 'OK',
       idVt: idVt.trim(),
       ...history,
-      meta: this.buildMeta(spreadsheetId, snapshot.cachedAt, range),
+      meta: this.buildMeta(spreadsheetId, snapshot.cachedAt, filter),
     };
   }
 
@@ -155,13 +164,14 @@ export class RetailWarehouseService {
   private buildMeta(
     spreadsheetId: string,
     cachedAt: string,
-    range: RetailDateRange,
+    filter: RetailHistoryFilter,
   ) {
     return {
       spreadsheetId,
       cachedAt,
-      ...(range.from ? { from: range.from } : {}),
-      ...(range.to ? { to: range.to } : {}),
+      ...(filter.from ? { from: filter.from } : {}),
+      ...(filter.to ? { to: filter.to } : {}),
+      ...(filter.department ? { department: filter.department } : {}),
     };
   }
 

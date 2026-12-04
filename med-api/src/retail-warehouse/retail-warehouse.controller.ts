@@ -4,6 +4,8 @@ import type { AuthenticatedRequest } from '../auth/authenticated-user.interface'
 import {
   type DateRangeRefreshQuery,
   dateRangeRefreshQuerySchema,
+  type RetailHistoryQuery,
+  retailHistoryQuerySchema,
 } from '../common/schemas/date-range-query.schema';
 import { RetailWarehouseService } from './retail-warehouse.service';
 import type {
@@ -31,7 +33,7 @@ export class RetailWarehouseController {
   getItemHistory(
     @Req() request: AuthenticatedRequest,
     @Param('idVt', { schema: idVtParamSchema }) idVt: string,
-    @Query({ schema: dateRangeRefreshQuerySchema }) query: DateRangeRefreshQuery,
+    @Query({ schema: retailHistoryQuerySchema }) query: RetailHistoryQuery,
   ): Promise<RetailHistoryResponse> {
     return this.retailWarehouseService.getItemHistory(
       request.user,

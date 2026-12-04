@@ -273,5 +273,65 @@ describe('retail-warehouse.parser', () => {
       'Da liễu',
       'Tủ trực',
     ]);
+
+    const deptFiltered = buildRetailHistory(
+      SAMPLE_XNT_KHOLE,
+      SAMPLE_RETAIL_HISTORY,
+      'bom049',
+      { department: 'khoa ngoại' },
+    );
+    expect(deptFiltered.transactions).toHaveLength(1);
+    expect(deptFiltered.transactions[0].department).toBe('Khoa Ngoại');
+    expect(deptFiltered.totals.totalUsageValueVnd).toBe(303030);
+  });
+
+  it('preserves department column alignment when an empty header column appears in H..S', () => {
+    const gridWithBlankDeptCol: string[][] = [
+      [
+        'ID VT',
+        'Tên vật tư / hóa chất',
+        'Loại vật tư',
+        'ĐVT',
+        'Đơn giá',
+        'Tồn đầu kỳ',
+        'Nhập trong kỳ',
+        'Khoa Khám bệnh',
+        '',
+        'Khoa Ngoại',
+        'Tổng hoàn trả',
+        'Số lượng sử dụng kho lẻ',
+        'Giá trị sử dụng',
+        'Tồn cuối kỳ',
+        'Giá trị tồn cuối',
+        'Tồn gốc KL (01/10)',
+        'STT',
+      ],
+      [
+        'BOM049',
+        'Bơm tiêm MPV 5ml',
+        'Vật tư',
+        'Cái',
+        '819',
+        '100',
+        '0',
+        '12',
+        '999',
+        '370',
+        '0',
+        '382',
+        '312.858',
+        '0',
+        '0',
+        '100',
+        '1',
+      ],
+    ];
+
+    const dataset = buildRetailWarehouseDataset(gridWithBlankDeptCol, []);
+    expect(dataset.kpis.departments).toEqual(['Khoa Khám bệnh', 'Khoa Ngoại']);
+    expect(dataset.items[0].departments).toEqual({
+      'Khoa Khám bệnh': 12,
+      'Khoa Ngoại': 370,
+    });
   });
 });
