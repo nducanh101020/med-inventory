@@ -336,9 +336,9 @@
     "semantic_hash": ""
   },
   "med-api/src/app.module.ts": {
-    "mtime": 1796377680.428507,
-    "seen": 1796377738.9252632,
-    "ast_hash": "8e4168ea682e9faed11acf50474d9815",
+    "mtime": 1796380797.2835362,
+    "seen": 1796381256.1917715,
+    "ast_hash": "11c9ec0306e15c6f28e1a7a90e6b009e",
     "semantic_hash": ""
   },
   "med-api/src/app.service.ts": {
@@ -456,9 +456,9 @@
     "semantic_hash": ""
   },
   "med-api/test/app.e2e-spec.ts": {
-    "mtime": 1796378312.1826768,
-    "seen": 1796378720.2620735,
-    "ast_hash": "afcd87d69bc60957115caab85f172b73",
+    "mtime": 1796381117.3143196,
+    "seen": 1796381256.1917715,
+    "ast_hash": "613be2bd7710c4ff77b853e6ba2d4e7d",
     "semantic_hash": ""
   },
   "med-api/tsconfig.build.json": {
@@ -792,9 +792,9 @@
     "semantic_hash": ""
   },
   ".scratch/med-api-core/issues/03-retail-warehouse-module.md": {
-    "mtime": 1796376764.2317147,
-    "seen": 1796377738.9252632,
-    "ast_hash": "d864b893d1fafbaac64ec3afdbd60141",
+    "mtime": 1796380912.052513,
+    "seen": 1796381256.1917715,
+    "ast_hash": "f65e3ea5ce614dbe57946bce23fef1e5",
     "semantic_hash": ""
   },
   ".scratch/med-api-core/issues/04-main-warehouse-module.md": {
@@ -846,9 +846,9 @@
     "semantic_hash": ""
   },
   "med-api/src/sheets/vn-parser.ts": {
-    "mtime": 1796378470.382261,
-    "seen": 1796378720.2620735,
-    "ast_hash": "c3c3ed258196558db96c4c80a8fad2cb",
+    "mtime": 1796381117.1899693,
+    "seen": 1796381256.1917715,
+    "ast_hash": "e014a5de4b881467a712094657b6d282",
     "semantic_hash": ""
   },
   "med-api/src/tenders/tenders.parser.spec.ts": {
@@ -867,6 +867,54 @@
     "mtime": 1796378483.448228,
     "seen": 1796378720.2620735,
     "ast_hash": "b7b596b0724c0c64e292144b938a416a",
+    "semantic_hash": ""
+  },
+  "med-api/src/common/schemas/date-range-query.schema.ts": {
+    "mtime": 1796381117.2049477,
+    "seen": 1796381256.1917715,
+    "ast_hash": "0c5020661a57c1bbb51625711e10e3be",
+    "semantic_hash": ""
+  },
+  "med-api/src/retail-warehouse/retail-warehouse.controller.ts": {
+    "mtime": 1796381117.273407,
+    "seen": 1796381256.1917715,
+    "ast_hash": "d2d4d79fe3945f9a0c4b217041c602cd",
+    "semantic_hash": ""
+  },
+  "med-api/src/retail-warehouse/retail-warehouse.module.ts": {
+    "mtime": 1796380797.2524016,
+    "seen": 1796381256.1917715,
+    "ast_hash": "22e5c6aaf110c5e49bf5f258d01c86d9",
+    "semantic_hash": ""
+  },
+  "med-api/src/retail-warehouse/retail-warehouse.parser.spec.ts": {
+    "mtime": 1796381117.2991996,
+    "seen": 1796381256.1917715,
+    "ast_hash": "9eb01c37d191677cf7607e41f6104207",
+    "semantic_hash": ""
+  },
+  "med-api/src/retail-warehouse/retail-warehouse.parser.ts": {
+    "mtime": 1796381117.245728,
+    "seen": 1796381256.1917715,
+    "ast_hash": "242a63eacf33dd595159826cdf1607d2",
+    "semantic_hash": ""
+  },
+  "med-api/src/retail-warehouse/retail-warehouse.service.spec.ts": {
+    "mtime": 1796380500.2241776,
+    "seen": 1796381256.1917715,
+    "ast_hash": "c680cffdf3dfed5b1a83e5d09dd76246",
+    "semantic_hash": ""
+  },
+  "med-api/src/retail-warehouse/retail-warehouse.service.ts": {
+    "mtime": 1796381117.260899,
+    "seen": 1796381256.1917715,
+    "ast_hash": "1c30511a23745dd0b2d21bb77c248d02",
+    "semantic_hash": ""
+  },
+  "med-api/src/retail-warehouse/retail-warehouse.types.ts": {
+    "mtime": 1796381117.223068,
+    "seen": 1796381256.1917715,
+    "ast_hash": "d27e4b946574d0124b4e489c09083b22",
     "semantic_hash": ""
   },
   "med-api/package-lock.json": {

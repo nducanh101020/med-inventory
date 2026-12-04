@@ -1,25 +1,25 @@
 # Graph Report - med-inventory  (2026-12-04)
 
 ## Corpus Check
-- 145 files · ~51,409 words
+- 153 files · ~55,706 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 3, .example 1, .jsonc 1)
 
 ## Summary
-- 796 nodes · 1078 edges · 122 communities (43 shown, 79 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 46 edges (avg confidence: 0.93)
+- 867 nodes · 1298 edges · 129 communities (42 shown, 87 thin omitted)
+- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 50 edges (avg confidence: 0.93)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `7a957e82`
+- Built from commit: `d014175f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Màn Hình 2: Quản Lý Kho Lẻ
 - interface
-- package.json
-- AppService
+- devDependencies
+- app.module.ts
 - @nestjs/common
 - grill-me Skill Definition
 - README.md
@@ -30,7 +30,7 @@
 - scripts
 - Technical & Functional Specification — Medical Inventory & Tender Tracking System (Screens 2, 3, 4)
 - Sections
-- tenders.parser.ts
+- retail-warehouse.parser.ts
 - app.module.ts
 - .oxlintrc.json
 - Implement Health Checks for Microservices
@@ -81,10 +81,10 @@
 - Hướng Dẫn Sử Dụng Bộ Skills Trong Dự Án `med-inventory`
 - Test-Driven Development
 - Process
-- logging.interceptor.ts
+- package.json
 - to-spec/SKILL.md
 - Process
-- EdgeThrottlerStorage
+- unplugin-swc
 - interface
 - interface
 - interface
@@ -99,35 +99,44 @@
 - interface
 - interface
 - implement-spec/SKILL.md
-- tenders.controller.ts
-- User-Delegated Google OAuth and Per-Sheet Permission Gating
+- retail-warehouse.controller.ts
+- @nestjs/mau@^0.2.6
 - GoogleSheetsFeedAdapter
 - Language
 - Stateless Edge Cache, Pure Domain Services, and Client-Side Excel Export
+- @nestjs/schematics@^12.0.0
+- prettier@^3.4.2
+- source-map-support@^0.5.21
+- supertest
+- ts-loader@^9.5.2
+- ts-node@^10.9.2
+- tsconfig-paths@^4.2.0
+- typescript@^6.0.2
+- wrangler@^4.170.0
 
 ## God Nodes (most connected - your core abstractions)
-1. `@nestjs/common` - 29 edges
-2. `compilerOptions` - 20 edges
-3. `SheetFeedPort` - 17 edges
-4. `scripts` - 17 edges
-5. `TokenSessionService` - 14 edges
-6. `GoogleSheetsFeedAdapter` - 14 edges
-7. `trimText()` - 12 edges
-8. `@nestjs/config` - 12 edges
-9. `AppModule` - 11 edges
-10. `Quick Reference` - 11 edges
+1. `@nestjs/common` - 33 edges
+2. `trimText()` - 20 edges
+3. `SheetFeedPort` - 20 edges
+4. `compilerOptions` - 20 edges
+5. `TokenSessionService` - 17 edges
+6. `scripts` - 17 edges
+7. `GoogleSheetsFeedAdapter` - 14 edges
+8. `@nestjs/config` - 14 edges
+9. `RetailWarehouseService` - 12 edges
+10. `parseVnNumber()` - 12 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Consequences` --references--> `SheetFeedPort`  [INFERRED]
-  docs/adr/0001-user-delegated-google-oauth-and-per-sheet-gating.md → med-api/src/sheets/sheet-feed.port.ts
-- `02: Screen 4 (Tenders) Endpoints & Vietnamese Parsing Foundation` --references--> `TendersModule`  [INFERRED]
-  .scratch/med-api-core/issues/02-tenders-and-vn-parser.md → med-api/src/tenders/tenders.module.ts
-- `02: Screen 4 (Tenders) Endpoints & Vietnamese Parsing Foundation` --references--> `SheetFeedPort`  [INFERRED]
-  .scratch/med-api-core/issues/02-tenders-and-vn-parser.md → med-api/src/sheets/sheet-feed.port.ts
+- `Further Notes` --references--> `createNestHttpServer()`  [INFERRED]
+  .scratch/med-api-core/spec.md → med-api/src/worker.ts
+- `01: Google OAuth Guard, Auth /me Endpoint & Per-User SheetFeedPort Foundation` --references--> `AppModule`  [INFERRED]
+  .scratch/med-api-core/issues/01-auth-and-sheets-foundation.md → med-api/src/app.module.ts
+- `03: Screen 2 (Retail Warehouse) List, ID VT Cost Join & Column M Drill-Down` --references--> `AppModule`  [INFERRED]
+  .scratch/med-api-core/issues/03-retail-warehouse-module.md → med-api/src/app.module.ts
+- `04: Screen 3 (Main Warehouse) TongHop Table, Expiry Alerts & Dual-Tab Drill-Down` --references--> `AppModule`  [INFERRED]
+  .scratch/med-api-core/issues/04-main-warehouse-module.md → med-api/src/app.module.ts
 - `Testing Decisions` --references--> `GoogleAuthGuard`  [INFERRED]
   .scratch/med-api-core/spec.md → med-api/src/auth/google-auth.guard.ts
-- `User-Delegated Google OAuth and Per-Sheet Permission Gating` --references--> `SheetFeedPort`  [INFERRED]
-  docs/adr/0001-user-delegated-google-oauth-and-per-sheet-gating.md → med-api/src/sheets/sheet-feed.port.ts
 
 ## Import Cycles
 - None detected.
@@ -136,7 +145,7 @@
 - **Screen 3 Main Warehouse Pipeline** — plan_nghiep_vu_sheet_tonghop, plan_nghiep_vu_sheet_nhapkho, plan_nghiep_vu_sheet_xuatkho, plan_nghiep_vu_canh_bao_date_nhapkho_h [EXTRACTED 1.00]
 - **Spec Ingestion-to-Export Architecture** — spec_sheetfeedport_seam, spec_inventory_dashboard_service, spec_excel_export_service, spec_domain_contracts [EXTRACTED 1.00]
 
-## Communities (122 total, 79 thin omitted)
+## Communities (129 total, 87 thin omitted)
 
 ### Community 0 - "Màn Hình 2: Quản Lý Kho Lẻ"
 Cohesion: 0.11
@@ -146,17 +155,17 @@ Nodes (21): Sheet Ban nhap thong tin VTTH (6 Cột Gốc), Bộ Lọc Tìm Kiế
 Cohesion: 0.33
 Nodes (5): interface, display_name, short_description, policy, allow_implicit_invocation
 
-### Community 2 - "package.json"
-Cohesion: 0.06
-Nodes (49): author, description, devDependencies, @cloudflare/workers-types@^5.20261201.1, @nestjs/cli@^12.0.0, @nestjs/mau@^0.2.6, @nestjs/schematics@^12.0.0, @nestjs/testing@^12.0.1 (+41 more)
+### Community 2 - "devDependencies"
+Cohesion: 0.14
+Nodes (14): devDependencies, @cloudflare/workers-types@^5.20261201.1, @nestjs/cli@^12.0.0, @nestjs/testing@^12.0.1, oxlint@^1.58.0, oxlint-tsgolint@^7.0.2001, @swc/core@^1.16.22, @types/express@^5.0.0 (+6 more)
 
-### Community 3 - "AppService"
-Cohesion: 0.15
-Nodes (9): Agent skills, Domain docs, Issue tracker, NestJS, Production data: NestJS Observe, Workflow, AppController, AppInfo (+1 more)
+### Community 3 - "app.module.ts"
+Cohesion: 0.05
+Nodes (22): Agent skills, Domain docs, Issue tracker, NestJS, Production data: NestJS Observe, Workflow, @nestjs/throttler@^6.8.0, rxjs@^7.8.1 (+14 more)
 
 ### Community 5 - "@nestjs/common"
-Cohesion: 0.14
-Nodes (6): IS_PUBLIC_KEY, Public(), HealthController, HealthModule, ShutdownService, @nestjs/terminus
+Cohesion: 0.09
+Nodes (15): helmet@^8.3.0, @nestjs/core@^12.0.1, configureApp(), IS_PUBLIC_KEY, Public(), HealthController, HealthModule, ShutdownService (+7 more)
 
 ### Community 8 - "compilerOptions"
 Cohesion: 0.10
@@ -167,8 +176,8 @@ Cohesion: 0.08
 Nodes (23): 1. Tổng Quan 4 Màn Hình Chính, 2.1. Nguồn Dữ Liệu Đầu Vào, 2.2. Dữ Liệu Tham Chiếu Hiện Có Từ `Thông tin gói thầu`, 2.3. Cấu Trúc Bảng Hiển Thị Chính (7 Cột), 2.4. Bộ Lọc, Tìm Kiếm & Giao Diện Bố Cục Đề Xuất, 2.5. Nghiệp Vụ Xuất File Excel Từ Dữ Liệu Cột Danh Mục, 2. Đặc Tả Chi Tiết Màn Hình 4: Theo Dõi Thầu & Tiếp Liệu, 3.1. Nguồn Dữ Liệu Đầu Vào (+15 more)
 
 ### Community 10 - "dependencies"
-Cohesion: 0.07
-Nodes (28): dependencies, cache-manager@^7.2.9, class-transformer@^0.5.1, class-validator@^0.15.1, helmet@^8.3.0, @nestjs/cache-manager@^12.0.5, @nestjs/common@^12.0.1, @nestjs/config@^12.1.1 (+20 more)
+Cohesion: 0.13
+Nodes (15): dependencies, cache-manager@^7.2.9, class-transformer@^0.5.1, class-validator@^0.15.1, @nestjs/cache-manager@^12.0.5, @nestjs/common@^12.0.1, @nestjs/config@^12.1.1, @nestjs/platform-express@^12.0.1 (+7 more)
 
 ### Community 11 - "Quick Reference"
 Cohesion: 0.12
@@ -186,13 +195,13 @@ Nodes (15): Architectural Seam & Module Boundaries, Core Domain Shapes (Conceptu
 Cohesion: 0.17
 Nodes (11): 10. DevOps & Deployment (devops), 1. Architecture (arch), 2. Dependency Injection (di), 3. Error Handling (error), 4. Security (security), 5. Performance (perf), 6. Testing (test), 7. Database & ORM (db) (+3 more)
 
-### Community 15 - "tenders.parser.ts"
-Cohesion: 0.23
-Nodes (19): FORMULA_ERRORS, isSheetFormulaError(), normalizeCodeKey(), normalizeTaxId(), ParsedVnDate, parseVnDate(), parseVnNumber(), parseVnPercent() (+11 more)
+### Community 15 - "retail-warehouse.parser.ts"
+Cohesion: 0.10
+Nodes (46): BADGE_MATCHERS, buildRetailHistory(), buildRetailWarehouseDataset(), buildStockItemsWithAmounts(), DEFAULT_DEPARTMENT_HEADERS, extractNoteBadges(), findSummaryHeaderRowIndex(), foldVietnamese() (+38 more)
 
 ### Community 16 - "app.module.ts"
-Cohesion: 0.06
-Nodes (36): AuthModule, ScreenPermission, AuthenticatedUser, GoogleAuthGuard, GoogleTokenVerifierAdapter, GoogleUserInfoPayload, GOOGLE_TOKEN_VERIFIER, GoogleTokenVerifierPort (+28 more)
+Cohesion: 0.05
+Nodes (46): Consequences, Considered Options, User-Delegated Google OAuth and Per-Sheet Permission Gating, AuthModule, ScreenPermission, GoogleAuthGuard, GoogleTokenVerifierAdapter, GoogleUserInfoPayload (+38 more)
 
 ### Community 17 - ".oxlintrc.json"
 Cohesion: 0.29
@@ -226,9 +235,9 @@ Nodes (10): Designing for Mockability, When to Mock, Anti-patterns, Rules of the
 Cohesion: 0.15
 Nodes (12): 1. Gather context, 2. Explore the codebase (optional), 3. Draft vertical slices, 4. Quiz the user, 5. Publish the tickets to the configured tracker, Acceptance criteria, Blocked by, <NN>: <Ticket title> (+4 more)
 
-### Community 82 - "logging.interceptor.ts"
-Cohesion: 0.11
-Nodes (8): rxjs@^7.8.1, AllExceptionsFilter, RequestWithId, LoggingInterceptor, RequestWithId, RequestIdMiddleware, RequestWithId, rxjs
+### Community 82 - "package.json"
+Cohesion: 0.18
+Nodes (10): author, description, @types/node@^24.0.0, @types/supertest@^7.0.0, license, name, private, version (+2 more)
 
 ### Community 83 - "to-spec/SKILL.md"
 Cohesion: 0.22
@@ -238,9 +247,9 @@ Nodes (8): Further Notes, Implementation Decisions, Out of Scope, Problem Statem
 Cohesion: 0.25
 Nodes (7): 1. Pin the fixed point, 2. Identify the spec source, 3. Identify the standards sources, 4. Spawn both sub-agents in parallel, 5. Aggregate, Process, Why two axes
 
-### Community 85 - "EdgeThrottlerStorage"
-Cohesion: 0.31
-Nodes (4): @nestjs/throttler@^6.8.0, BucketEntry, EdgeThrottlerStorage, @nestjs/throttler
+### Community 85 - "unplugin-swc"
+Cohesion: 0.40
+Nodes (4): unplugin-swc@^2.0.0, vitest@^5.1.2, unplugin-swc, vitest
 
 ### Community 86 - "interface"
 Cohesion: 0.33
@@ -290,17 +299,13 @@ Nodes (3): interface, display_name, short_description
 Cohesion: 0.50
 Nodes (3): interface, display_name, short_description
 
-### Community 102 - "tenders.controller.ts"
-Cohesion: 0.10
-Nodes (11): zod@^4.6.7, AuthController, AuthMeResponse, AuthService, AuthenticatedRequest, RefreshQuery, refreshQuerySchema, envValidationSchema (+3 more)
-
-### Community 103 - "User-Delegated Google OAuth and Per-Sheet Permission Gating"
-Cohesion: 0.50
-Nodes (3): Consequences, Considered Options, User-Delegated Google OAuth and Per-Sheet Permission Gating
+### Community 102 - "retail-warehouse.controller.ts"
+Cohesion: 0.06
+Nodes (21): AuthController, AuthMeResponse, AuthService, AuthenticatedRequest, AuthenticatedUser, dateRangeFields, DateRangeRefreshQuery, dateRangeRefreshQuerySchema (+13 more)
 
 ### Community 109 - "GoogleSheetsFeedAdapter"
-Cohesion: 0.08
-Nodes (15): GoogleSheetsFeedAdapter, fetch(), getOrCreateHandler(), workerContextStorage, Authentication & Per-Sheet Access Gating, Data Ingestion, Normalization & Caching, Out of Scope, Problem Statement (+7 more)
+Cohesion: 0.06
+Nodes (21): AppModule, GoogleSheetsFeedAdapter, TendersModule, fetch(), getOrCreateHandler(), workerContextStorage, 02: Screen 4 (Tenders) Endpoints & Vietnamese Parsing Foundation, 03: Screen 2 (Retail Warehouse) List, ID VT Cost Join & Column M Drill-Down (+13 more)
 
 ### Community 116 - "Language"
 Cohesion: 0.33
@@ -312,23 +317,23 @@ Nodes (3): Consequences, Considered Options, Stateless Edge Cache, Pure Domain S
 
 ## Knowledge Gaps
 - **7 isolated node(s):** `./tsconfig.json`, `Bộ Lọc, Ẩn Dòng = 0 & Xuất Excel 3 Chế Độ (Màn Hình 2)`, `Nghiệp Vụ Xuất Excel Từ Dữ Liệu Cột Danh Mục`, `ExcelExportService (.xlsx Workbook Generator)`, `SheetFeedPort Testing & Ingestion Seam` (+2 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 451 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **79 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 467 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **87 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `@nestjs/common` connect `app.module.ts` to `package.json`, `AppService`, `@nestjs/common`, `tenders.controller.ts`, `dependencies`, `logging.interceptor.ts`, `domain.exception.ts`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
+- **Why does `@nestjs/common` connect `app.module.ts` to `app.module.ts`, `@nestjs/common`, `retail-warehouse.controller.ts`, `dependencies`, `package.json`, `domain.exception.ts`?**
+  _High betweenness centrality (0.062) - this node is a cross-community bridge._
 - **Are the 6 inferred relationships involving `SheetFeedPort` (e.g. with `Consequences` and `User-Delegated Google OAuth and Per-Sheet Permission Gating`) actually correct?**
   _`SheetFeedPort` has 6 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `./tsconfig.json`, `Bộ Lọc, Ẩn Dòng = 0 & Xuất Excel 3 Chế Độ (Màn Hình 2)`, `Nghiệp Vụ Xuất Excel Từ Dữ Liệu Cột Danh Mục` to the rest of the system?**
   _7 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Màn Hình 2: Quản Lý Kho Lẻ` be split into smaller, more focused modules?**
   _Cohesion score 0.11462450592885376 - nodes in this community are weakly interconnected._
-- **Why does `scripts` connect `scripts` to `package.json`?**
+- **Why does `SheetFeedPort` connect `app.module.ts` to `GoogleSheetsFeedAdapter`?**
+  _High betweenness centrality (0.021) - this node is a cross-community bridge._
+- **Should `devDependencies` be split into smaller, more focused modules?**
+  _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
+- **Why does `@nestjs/config` connect `app.module.ts` to `app.module.ts`, `package.json`, `dependencies`?**
   _High betweenness centrality (0.018) - this node is a cross-community bridge._
-- **Should `package.json` be split into smaller, more focused modules?**
-  _Cohesion score 0.05580693815987934 - nodes in this community are weakly interconnected._
-- **Why does `SheetFeedPort` connect `app.module.ts` to `dependencies`, `GoogleSheetsFeedAdapter`, `User-Delegated Google OAuth and Per-Sheet Permission Gating`?**
-  _High betweenness centrality (0.016) - this node is a cross-community bridge._
