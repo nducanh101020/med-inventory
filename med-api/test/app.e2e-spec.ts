@@ -17,10 +17,137 @@ import {
   type SheetFetchResult,
 } from './../src/sheets/sheet-feed.port';
 
+const SAMPLE_CONTRACTS_GRID: string[][] = [
+  [
+    'STT',
+    'Tên gói thầu',
+    'Các phần trúng thầu',
+    'Phần',
+    'Quyết định phê duyệt Kế hoạch',
+    'Giá trị các phần',
+    'Quyết định phê duyệt KQLCNT',
+    'Quyết định phê duyệt KQLCNT (BV)',
+    'Thương thảo hợp đồng số.. ngày...',
+    'Đơn vị cung cấp',
+    'Mã Số Thuế',
+    'Số Hợp đồng',
+    'Ngày ký hợp đồng',
+    'Ngày thanh lý hợp đồng',
+    'Giá trị các phần',
+    'Giá trị hàng hóa đã nghiệm thu',
+    'Thanh lý hợp đồng',
+    'Còn lại',
+    'Giá trị hợp đồng bằng chữ',
+  ],
+  [
+    '1',
+    'Mua sắm vật tư tiêu hao 2026',
+    'Vật tư sử dụng nội soi can thiệp',
+    'NS26',
+    '324/QĐ-BV',
+    '57.460.000',
+    '368/QĐ-BV ngày 19/05/2026',
+    '368/QĐ-BV ngày 19/05/2026',
+    '15/05/2026',
+    'CÔNG TY TNHH THIẾT BỊ Y TẾ VIỆT ĐÔNG',
+    '0106215710',
+    'HD2600117324_2605221637',
+    '22/5/2026',
+    '',
+    '60.000.000',
+    '10.000.000',
+    '',
+    '47.460.000',
+    'Năm mươi bảy triệu',
+  ],
+  [
+    '2',
+    'Mua sắm vật tư tiêu hao 2026',
+    'Bông thấm, Băng, gạc',
+    'BG26',
+    '324/QĐ-BV',
+    '476.334.114',
+    '368/QĐ-BV',
+    '368/QĐ-BV',
+    '15/05/2026',
+    'CÔNG TY TNHH LÊ LỢI',
+    '500391288',
+    'HD2600117265_2605221619',
+    '22/05/2026',
+    '',
+    '476.334.114',
+    '',
+    '',
+    '476334114',
+    'Bốn trăm bảy mươi sáu triệu',
+  ],
+  ['', '', '', '', '', '', '', '', '', 'Việt Đông', '', '', '', '', '57.460.000'],
+  ['Tổng', '', '', 'Lê Lợi', '', '', '', '', '', 'Lê Lợi', '', '', '', '', '2.684.270.064'],
+];
+
+const SAMPLE_ITEMS_GRID: string[][] = [
+  [
+    'Đơn vị cung cấp',
+    '',
+    'Mã',
+    'Số hợp đồng',
+    'Đơn vị tính',
+    'Các khoa dự trù',
+    'Danh mục',
+    'Đơn giá',
+    'Số lượng trúng thầu',
+    'Tùy chọn mua thêm',
+    'Gọi hàng',
+    'Số lượng đã thực hiện',
+    'Còn lại thầu',
+    '% đã thực hiện ',
+  ],
+  [],
+  [],
+  ['', '', '', '', '', '', '', '', '5.579.891.064', '36.136.500', '', '2.128.860.470', '3.451.030.594', '38,15%'],
+  [
+    'CÔNG TY TNHH THIẾT BỊ Y TẾ VIỆT ĐÔNG ',
+    'NS26',
+    'NS26-1',
+    'HD2600117324_2605221637',
+    'Cái',
+    'Nội soi',
+    'Thòng lọng cắt nóng độ mở 25mm',
+    '500.000',
+    '5',
+    '',
+    '',
+    '0',
+    '5',
+    '0,00%',
+  ],
+  [
+    'CÔNG TY TNHH LÊ LỢI',
+    'BG26',
+    'BG26-1',
+    'HD2600117265_2605221619',
+    'Cái',
+    'Ngoại',
+    'Băng gạc vô khuẩn',
+    '400.000',
+    '15',
+    '2',
+    '15',
+    '15',
+    '0',
+    '100,00%',
+  ],
+];
+
 describe('Application (e2e)', () => {
   let app: INestApplication<App>;
   let verifyCalls: string[];
   let checkAccessCalls: Array<{ token: string; spreadsheetId: string }>;
+  let fetchRangesCalls: Array<{
+    token: string;
+    spreadsheetId: string;
+    ranges: readonly string[];
+  }>;
 
   const fakeUsers = new Map<string, VerifiedGoogleUser>([
     [
@@ -39,13 +166,33 @@ describe('Application (e2e)', () => {
 
   const fakeSheetFeed: SheetFeedPort = {
     fetchSheetRanges: async (
-      _accessToken: string,
+      accessToken: string,
       spreadsheetId: string,
-    ): Promise<SheetFetchResult> => ({
-      status: 'PERMISSION_DENIED',
-      spreadsheetId,
-      reason: 'FORBIDDEN',
-    }),
+      ranges: readonly string[],
+    ): Promise<SheetFetchResult> => {
+      fetchRangesCalls.push({ token: accessToken, spreadsheetId, ranges });
+      if (accessToken === 'token-bob' && spreadsheetId === 'tenders-sheet') {
+        return {
+          status: 'PERMISSION_DENIED',
+          spreadsheetId,
+          reason: 'FORBIDDEN',
+        };
+      }
+      if (spreadsheetId === 'tenders-sheet') {
+        return {
+          status: 'OK',
+          ranges: {
+            'Thông tin gói thầu!A1:S': SAMPLE_CONTRACTS_GRID,
+            'Ban nhap thong tin VTTH!A1:N': SAMPLE_ITEMS_GRID,
+          },
+        };
+      }
+      return {
+        status: 'PERMISSION_DENIED',
+        spreadsheetId,
+        reason: 'FORBIDDEN',
+      };
+    },
     checkAccess: async (
       accessToken: string,
       spreadsheetId: string,
@@ -75,6 +222,7 @@ describe('Application (e2e)', () => {
     process.env.SPREADSHEET_MAIN_ID = 'main-sheet';
     verifyCalls = [];
     checkAccessCalls = [];
+    fetchRangesCalls = [];
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
@@ -113,6 +261,7 @@ describe('Application (e2e)', () => {
   it('rejects unauthenticated or invalid Bearer requests with 401', async () => {
     await request(app.getHttpServer()).get('/api/v1').expect(401);
     await request(app.getHttpServer()).get('/api/v1/auth/me').expect(401);
+    await request(app.getHttpServer()).get('/api/v1/tenders').expect(401);
     await request(app.getHttpServer())
       .get('/api/v1/auth/me')
       .set('Authorization', 'Basic abc')
@@ -211,42 +360,151 @@ describe('Application (e2e)', () => {
     expect(checkAccessCalls).toHaveLength(9);
   });
 
-  it('GET /api/v1/tenders transforms query params when authenticated', () => {
-    return request(app.getHttpServer())
+  it('GET /api/v1/tenders normalizes contracts & items, caches per user, and supports ?refresh=true', async () => {
+    const first = await request(app.getHttpServer())
       .get('/api/v1/tenders')
       .set('Authorization', 'Bearer token-alice')
-      .query({
-        search: '  NS26 ',
-        percentOperator: 'gte',
-        percentValue: '80',
-        suppliers: 'Việt Đông,Lê Lợi',
-      })
-      .expect(200)
-      .expect((res) => {
-        expect(res.body).toEqual({
-          module: 'tenders',
-          status: 'initialized',
-          supportedFilters: {
-            search: 'NS26',
-            percentOperator: 'gte',
-            percentValue: 80,
-            suppliers: ['Việt Đông', 'Lê Lợi'],
-            page: 1,
-            limit: 50,
-          },
-        });
-      });
+      .expect(200);
+
+    expect(first.body).toMatchObject({
+      status: 'OK',
+      kpis: {
+        totalPackages: 2,
+        totalContractValueVnd: 536334114,
+        totalItems: 2,
+        parts: ['BG26', 'NS26'],
+        suppliers: [
+          'CÔNG TY TNHH LÊ LỢI',
+          'CÔNG TY TNHH THIẾT BỊ Y TẾ VIỆT ĐÔNG',
+        ],
+      },
+    });
+
+    expect(first.body.contracts).toEqual([
+      {
+        stt: 1,
+        tenderName: 'Mua sắm vật tư tiêu hao 2026',
+        partTitle: 'Vật tư sử dụng nội soi can thiệp',
+        partCode: 'NS26',
+        planDecision: '324/QĐ-BV',
+        plannedValueVnd: 57460000,
+        awardDecision: '368/QĐ-BV ngày 19/05/2026',
+        hospitalAwardDecision: '368/QĐ-BV ngày 19/05/2026',
+        negotiationRef: '15/05/2026',
+        supplier: 'CÔNG TY TNHH THIẾT BỊ Y TẾ VIỆT ĐÔNG',
+        taxId: '0106215710',
+        contractNumber: 'HD2600117324_2605221637',
+        signedDate: '2026-05-22',
+        liquidatedDate: null,
+        contractValueVnd: 60000000,
+        acceptedValueVnd: 10000000,
+        liquidatedValueVnd: null,
+        remainingValueVnd: 47460000,
+        valueInWords: 'Năm mươi bảy triệu',
+      },
+      {
+        stt: 2,
+        tenderName: 'Mua sắm vật tư tiêu hao 2026',
+        partTitle: 'Bông thấm, Băng, gạc',
+        partCode: 'BG26',
+        planDecision: '324/QĐ-BV',
+        plannedValueVnd: 476334114,
+        awardDecision: '368/QĐ-BV',
+        hospitalAwardDecision: '368/QĐ-BV',
+        negotiationRef: '15/05/2026',
+        supplier: 'CÔNG TY TNHH LÊ LỢI',
+        taxId: '0500391288',
+        contractNumber: 'HD2600117265_2605221619',
+        signedDate: '2026-05-22',
+        liquidatedDate: null,
+        contractValueVnd: 476334114,
+        acceptedValueVnd: null,
+        liquidatedValueVnd: null,
+        remainingValueVnd: 476334114,
+        valueInWords: 'Bốn trăm bảy mươi sáu triệu',
+      },
+    ]);
+
+    expect(first.body.items).toEqual([
+      {
+        supplier: 'CÔNG TY TNHH THIẾT BỊ Y TẾ VIỆT ĐÔNG',
+        partCode: 'NS26',
+        code: 'NS26-1',
+        contractNumber: 'HD2600117324_2605221637',
+        unit: 'Cái',
+        requestingDepartments: 'Nội soi',
+        description: 'Thòng lọng cắt nóng độ mở 25mm',
+        unitPriceVnd: 500000,
+        awardedQty: 5,
+        extraOptionQty: null,
+        calledQty: null,
+        executedQty: 0,
+        remainingQty: 5,
+        executedPercent: 0,
+        exhaustionAlertQty: null,
+        exhaustionAlertStatus: 'UNLINKED',
+      },
+      {
+        supplier: 'CÔNG TY TNHH LÊ LỢI',
+        partCode: 'BG26',
+        code: 'BG26-1',
+        contractNumber: 'HD2600117265_2605221619',
+        unit: 'Cái',
+        requestingDepartments: 'Ngoại',
+        description: 'Băng gạc vô khuẩn',
+        unitPriceVnd: 400000,
+        awardedQty: 15,
+        extraOptionQty: 2,
+        calledQty: 15,
+        executedQty: 15,
+        remainingQty: 0,
+        executedPercent: 100,
+        exhaustionAlertQty: null,
+        exhaustionAlertStatus: 'UNLINKED',
+      },
+    ]);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/tenders')
+      .set('Authorization', 'Bearer token-alice')
+      .expect(200);
+    expect(fetchRangesCalls).toHaveLength(1);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/tenders?refresh=true')
+      .set('Authorization', 'Bearer token-alice')
+      .expect(200);
+    expect(fetchRangesCalls).toHaveLength(2);
   });
 
-  it('GET /api/v1/tenders rejects unknown query params via ValidationPipe', () => {
-    return request(app.getHttpServer())
+  it('GET /api/v1/tenders returns PERMISSION_DENIED when user lacks sheet access and does not leak cache', async () => {
+    await request(app.getHttpServer())
+      .get('/api/v1/tenders')
+      .set('Authorization', 'Bearer token-alice')
+      .expect(200);
+
+    const bobRes = await request(app.getHttpServer())
+      .get('/api/v1/tenders')
+      .set('Authorization', 'Bearer token-bob')
+      .expect(200);
+
+    expect(bobRes.body).toEqual({
+      status: 'PERMISSION_DENIED',
+      spreadsheetId: 'tenders-sheet',
+      screen: 'tenders',
+      message: 'Bạn chưa được cấp quyền xem Google Sheet Thầu & Tiếp Liệu.',
+    });
+  });
+
+  it('GET /api/v1/tenders rejects invalid or unknown query params via zod StandardSchemaValidationPipe', async () => {
+    await request(app.getHttpServer())
       .get('/api/v1/tenders?unknownParam=bad')
       .set('Authorization', 'Bearer token-alice')
-      .expect(400)
-      .expect((res) => {
-        expect(res.body).toHaveProperty('statusCode', 400);
-        expect(res.body).toHaveProperty('path', '/api/v1/tenders?unknownParam=bad');
-        expect(res.body).toHaveProperty('requestId');
-      });
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .get('/api/v1/tenders?refresh=maybe')
+      .set('Authorization', 'Bearer token-alice')
+      .expect(400);
   });
 });

@@ -1,8 +1,11 @@
 import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module';
+import { SheetsModule } from '../sheets/sheets.module';
 import { TendersController } from './tenders.controller';
 import { TendersService } from './tenders.service';
 
 @Module({
+  imports: [SheetsModule, AuthModule],
   controllers: [TendersController],
   providers: [TendersService],
   exports: [TendersService],
