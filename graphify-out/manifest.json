@@ -1,38 +1,518 @@
 {
   ".agents/skills/grill-me/agents/openai.yaml": {
-    "mtime": 1796223775.5720148,
-    "seen": 1796232815.397386,
+    "mtime": 1796281944.006287,
+    "seen": 1796350057.0549085,
     "ast_hash": "4f8d07281108635f083a7984848d404b",
     "semantic_hash": "4f8d07281108635f083a7984848d404b"
   },
   "skills-lock.json": {
-    "mtime": 1796281886.0802906,
-    "seen": 1796303963.0750406,
+    "mtime": 1796281944.0163167,
+    "seen": 1796350057.0549085,
     "ast_hash": "f293af3afaea06f34419dcc859b4385d",
     "semantic_hash": "f293af3afaea06f34419dcc859b4385d"
   },
   ".agents/skills/grill-me/SKILL.md": {
-    "mtime": 1796223775.5720148,
-    "seen": 1796232815.397386,
+    "mtime": 1796281944.006287,
+    "seen": 1796350057.0549085,
     "ast_hash": "d235df798736c9a2de127ef44ec17c5c",
     "semantic_hash": "d235df798736c9a2de127ef44ec17c5c"
   },
   "PLAN_NGHIEP_VU.md": {
-    "mtime": 1796311629.3468292,
-    "seen": 1796312127.2349982,
+    "mtime": 1796319031.1996047,
+    "seen": 1796350057.0549085,
     "ast_hash": "c8efb6dedad22562e0c7b130ffc02b27",
     "semantic_hash": "c8efb6dedad22562e0c7b130ffc02b27"
   },
   "README.md": {
-    "mtime": 1796224699.7812276,
-    "seen": 1796232815.397386,
-    "ast_hash": "2b5b24b834bd7def611b66d0fea355e2",
-    "semantic_hash": "2b5b24b834bd7def611b66d0fea355e2"
+    "mtime": 1796281944.0163167,
+    "seen": 1796350057.0549085,
+    "ast_hash": "d89366d1d8763d3b4015ec393ff6d996",
+    "semantic_hash": ""
   },
   "SPEC.md": {
-    "mtime": 1796311932.9296496,
-    "seen": 1796312127.2349982,
+    "mtime": 1796319031.1996047,
+    "seen": 1796350057.0549085,
     "ast_hash": "4361f309acaf625fb41293be889ffba8",
     "semantic_hash": "4361f309acaf625fb41293be889ffba8"
+  },
+  ".oxlintrc.json": {
+    "mtime": 1796290262.2587166,
+    "seen": 1796350057.0549085,
+    "ast_hash": "f40a087d3f25d466bc915d1dffb2d587",
+    "semantic_hash": ""
+  },
+  "nest-cli.json": {
+    "mtime": 1796290262.259756,
+    "seen": 1796350057.0549085,
+    "ast_hash": "fa439650fa28a1a7aa8c2b6d81c8cc20",
+    "semantic_hash": ""
+  },
+  "package.json": {
+    "mtime": 1796291521.6481452,
+    "seen": 1796350057.0549085,
+    "ast_hash": "018e34c63696ae99f1a0de5ec89cd2f7",
+    "semantic_hash": ""
+  },
+  "src/app.bootstrap.ts": {
+    "mtime": 1796290387.9393995,
+    "seen": 1796350057.0549085,
+    "ast_hash": "dec93e1b4db3c839e1843638e8f8da63",
+    "semantic_hash": ""
+  },
+  "src/app.controller.spec.ts": {
+    "mtime": 1796290411.472852,
+    "seen": 1796350057.0549085,
+    "ast_hash": "1d7fe0ac848b17481a4d70fc8d3c96d6",
+    "semantic_hash": ""
+  },
+  "src/app.controller.ts": {
+    "mtime": 1796290446.4200437,
+    "seen": 1796350057.0549085,
+    "ast_hash": "de994833a7c504d729b19ef1b5dbda4d",
+    "semantic_hash": ""
+  },
+  "src/app.module.ts": {
+    "mtime": 1796291709.726756,
+    "seen": 1796350057.0549085,
+    "ast_hash": "c7f85e0fe0cca92ce2d8a5abedf8a0fc",
+    "semantic_hash": ""
+  },
+  "src/app.service.ts": {
+    "mtime": 1796290401.063859,
+    "seen": 1796350057.0549085,
+    "ast_hash": "7c1c2dae9a024b6cfe6d2d88fca8e3ba",
+    "semantic_hash": ""
+  },
+  "src/common/exceptions/domain.exception.ts": {
+    "mtime": 1796290345.4328527,
+    "seen": 1796350057.0549085,
+    "ast_hash": "9a09de353f117a775cf5431755889487",
+    "semantic_hash": ""
+  },
+  "src/common/filters/all-exceptions.filter.ts": {
+    "mtime": 1796290346.381713,
+    "seen": 1796350057.0549085,
+    "ast_hash": "22e1357729af5d5daae9849bd3210557",
+    "semantic_hash": ""
+  },
+  "src/common/interceptors/logging.interceptor.ts": {
+    "mtime": 1796290347.463968,
+    "seen": 1796350057.0549085,
+    "ast_hash": "768b003f48c311c0cea79980964e29f3",
+    "semantic_hash": ""
+  },
+  "src/common/middleware/request-id.middleware.ts": {
+    "mtime": 1796290348.2136912,
+    "seen": 1796350057.0549085,
+    "ast_hash": "09f64f6db361ea140d78d5a18ab5fe80",
+    "semantic_hash": ""
+  },
+  "src/common/throttler/edge-throttler.storage.spec.ts": {
+    "mtime": 1796291721.225363,
+    "seen": 1796350057.0549085,
+    "ast_hash": "720c1483967f70fca0b8dcad358f2226",
+    "semantic_hash": ""
+  },
+  "src/common/throttler/edge-throttler.storage.ts": {
+    "mtime": 1796291707.6701965,
+    "seen": 1796350057.0549085,
+    "ast_hash": "d1e5edfc7b8897df9bf51a57bfa5c027",
+    "semantic_hash": ""
+  },
+  "src/config/app.config.ts": {
+    "mtime": 1796290331.6693926,
+    "seen": 1796350057.0549085,
+    "ast_hash": "03a93074b5b084874a6fe451ad2f5f66",
+    "semantic_hash": ""
+  },
+  "src/config/env.validation.ts": {
+    "mtime": 1796290459.090926,
+    "seen": 1796350057.0549085,
+    "ast_hash": "e9bda66d400a0bace5a7d8438b151121",
+    "semantic_hash": ""
+  },
+  "src/config/index.ts": {
+    "mtime": 1796290333.887687,
+    "seen": 1796350057.0549085,
+    "ast_hash": "81309cd48227fda82c95f24689e5d322",
+    "semantic_hash": ""
+  },
+  "src/health/health.controller.ts": {
+    "mtime": 1796290446.9714935,
+    "seen": 1796350057.0549085,
+    "ast_hash": "96b15d39ffd43156845a6fd957f921eb",
+    "semantic_hash": ""
+  },
+  "src/health/health.module.ts": {
+    "mtime": 1796290357.5216115,
+    "seen": 1796350057.0549085,
+    "ast_hash": "da514edffd8f0805e413bbd699b1b771",
+    "semantic_hash": ""
+  },
+  "src/health/shutdown.service.ts": {
+    "mtime": 1796290356.0456438,
+    "seen": 1796350057.0549085,
+    "ast_hash": "5f68f905c52f9fece5557bbbc48da1fb",
+    "semantic_hash": ""
+  },
+  "src/main.ts": {
+    "mtime": 1796290400.401795,
+    "seen": 1796350057.0549085,
+    "ast_hash": "ab0b1afbe17a00972f106152b21599d1",
+    "semantic_hash": ""
+  },
+  "src/tenders/dto/tender-module-status.dto.ts": {
+    "mtime": 1796290369.8717875,
+    "seen": 1796350057.0549085,
+    "ast_hash": "6fa974ee1448d9818af142142563035f",
+    "semantic_hash": ""
+  },
+  "src/tenders/dto/tender-query.dto.ts": {
+    "mtime": 1796290369.2463076,
+    "seen": 1796350057.0549085,
+    "ast_hash": "76cdd85f9512372835bd8896d74f2f6a",
+    "semantic_hash": ""
+  },
+  "src/tenders/tenders.controller.ts": {
+    "mtime": 1796290447.6107862,
+    "seen": 1796350057.0549085,
+    "ast_hash": "811ae43a547594bf19b0b7e77c5e4dee",
+    "semantic_hash": ""
+  },
+  "src/tenders/tenders.module.ts": {
+    "mtime": 1796290372.1273432,
+    "seen": 1796350057.0549085,
+    "ast_hash": "62b794390b143c22f9bf737b61d0117f",
+    "semantic_hash": ""
+  },
+  "src/tenders/tenders.service.spec.ts": {
+    "mtime": 1796290412.063364,
+    "seen": 1796350057.0549085,
+    "ast_hash": "5eed60eee79f0cdcbe26a0ede295ae6c",
+    "semantic_hash": ""
+  },
+  "src/tenders/tenders.service.ts": {
+    "mtime": 1796290370.512346,
+    "seen": 1796350057.0549085,
+    "ast_hash": "13a36c4a2b1fa89fa3e76da8b38b4987",
+    "semantic_hash": ""
+  },
+  "src/worker.ts": {
+    "mtime": 1796291660.989004,
+    "seen": 1796350057.0549085,
+    "ast_hash": "d28fb4a982c6723a6aab63ca3981b7ec",
+    "semantic_hash": ""
+  },
+  "test/app.e2e-spec.ts": {
+    "mtime": 1796290412.6574798,
+    "seen": 1796350057.0549085,
+    "ast_hash": "0be6c5f0b763e08ff86c8b36ac097a08",
+    "semantic_hash": ""
+  },
+  "tsconfig.build.json": {
+    "mtime": 1796290262.2602742,
+    "seen": 1796350057.0549085,
+    "ast_hash": "579a0a489eb3f5e070976fb906003d98",
+    "semantic_hash": ""
+  },
+  "tsconfig.json": {
+    "mtime": 1796290507.0480013,
+    "seen": 1796350057.0549085,
+    "ast_hash": "8e3d87217ca430a0148778419352d30c",
+    "semantic_hash": ""
+  },
+  "vitest.config.e2e.mts": {
+    "mtime": 1796290506.2179625,
+    "seen": 1796350057.0549085,
+    "ast_hash": "89287138bbf3b743bf908d16b2cb1e98",
+    "semantic_hash": ""
+  },
+  "vitest.config.mts": {
+    "mtime": 1796290505.2847836,
+    "seen": 1796350057.0549085,
+    "ast_hash": "ea8f54ce6e435658612f57c5fab7f64b",
+    "semantic_hash": ""
+  },
+  "worker-optional-stub.mjs": {
+    "mtime": 1796291560.442166,
+    "seen": 1796350057.0549085,
+    "ast_hash": "e7e903292711dd5aeb5a8c50deb849a6",
+    "semantic_hash": ""
+  },
+  "worker.mjs": {
+    "mtime": 1796291662.0777092,
+    "seen": 1796350057.0549085,
+    "ast_hash": "8fd4b0748bfb01a49b3c12ba5bffd1b5",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/SKILL.md": {
+    "mtime": 1796281944.007287,
+    "seen": 1796350057.0549085,
+    "ast_hash": "119c3e4bc8f1dcc017fab16d0732a78a",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/_sections.md": {
+    "mtime": 1796281944.007287,
+    "seen": 1796350057.0549085,
+    "ast_hash": "13b9b92d5aea952444054b8859fad09e",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/_template.md": {
+    "mtime": 1796281944.007287,
+    "seen": 1796350057.0549085,
+    "ast_hash": "83904a5210a1031a1a4dfdde0f49c088",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/api-use-dto-serialization.md": {
+    "mtime": 1796281944.007287,
+    "seen": 1796350057.0549085,
+    "ast_hash": "f9044cd2f00d0787ec996c20c0527652",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/api-use-interceptors.md": {
+    "mtime": 1796281944.0082872,
+    "seen": 1796350057.0549085,
+    "ast_hash": "b1f31cd916c151ffd07a1fd619d6f318",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/api-use-pipes.md": {
+    "mtime": 1796281944.0082872,
+    "seen": 1796350057.0549085,
+    "ast_hash": "fb36ea8ba7eec4359653d1a48cf55a9e",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/api-versioning.md": {
+    "mtime": 1796281944.0082872,
+    "seen": 1796350057.0549085,
+    "ast_hash": "8b8838af39dbdf1be7628aa0629c6b1c",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/arch-avoid-circular-deps.md": {
+    "mtime": 1796281944.0082872,
+    "seen": 1796350057.0549085,
+    "ast_hash": "95066ab59c502a989e1296965364e351",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/arch-feature-modules.md": {
+    "mtime": 1796281944.0082872,
+    "seen": 1796350057.0549085,
+    "ast_hash": "b177d851813fb12817e33c4b600fa0e0",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/arch-module-sharing.md": {
+    "mtime": 1796281944.0092869,
+    "seen": 1796350057.0549085,
+    "ast_hash": "6b898450b5da3f8b27b311943ccbe02f",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/arch-single-responsibility.md": {
+    "mtime": 1796281944.0092869,
+    "seen": 1796350057.0549085,
+    "ast_hash": "c731f5fb44fadb3415a0911d3f77dc66",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/arch-use-events.md": {
+    "mtime": 1796281944.0092869,
+    "seen": 1796350057.0549085,
+    "ast_hash": "4a4878854a47e93d6855c4d78a3dc00b",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/arch-use-repository-pattern.md": {
+    "mtime": 1796281944.0092869,
+    "seen": 1796350057.0549085,
+    "ast_hash": "ba617442a5c7290398eab87485f12a7e",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/db-avoid-n-plus-one.md": {
+    "mtime": 1796281944.0092869,
+    "seen": 1796350057.0549085,
+    "ast_hash": "cc7bd71f088fb911c0ef5d4b93181698",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/db-use-migrations.md": {
+    "mtime": 1796281944.0102868,
+    "seen": 1796350057.0549085,
+    "ast_hash": "ab82e06e56f0e61673129284afdfeb16",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/db-use-transactions.md": {
+    "mtime": 1796281944.0102868,
+    "seen": 1796350057.0549085,
+    "ast_hash": "59a539a83dcd0fac8e25313fe863cf0e",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/devops-graceful-shutdown.md": {
+    "mtime": 1796281944.0102868,
+    "seen": 1796350057.0549085,
+    "ast_hash": "914c1346b9fad6aec0bdb234a31bf8ff",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/devops-use-config-module.md": {
+    "mtime": 1796281944.0102868,
+    "seen": 1796350057.0549085,
+    "ast_hash": "d8ac93cb5daafc762adf6e46ae92924b",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/devops-use-logging.md": {
+    "mtime": 1796281944.0102868,
+    "seen": 1796350057.0549085,
+    "ast_hash": "b5d527a563faa53dc483a2f57bd7882e",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/di-avoid-service-locator.md": {
+    "mtime": 1796281944.011287,
+    "seen": 1796350057.0549085,
+    "ast_hash": "e75c0523b75f149577ab5626e416b661",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/di-interface-segregation.md": {
+    "mtime": 1796281944.011287,
+    "seen": 1796350057.0549085,
+    "ast_hash": "75e87be2c2ee44add0e9e2f44f8e7d54",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/di-liskov-substitution.md": {
+    "mtime": 1796281944.011287,
+    "seen": 1796350057.0549085,
+    "ast_hash": "b63f304a8d6fe898642c37892ea7d8d4",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/di-prefer-constructor-injection.md": {
+    "mtime": 1796281944.011287,
+    "seen": 1796350057.0549085,
+    "ast_hash": "bd01727a1c2d163d1e0fcffc0e05066c",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/di-scope-awareness.md": {
+    "mtime": 1796281944.011287,
+    "seen": 1796350057.0549085,
+    "ast_hash": "496f89d58a8e0a8af83edd1dfed4bb51",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/di-use-interfaces-tokens.md": {
+    "mtime": 1796281944.012321,
+    "seen": 1796350057.0549085,
+    "ast_hash": "ed77bf23863507748dbd3697910150af",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/error-handle-async-errors.md": {
+    "mtime": 1796281944.012321,
+    "seen": 1796350057.0549085,
+    "ast_hash": "f2228f8378f76e217ee10f4ffdc73788",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/error-throw-http-exceptions.md": {
+    "mtime": 1796281944.012321,
+    "seen": 1796350057.0549085,
+    "ast_hash": "b7a61399d0530ec1295ad13fc6534f4b",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/error-use-exception-filters.md": {
+    "mtime": 1796281944.012321,
+    "seen": 1796350057.0549085,
+    "ast_hash": "dbd585c34626516be97f2076e50f25cd",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/micro-use-health-checks.md": {
+    "mtime": 1796281944.012321,
+    "seen": 1796350057.0549085,
+    "ast_hash": "7deeacc670e6300d4d6521c3f67b7bb2",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/micro-use-patterns.md": {
+    "mtime": 1796281944.0133157,
+    "seen": 1796350057.0549085,
+    "ast_hash": "f000ba9b4c5306fa0fca245112fe186d",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/micro-use-queues.md": {
+    "mtime": 1796281944.0133157,
+    "seen": 1796350057.0549085,
+    "ast_hash": "89bf57197a2d0c29363aa75c5bc03db9",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/perf-async-hooks.md": {
+    "mtime": 1796281944.0133157,
+    "seen": 1796350057.0549085,
+    "ast_hash": "9b868f4497a68205f67e16712a91fa20",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/perf-lazy-loading.md": {
+    "mtime": 1796281944.0133157,
+    "seen": 1796350057.0549085,
+    "ast_hash": "8b99dc65872c46e44c957a02507b487f",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/perf-optimize-database.md": {
+    "mtime": 1796281944.0133157,
+    "seen": 1796350057.0549085,
+    "ast_hash": "641eb72c9a67eaf36959f1ca9bbfc87f",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/perf-use-caching.md": {
+    "mtime": 1796281944.0143194,
+    "seen": 1796350057.0549085,
+    "ast_hash": "e370a9017e862321d2c8e044421b55cc",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/security-auth-jwt.md": {
+    "mtime": 1796281944.0143194,
+    "seen": 1796350057.0549085,
+    "ast_hash": "daa5e47703f17bbe21b5f487a81566e0",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/security-rate-limiting.md": {
+    "mtime": 1796281944.0143194,
+    "seen": 1796350057.0549085,
+    "ast_hash": "5ac7ac4b856a9465012b3aca6fe48131",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/security-sanitize-output.md": {
+    "mtime": 1796281944.0143194,
+    "seen": 1796350057.0549085,
+    "ast_hash": "347e78ea178b8796cdd1d6583cf75b59",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/security-use-guards.md": {
+    "mtime": 1796281944.0143194,
+    "seen": 1796350057.0549085,
+    "ast_hash": "e575ffad609dbbe73a97acafeb6336f8",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/security-validate-all-input.md": {
+    "mtime": 1796281944.015324,
+    "seen": 1796350057.0549085,
+    "ast_hash": "31dd68d9ac22913de001e765bd80881a",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/test-e2e-supertest.md": {
+    "mtime": 1796281944.015324,
+    "seen": 1796350057.0549085,
+    "ast_hash": "b71c95133de74d6e0644eb67d8aa3c33",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/test-mock-external-services.md": {
+    "mtime": 1796281944.015324,
+    "seen": 1796350057.0549085,
+    "ast_hash": "6305fc30cb64108da36fd326ae919e87",
+    "semantic_hash": ""
+  },
+  ".agents/skills/nestjs-best-practices/rules/test-use-testing-module.md": {
+    "mtime": 1796281944.015324,
+    "seen": 1796350057.0549085,
+    "ast_hash": "5a557f0daca47e696c0c54308ced654f",
+    "semantic_hash": ""
+  },
+  "AGENTS.md": {
+    "mtime": 1796290262.2592368,
+    "seen": 1796350057.0549085,
+    "ast_hash": "47f2eb8bebfaf641d3b6710f44da89b6",
+    "semantic_hash": ""
+  },
+  "package-lock.json": {
+    "mtime": 1796291481.2315488,
+    "seen": 1796350057.0549085,
+    "ast_hash": "202f4b02be994d83c64abd534aa916c3",
+    "semantic_hash": ""
   }
 }
