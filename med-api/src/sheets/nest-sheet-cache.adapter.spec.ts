@@ -5,7 +5,7 @@ import { appConfig } from '../config';
 import { NestSheetCacheAdapter } from './nest-sheet-cache.adapter';
 
 describe('NestSheetCacheAdapter', () => {
-  it('isolates cached entries by userId and bypasses cache when requested', async () => {
+  it('isolates cached entries by userId, skips caching null, and bypasses cache when requested', async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [
         ConfigModule.forRoot({ isGlobal: true, load: [appConfig] }),
@@ -30,6 +30,15 @@ describe('NestSheetCacheAdapter', () => {
 
     expect(aliceLoader).toHaveBeenCalledTimes(1);
     expect(bobLoader).toHaveBeenCalledTimes(1);
+
+    const nullLoader = vi.fn().mockResolvedValue(null);
+    await expect(
+      adapter.getOrLoadForUser('carol', 'sheet-1:A1', nullLoader),
+    ).resolves.toBeNull();
+    await expect(
+      adapter.getOrLoadForUser('carol', 'sheet-1:A1', nullLoader),
+    ).resolves.toBeNull();
+    expect(nullLoader).toHaveBeenCalledTimes(2);
 
     const refreshedAliceLoader = vi.fn().mockResolvedValue(['alice-fresh']);
     await expect(

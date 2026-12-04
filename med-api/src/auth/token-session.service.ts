@@ -1,5 +1,5 @@
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Cache } from 'cache-manager';
 import type { AppConfig } from '../config';
@@ -42,5 +42,10 @@ export class TokenSessionService {
   async invalidate(accessToken: string): Promise<void> {
     const tokenKey = `token:${await sha256Hex(accessToken)}`;
     await this.cache.del(tokenKey);
+  }
+
+  async invalidateAndThrow(accessToken: string): Promise<never> {
+    await this.invalidate(accessToken);
+    throw new UnauthorizedException('Google access token expired or revoked');
   }
 }

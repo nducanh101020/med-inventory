@@ -1,4 +1,4 @@
-import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config';
 import {
@@ -96,8 +96,7 @@ export class AuthService {
     );
 
     if (result.status === 'UNAUTHENTICATED') {
-      await this.tokenSessions.invalidate(accessToken);
-      throw new UnauthorizedException('Google access token expired or revoked');
+      return this.tokenSessions.invalidateAndThrow(accessToken);
     }
 
     if (result.status === 'PERMISSION_DENIED') {

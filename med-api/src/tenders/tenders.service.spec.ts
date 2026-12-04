@@ -1,85 +1,112 @@
-import { buildTendersDataset } from './tenders.parser';
+import { CacheModule } from '@nestjs/cache-manager';
+import {
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { Test, TestingModule } from '@nestjs/testing';
+import { GOOGLE_TOKEN_VERIFIER } from '../auth/google-token-verifier.port';
+import { TokenSessionService } from '../auth/token-session.service';
+import { appConfig } from '../config';
+import { NestSheetCacheAdapter } from '../sheets/nest-sheet-cache.adapter';
+import { SHEET_CACHE_PORT } from '../sheets/sheet-cache.port';
+import {
+  SHEET_FEED_PORT,
+  type SheetFeedPort,
+} from '../sheets/sheet-feed.port';
+import { TendersService } from './tenders.service';
 
-describe('tenders.parser', () => {
-  it('excludes footer summary rows and handles duplicate Giá trị các phần headers', () => {
-    const contractsGrid = [
-      [
-        'STT',
-        'Tên gói thầu',
-        'Các phần trúng thầu',
-        'Phần',
-        'QĐ KH',
-        'Giá trị các phần',
-        'QĐ KQLCNT',
-        'QĐ BV',
-        'Thương thảo',
-        'Đơn vị cung cấp',
-        'Mã Số Thuế',
-        'Số Hợp đồng',
-        'Ngày ký',
-        'Ngày TL',
-        'Giá trị các phần',
-        'Nghiệm thu',
-        'Thanh lý',
-        'Còn lại',
-        'Bằng chữ',
+describe('TendersService', () => {
+  const user = {
+    sub: 'sub-alice',
+    email: 'alice@hospital.vn',
+    accessToken: 'token-alice',
+  };
+
+  async function buildService(sheetFeed: SheetFeedPort, tendersId = 't-id') {
+    process.env.SPREADSHEET_TENDERS_ID = tendersId;
+
+    const moduleRef: TestingModule = await Test.createTestingModule({
+      imports: [
+        ConfigModule.forRoot({ isGlobal: true, load: [appConfig] }),
+        CacheModule.register({ ttl: 60_000 }),
       ],
-      [
-        '1',
-        'Gói 2026',
-        'Nội soi',
-        'NS26',
-        '324/QĐ',
-        '57.460.000',
-        '368/QĐ',
-        '368/QĐ',
-        '15/05/2026',
-        'Việt Đông',
-        '500391288',
-        'HD01',
-        '22/5/2026',
-        '',
-        '60.000.000',
-        '10.000.000',
-        '',
-        '50.000.000',
-        'Sáu mươi triệu',
+      providers: [
+        TendersService,
+        TokenSessionService,
+        { provide: SHEET_CACHE_PORT, useClass: NestSheetCacheAdapter },
+        { provide: SHEET_FEED_PORT, useValue: sheetFeed },
+        {
+          provide: GOOGLE_TOKEN_VERIFIER,
+          useValue: { verify: vi.fn() },
+        },
       ],
-      ['', '', '', 'Y khoa', '', '', '', '', '', 'Y khoa', '', '', '', '', '999.999.999'],
-    ];
+    }).compile();
 
-    const itemsGrid = [
-      ['Đơn vị cung cấp', '', 'Mã', 'Số hợp đồng', 'ĐVT', 'Khoa', 'Danh mục', 'Đơn giá', 'SL trúng', 'Mua thêm', 'Gọi hàng', 'Đã TH', 'Còn lại', '% đã thực hiện '],
-      [],
-      [],
-      ['', '', '', '', '', '', '', '', '5.579.891.064', '', '', '', '', '38,15%'],
-      ['Việt Đông', 'NS26', 'NS26-1', 'HD01', 'Cái', '', 'Thòng lọng', '500.000', '5', '', '', '0', '5', '0,00%'],
-    ];
+    return {
+      moduleRef,
+      service: moduleRef.get(TendersService),
+      tokenSessions: moduleRef.get(TokenSessionService),
+    };
+  }
 
-    const result = buildTendersDataset(contractsGrid, itemsGrid);
+  it('throws ServiceUnavailableException when SPREADSHEET_TENDERS_ID is not configured', async () => {
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges: vi.fn(),
+      checkAccess: vi.fn(),
+    };
+    const { moduleRef, service } = await buildService(sheetFeed, '');
 
-    expect(result.contracts).toHaveLength(1);
-    expect(result.contracts[0]).toMatchObject({
-      stt: 1,
-      partCode: 'NS26',
-      taxId: '0500391288',
-      plannedValueVnd: 57460000,
-      contractValueVnd: 60000000,
-      signedDate: '2026-05-22',
-    });
-    expect(result.items).toHaveLength(1);
-    expect(result.items[0]).toMatchObject({
-      code: 'NS26-1',
-      executedPercent: 0,
-      exhaustionAlertQty: null,
-      exhaustionAlertStatus: 'UNLINKED',
-    });
-    expect(result.kpis).toEqual({
-      totalPackages: 1,
-      totalContractValueVnd: 60000000,
-      totalItems: 1,
-      parts: ['NS26'],
-      suppliers: ['Việt Đông'],
-    });
+    await expect(service.getTenders(user)).rejects.toThrow(
+      ServiceUnavailableException,
+    );
+    await moduleRef.close();
+  });
+
+  it('invalidates token session and throws UnauthorizedException when Sheets returns UNAUTHENTICATED', async () => {
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges: vi.fn().mockResolvedValue({ status: 'UNAUTHENTICATED' }),
+      checkAccess: vi.fn(),
+    };
+    const { moduleRef, service, tokenSessions } = await buildService(sheetFeed);
+    const invalidateSpy = vi.spyOn(tokenSessions, 'invalidate');
+
+    await expect(service.getTenders(user)).rejects.toThrow(
+      UnauthorizedException,
+    );
+    expect(invalidateSpy).toHaveBeenCalledWith('token-alice');
+    await moduleRef.close();
+  });
+
+  it('does not cache PERMISSION_DENIED so newly granted users receive data on next call', async () => {
+    const fetchSheetRanges = vi
+      .fn()
+      .mockResolvedValueOnce({
+        status: 'PERMISSION_DENIED',
+        spreadsheetId: 't-id',
+        reason: 'FORBIDDEN',
+      })
+      .mockResolvedValueOnce({
+        status: 'OK',
+        ranges: {
+          'Thông tin gói thầu!A1:S': [],
+          'Ban nhap thong tin VTTH!A1:N': [],
+        },
+      });
+
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges,
+      checkAccess: vi.fn(),
+    };
+    const { moduleRef, service } = await buildService(sheetFeed);
+
+    const first = await service.getTenders(user);
+    expect(first.status).toBe('PERMISSION_DENIED');
+
+    const second = await service.getTenders(user);
+    expect(second.status).toBe('OK');
+    expect(fetchSheetRanges).toHaveBeenCalledTimes(2);
+
+    await moduleRef.close();
   });
 });

@@ -11,81 +11,119 @@ import type {
   TenderKpis,
 } from './tenders.types';
 
-const CONTRACT_COL = {
-  STT: 0,
-  TENDER_NAME: 1,
-  PART_TITLE: 2,
-  PART_CODE: 3,
-  PLAN_DECISION: 4,
-  PLANNED_VALUE: 5,
-  AWARD_DECISION: 6,
-  HOSPITAL_AWARD_DECISION: 7,
-  NEGOTIATION_REF: 8,
-  SUPPLIER: 9,
-  TAX_ID: 10,
-  CONTRACT_NUMBER: 11,
-  SIGNED_DATE: 12,
-  LIQUIDATED_DATE: 13,
-  CONTRACT_VALUE: 14,
-  ACCEPTED_VALUE: 15,
-  LIQUIDATED_VALUE: 16,
-  REMAINING_VALUE: 17,
-  VALUE_IN_WORDS: 18,
-} as const;
-
-const ITEM_COL = {
-  SUPPLIER: 0,
-  PART_CODE: 1,
-  CODE: 2,
-  CONTRACT_NUMBER: 3,
-  UNIT: 4,
-  REQUESTING_DEPARTMENTS: 5,
-  DESCRIPTION: 6,
-  UNIT_PRICE: 7,
-  AWARDED_QTY: 8,
-  EXTRA_OPTION_QTY: 9,
-  CALLED_QTY: 10,
-  EXECUTED_QTY: 11,
-  REMAINING_QTY: 12,
-  EXECUTED_PERCENT: 13,
-} as const;
-
+const FOOTER_SUPPLIER_LABELS = new Set(['việt đông', 'y khoa', 'lê lợi']);
 const ITEM_DATA_START_ROW_INDEX = 4;
 
+function findHeaderIndices(headers: string[], target: string): number[] {
+  const normalizedTarget = trimText(target).toLowerCase();
+  const indices: number[] = [];
+  for (let i = 0; i < headers.length; i += 1) {
+    if (trimText(headers[i]).toLowerCase() === normalizedTarget) {
+      indices.push(i);
+    }
+  }
+  return indices;
+}
+
+function resolveHeaderIndex(
+  headers: string[],
+  target: string,
+  fallbackIndex: number,
+  occurrence = 0,
+): number {
+  const matches = findHeaderIndices(headers, target);
+  return matches[occurrence] ?? fallbackIndex;
+}
+
 export function parseTenderContracts(grid: string[][]): TenderContract[] {
+  if (grid.length <= 1) {
+    return [];
+  }
+
+  const headers = grid[0] ?? [];
+  const col = {
+    stt: resolveHeaderIndex(headers, 'STT', 0),
+    tenderName: resolveHeaderIndex(headers, 'Tên gói thầu', 1),
+    partTitle: resolveHeaderIndex(headers, 'Các phần trúng thầu', 2),
+    partCode: resolveHeaderIndex(headers, 'Phần', 3),
+    planDecision: resolveHeaderIndex(
+      headers,
+      'Quyết định phê duyệt Kế hoạch',
+      4,
+    ),
+    plannedValue: resolveHeaderIndex(headers, 'Giá trị các phần', 5, 0),
+    awardDecision: resolveHeaderIndex(
+      headers,
+      'Quyết định phê duyệt KQLCNT',
+      6,
+    ),
+    hospitalAwardDecision: resolveHeaderIndex(
+      headers,
+      'Quyết định phê duyệt KQLCNT (BV)',
+      7,
+    ),
+    negotiationRef: resolveHeaderIndex(
+      headers,
+      'Thương thảo hợp đồng số.. ngày...',
+      8,
+    ),
+    supplier: resolveHeaderIndex(headers, 'Đơn vị cung cấp', 9),
+    taxId: resolveHeaderIndex(headers, 'Mã Số Thuế', 10),
+    contractNumber: resolveHeaderIndex(headers, 'Số Hợp đồng', 11),
+    signedDate: resolveHeaderIndex(headers, 'Ngày ký hợp đồng', 12),
+    liquidatedDate: resolveHeaderIndex(headers, 'Ngày thanh lý hợp đồng', 13),
+    contractValue: resolveHeaderIndex(headers, 'Giá trị các phần', 14, 1),
+    acceptedValue: resolveHeaderIndex(
+      headers,
+      'Giá trị hàng hóa đã nghiệm thu',
+      15,
+    ),
+    liquidatedValue: resolveHeaderIndex(headers, 'Thanh lý hợp đồng', 16),
+    remainingValue: resolveHeaderIndex(headers, 'Còn lại', 17),
+    valueInWords: resolveHeaderIndex(
+      headers,
+      'Giá trị hợp đồng bằng chữ',
+      18,
+    ),
+  };
+
   const contracts: TenderContract[] = [];
 
   for (let rowIndex = 1; rowIndex < grid.length; rowIndex += 1) {
     const row = grid[rowIndex] ?? [];
-    const stt = parseVnNumber(row[CONTRACT_COL.STT]);
-    const partCode = trimText(row[CONTRACT_COL.PART_CODE]);
+    const stt = parseVnNumber(row[col.stt]);
+    const partCode = trimText(row[col.partCode]);
 
-    if (stt === null || !Number.isInteger(stt) || stt <= 0 || !partCode) {
+    if (
+      stt === null ||
+      !Number.isInteger(stt) ||
+      stt <= 0 ||
+      !partCode ||
+      FOOTER_SUPPLIER_LABELS.has(partCode.toLowerCase())
+    ) {
       continue;
     }
 
     contracts.push({
       stt,
-      tenderName: trimText(row[CONTRACT_COL.TENDER_NAME]),
-      partTitle: trimText(row[CONTRACT_COL.PART_TITLE]),
+      tenderName: trimText(row[col.tenderName]),
+      partTitle: trimText(row[col.partTitle]),
       partCode,
-      planDecision: trimText(row[CONTRACT_COL.PLAN_DECISION]),
-      plannedValueVnd: parseVnNumber(row[CONTRACT_COL.PLANNED_VALUE]),
-      awardDecision: trimText(row[CONTRACT_COL.AWARD_DECISION]),
-      hospitalAwardDecision: trimText(row[CONTRACT_COL.HOSPITAL_AWARD_DECISION]),
-      negotiationRef: trimText(row[CONTRACT_COL.NEGOTIATION_REF]),
-      supplier: trimText(row[CONTRACT_COL.SUPPLIER]),
-      taxId: normalizeTaxId(row[CONTRACT_COL.TAX_ID]),
-      contractNumber: trimText(row[CONTRACT_COL.CONTRACT_NUMBER]),
-      signedDate:
-        parseVnDate(row[CONTRACT_COL.SIGNED_DATE])?.isoDate ?? null,
-      liquidatedDate:
-        parseVnDate(row[CONTRACT_COL.LIQUIDATED_DATE])?.isoDate ?? null,
-      contractValueVnd: parseVnNumber(row[CONTRACT_COL.CONTRACT_VALUE]),
-      acceptedValueVnd: parseVnNumber(row[CONTRACT_COL.ACCEPTED_VALUE]),
-      liquidatedValueVnd: parseVnNumber(row[CONTRACT_COL.LIQUIDATED_VALUE]),
-      remainingValueVnd: parseVnNumber(row[CONTRACT_COL.REMAINING_VALUE]),
-      valueInWords: trimText(row[CONTRACT_COL.VALUE_IN_WORDS]),
+      planDecision: trimText(row[col.planDecision]),
+      plannedValueVnd: parseVnNumber(row[col.plannedValue]),
+      awardDecision: trimText(row[col.awardDecision]),
+      hospitalAwardDecision: trimText(row[col.hospitalAwardDecision]),
+      negotiationRef: trimText(row[col.negotiationRef]),
+      supplier: trimText(row[col.supplier]),
+      taxId: normalizeTaxId(row[col.taxId]),
+      contractNumber: trimText(row[col.contractNumber]),
+      signedDate: parseVnDate(row[col.signedDate])?.isoDate ?? null,
+      liquidatedDate: parseVnDate(row[col.liquidatedDate])?.isoDate ?? null,
+      contractValueVnd: parseVnNumber(row[col.contractValue]),
+      acceptedValueVnd: parseVnNumber(row[col.acceptedValue]),
+      liquidatedValueVnd: parseVnNumber(row[col.liquidatedValue]),
+      remainingValueVnd: parseVnNumber(row[col.remainingValue]),
+      valueInWords: trimText(row[col.valueInWords]),
     });
   }
 
@@ -93,6 +131,28 @@ export function parseTenderContracts(grid: string[][]): TenderContract[] {
 }
 
 export function parseTenderItems(grid: string[][]): TenderItem[] {
+  if (grid.length <= ITEM_DATA_START_ROW_INDEX) {
+    return [];
+  }
+
+  const headers = grid[0] ?? [];
+  const col = {
+    supplier: resolveHeaderIndex(headers, 'Đơn vị cung cấp', 0),
+    partCode: 1,
+    code: resolveHeaderIndex(headers, 'Mã', 2),
+    contractNumber: resolveHeaderIndex(headers, 'Số hợp đồng', 3),
+    unit: resolveHeaderIndex(headers, 'Đơn vị tính', 4),
+    requestingDepartments: resolveHeaderIndex(headers, 'Các khoa dự trù', 5),
+    description: resolveHeaderIndex(headers, 'Danh mục', 6),
+    unitPrice: resolveHeaderIndex(headers, 'Đơn giá', 7),
+    awardedQty: resolveHeaderIndex(headers, 'Số lượng trúng thầu', 8),
+    extraOptionQty: resolveHeaderIndex(headers, 'Tùy chọn mua thêm', 9),
+    calledQty: resolveHeaderIndex(headers, 'Gọi hàng', 10),
+    executedQty: resolveHeaderIndex(headers, 'Số lượng đã thực hiện', 11),
+    remainingQty: resolveHeaderIndex(headers, 'Còn lại thầu', 12),
+    executedPercent: resolveHeaderIndex(headers, '% đã thực hiện', 13),
+  };
+
   const items: TenderItem[] = [];
 
   for (
@@ -101,26 +161,26 @@ export function parseTenderItems(grid: string[][]): TenderItem[] {
     rowIndex += 1
   ) {
     const row = grid[rowIndex] ?? [];
-    const code = trimText(row[ITEM_COL.CODE]);
+    const code = trimText(row[col.code]);
     if (!code) {
       continue;
     }
 
     items.push({
-      supplier: trimText(row[ITEM_COL.SUPPLIER]),
-      partCode: trimText(row[ITEM_COL.PART_CODE]),
+      supplier: trimText(row[col.supplier]),
+      partCode: trimText(row[col.partCode]),
       code,
-      contractNumber: trimText(row[ITEM_COL.CONTRACT_NUMBER]),
-      unit: trimText(row[ITEM_COL.UNIT]),
-      requestingDepartments: trimText(row[ITEM_COL.REQUESTING_DEPARTMENTS]),
-      description: trimText(row[ITEM_COL.DESCRIPTION]),
-      unitPriceVnd: parseVnNumber(row[ITEM_COL.UNIT_PRICE]),
-      awardedQty: parseVnNumber(row[ITEM_COL.AWARDED_QTY]),
-      extraOptionQty: parseVnNumber(row[ITEM_COL.EXTRA_OPTION_QTY]),
-      calledQty: parseVnNumber(row[ITEM_COL.CALLED_QTY]),
-      executedQty: parseVnNumber(row[ITEM_COL.EXECUTED_QTY]),
-      remainingQty: parseVnNumber(row[ITEM_COL.REMAINING_QTY]),
-      executedPercent: parseVnPercent(row[ITEM_COL.EXECUTED_PERCENT]),
+      contractNumber: trimText(row[col.contractNumber]),
+      unit: trimText(row[col.unit]),
+      requestingDepartments: trimText(row[col.requestingDepartments]),
+      description: trimText(row[col.description]),
+      unitPriceVnd: parseVnNumber(row[col.unitPrice]),
+      awardedQty: parseVnNumber(row[col.awardedQty]),
+      extraOptionQty: parseVnNumber(row[col.extraOptionQty]),
+      calledQty: parseVnNumber(row[col.calledQty]),
+      executedQty: parseVnNumber(row[col.executedQty]),
+      remainingQty: parseVnNumber(row[col.remainingQty]),
+      executedPercent: parseVnPercent(row[col.executedPercent]),
       exhaustionAlertQty: null,
       exhaustionAlertStatus: 'UNLINKED',
     });

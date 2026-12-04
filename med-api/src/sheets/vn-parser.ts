@@ -10,14 +10,21 @@ const FORMULA_ERRORS = new Set([
 ]);
 
 const VN_THOUSAND_INT_PATTERN = /^-?[1-9]\d{0,2}(\.\d{3})+$/;
+const VN_COMMA_DECIMAL_PATTERN = /^-?(?:0|[1-9]\d{0,2}(?:\.\d{3})+|\d+),\d+$/;
 const STANDARD_DECIMAL_PATTERN = /^-?\d+(\.\d+)?$/;
 const VN_DATE_PATTERN = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
 
 export interface ParsedVnDate {
   isoDate: string;
   year: number;
-  month: number;
-  day: number;
+}
+
+function toFiniteNumber(normalized: string): number | null {
+  if (!STANDARD_DECIMAL_PATTERN.test(normalized)) {
+    return null;
+  }
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 export function trimText(raw: unknown): string {
@@ -45,8 +52,7 @@ export function normalizeTaxId(raw: unknown): string {
 }
 
 export function isSheetFormulaError(raw: unknown): boolean {
-  const trimmed = trimText(raw).toUpperCase();
-  return FORMULA_ERRORS.has(trimmed);
+  return FORMULA_ERRORS.has(trimText(raw).toUpperCase());
 }
 
 export function parseVnNumber(raw: unknown): number | null {
@@ -60,25 +66,17 @@ export function parseVnNumber(raw: unknown): number | null {
   }
 
   if (trimmed.includes(',')) {
-    const normalized = trimmed.replace(/\./g, '').replace(',', '.');
-    if (!STANDARD_DECIMAL_PATTERN.test(normalized)) {
+    if (!VN_COMMA_DECIMAL_PATTERN.test(trimmed)) {
       return null;
     }
-    const parsed = Number(normalized);
-    return Number.isFinite(parsed) ? parsed : null;
+    return toFiniteNumber(trimmed.replace(/\./g, '').replace(',', '.'));
   }
 
   if (VN_THOUSAND_INT_PATTERN.test(trimmed)) {
-    const parsed = Number(trimmed.replace(/\./g, ''));
-    return Number.isFinite(parsed) ? parsed : null;
+    return toFiniteNumber(trimmed.replace(/\./g, ''));
   }
 
-  if (!STANDARD_DECIMAL_PATTERN.test(trimmed)) {
-    return null;
-  }
-
-  const parsed = Number(trimmed);
-  return Number.isFinite(parsed) ? parsed : null;
+  return toFiniteNumber(trimmed);
 }
 
 export function parseVnPercent(raw: unknown): number | null {
@@ -143,7 +141,5 @@ export function parseVnDate(raw: unknown): ParsedVnDate | null {
       .toString()
       .padStart(2, '0')}-${day.toString().padStart(2, '0')}`,
     year,
-    month,
-    day,
   };
 }

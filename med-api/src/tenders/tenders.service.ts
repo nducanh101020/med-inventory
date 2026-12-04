@@ -1,4 +1,8 @@
-import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AuthenticatedUser } from '../auth/authenticated-user.interface';
 import { TokenSessionService } from '../auth/token-session.service';
@@ -36,19 +40,17 @@ export class TendersService {
       this.configService.getOrThrow<AppConfig>('app').spreadsheets.tendersId;
 
     if (!spreadsheetId) {
-      return {
-        status: 'PERMISSION_DENIED',
-        spreadsheetId: '',
-        screen: 'tenders',
-        message: 'Chưa cấu hình Google Sheet Thầu & Tiếp Liệu.',
-      };
+      throw new ServiceUnavailableException(
+        'SPREADSHEET_TENDERS_ID is not configured',
+      );
     }
 
+    const cacheKey = `tenders:${spreadsheetId}:${TENDERS_CONTRACTS_RANGE}|${TENDERS_ITEMS_RANGE}`;
     const cached = await this.sheetCache.getOrLoadForUser<
       Extract<TendersResponse, { status: 'OK' }> | null
     >(
       user.sub,
-      `tenders:${spreadsheetId}`,
+      cacheKey,
       async () => {
         const result = await this.sheetFeed.fetchSheetRanges(
           user.accessToken,
@@ -57,10 +59,7 @@ export class TendersService {
         );
 
         if (result.status === 'UNAUTHENTICATED') {
-          await this.tokenSessions.invalidate(user.accessToken);
-          throw new UnauthorizedException(
-            'Google access token expired or revoked',
-          );
+          return this.tokenSessions.invalidateAndThrow(user.accessToken);
         }
 
         if (result.status === 'PERMISSION_DENIED') {

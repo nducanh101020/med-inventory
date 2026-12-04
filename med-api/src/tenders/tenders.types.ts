@@ -1,9 +1,3 @@
-export type ExhaustionAlertStatus =
-  | 'NORMAL'
-  | 'WARNING'
-  | 'EXHAUSTED'
-  | 'UNLINKED';
-
 export interface TenderContract {
   stt: number;
   tenderName: string;
@@ -41,8 +35,8 @@ export interface TenderItem {
   executedQty: number | null;
   remainingQty: number | null;
   executedPercent: number | null;
-  exhaustionAlertQty: number | null;
-  exhaustionAlertStatus: ExhaustionAlertStatus;
+  exhaustionAlertQty: null;
+  exhaustionAlertStatus: 'UNLINKED';
 }
 
 export interface TenderKpis {

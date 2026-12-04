@@ -16,6 +16,7 @@ describe('vn-parser', () => {
     expect(parseVnNumber('14.972.100,50')).toBe(14972100.5);
     expect(parseVnNumber('57460000')).toBe(57460000);
     expect(parseVnNumber(250)).toBe(250);
+    expect(parseVnNumber('1,234.56')).toBeNull();
     expect(parseVnNumber('  ')).toBeNull();
     expect(parseVnNumber('#N/A')).toBeNull();
   });
@@ -35,14 +36,10 @@ describe('vn-parser', () => {
     expect(parseVnDate('22/5/2026')).toEqual({
       isoDate: '2026-05-22',
       year: 2026,
-      month: 5,
-      day: 22,
     });
     expect(parseVnDate('31/12/2050')).toEqual({
       isoDate: '2050-12-31',
       year: 2050,
-      month: 12,
-      day: 31,
     });
     expect(parseVnDate('30/02/2026')).toBeNull();
     expect(parseVnDate('')).toBeNull();
