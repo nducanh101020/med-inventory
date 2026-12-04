@@ -54,11 +54,11 @@ import { TendersModule } from './tenders/tenders.module';
     AppService,
     {
       provide: APP_GUARD,
-      useClass: GoogleAuthGuard,
+      useClass: ThrottlerGuard,
     },
     {
       provide: APP_GUARD,
-      useClass: ThrottlerGuard,
+      useClass: GoogleAuthGuard,
     },
     {
       provide: APP_FILTER,

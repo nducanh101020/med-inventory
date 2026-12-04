@@ -11,7 +11,7 @@ import {
   type SheetFeedPort,
 } from '../sheets/sheet-feed.port';
 import type { AuthenticatedUser } from './authenticated-user.interface';
-import { sha256Hex } from './token-hash.util';
+import { TokenSessionService } from './token-session.service';
 
 export type ScreenPermission =
   | { status: 'granted'; spreadsheetId: string }
@@ -42,6 +42,7 @@ export class AuthService {
     private readonly sheetFeed: SheetFeedPort,
     @Inject(SHEET_CACHE_PORT)
     private readonly sheetCache: SheetCachePort,
+    private readonly tokenSessions: TokenSessionService,
   ) {}
 
   async getMe(
@@ -95,8 +96,7 @@ export class AuthService {
     );
 
     if (result.status === 'UNAUTHENTICATED') {
-      const tokenHash = await sha256Hex(accessToken);
-      await this.sheetCache.invalidateToken(tokenHash);
+      await this.tokenSessions.invalidate(accessToken);
       throw new UnauthorizedException('Google access token expired or revoked');
     }
 

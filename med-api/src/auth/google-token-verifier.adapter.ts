@@ -1,15 +1,8 @@
-import {
-  BadGatewayException,
-  Inject,
-  Injectable,
-  Optional,
-} from '@nestjs/common';
+import { BadGatewayException, Injectable } from '@nestjs/common';
 import type {
   GoogleTokenVerifierPort,
   VerifiedGoogleUser,
 } from './google-token-verifier.port';
-
-export const AUTH_FETCH = Symbol('AUTH_FETCH');
 
 interface GoogleUserInfoPayload {
   sub?: string;
@@ -19,19 +12,23 @@ interface GoogleUserInfoPayload {
 
 @Injectable()
 export class GoogleTokenVerifierAdapter implements GoogleTokenVerifierPort {
-  private readonly fetchFn: typeof fetch;
-
-  constructor(@Optional() @Inject(AUTH_FETCH) fetchFn?: typeof fetch) {
-    this.fetchFn = fetchFn ?? globalThis.fetch;
-  }
+  constructor(private readonly fetchFn: typeof fetch = globalThis.fetch) {}
 
   async verify(accessToken: string): Promise<VerifiedGoogleUser | null> {
-    const response = await this.fetchFn(
-      'https://www.googleapis.com/oauth2/v3/userinfo',
-      {
-        headers: { Authorization: `Bearer ${accessToken}` },
-      },
-    );
+    let response: Response;
+    try {
+      response = await this.fetchFn(
+        'https://www.googleapis.com/oauth2/v3/userinfo',
+        {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        },
+      );
+    } catch (error) {
+      throw new BadGatewayException(
+        'Google userinfo network request failed',
+        { cause: error },
+      );
+    }
 
     if (response.status === 401 || response.status === 403) {
       return null;
@@ -43,7 +40,16 @@ export class GoogleTokenVerifierAdapter implements GoogleTokenVerifierPort {
       );
     }
 
-    const payload = (await response.json()) as GoogleUserInfoPayload;
+    let payload: GoogleUserInfoPayload;
+    try {
+      payload = (await response.json()) as GoogleUserInfoPayload;
+    } catch (error) {
+      throw new BadGatewayException(
+        'Google userinfo returned invalid JSON',
+        { cause: error },
+      );
+    }
+
     if (!payload.sub || !payload.email) {
       return null;
     }

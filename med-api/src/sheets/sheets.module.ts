@@ -22,13 +22,13 @@ import { SHEET_FEED_PORT } from './sheet-feed.port';
   providers: [
     {
       provide: SHEET_FEED_PORT,
-      useClass: GoogleSheetsFeedAdapter,
+      useFactory: () => new GoogleSheetsFeedAdapter(),
     },
     {
       provide: SHEET_CACHE_PORT,
       useClass: NestSheetCacheAdapter,
     },
   ],
-  exports: [SHEET_FEED_PORT, SHEET_CACHE_PORT],
+  exports: [SHEET_FEED_PORT, SHEET_CACHE_PORT, CacheModule],
 })
 export class SheetsModule {}

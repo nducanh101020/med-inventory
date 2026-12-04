@@ -1,16 +1,9 @@
-import {
-  BadGatewayException,
-  Inject,
-  Injectable,
-  Optional,
-} from '@nestjs/common';
+import { BadGatewayException, Injectable } from '@nestjs/common';
 import type {
   SheetAccessResult,
   SheetFeedPort,
   SheetFetchResult,
 } from './sheet-feed.port';
-
-export const SHEETS_FETCH = Symbol('SHEETS_FETCH');
 
 interface BatchGetResponse {
   valueRanges?: Array<{
@@ -21,11 +14,7 @@ interface BatchGetResponse {
 
 @Injectable()
 export class GoogleSheetsFeedAdapter implements SheetFeedPort {
-  private readonly fetchFn: typeof fetch;
-
-  constructor(@Optional() @Inject(SHEETS_FETCH) fetchFn?: typeof fetch) {
-    this.fetchFn = fetchFn ?? globalThis.fetch;
-  }
+  constructor(private readonly fetchFn: typeof fetch = globalThis.fetch) {}
 
   async fetchSheetRanges(
     accessToken: string,
@@ -41,9 +30,7 @@ export class GoogleSheetsFeedAdapter implements SheetFeedPort {
       spreadsheetId,
     )}/values:batchGet?${params.toString()}`;
 
-    const response = await this.fetchFn(url, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
+    const response = await this.performFetch(url, accessToken, 'batchGet');
 
     const authOrPermError = this.mapErrorStatus(response.status, spreadsheetId);
     if (authOrPermError) {
@@ -56,7 +43,7 @@ export class GoogleSheetsFeedAdapter implements SheetFeedPort {
       );
     }
 
-    const body = (await response.json()) as BatchGetResponse;
+    const body = await this.parseJson<BatchGetResponse>(response, 'batchGet');
     const mappedRanges: Record<string, string[][]> = {};
     const valueRanges = body.valueRanges ?? [];
 
@@ -77,9 +64,11 @@ export class GoogleSheetsFeedAdapter implements SheetFeedPort {
       spreadsheetId,
     )}?fields=spreadsheetId`;
 
-    const response = await this.fetchFn(url, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
+    const response = await this.performFetch(
+      url,
+      accessToken,
+      'metadata probe',
+    );
 
     const authOrPermError = this.mapErrorStatus(response.status, spreadsheetId);
     if (authOrPermError) {
@@ -93,6 +82,34 @@ export class GoogleSheetsFeedAdapter implements SheetFeedPort {
     }
 
     return { status: 'GRANTED', spreadsheetId };
+  }
+
+  private async performFetch(
+    url: string,
+    accessToken: string,
+    operation: string,
+  ): Promise<Response> {
+    try {
+      return await this.fetchFn(url, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+    } catch (error) {
+      throw new BadGatewayException(
+        `Google Sheets ${operation} network request failed`,
+        { cause: error },
+      );
+    }
+  }
+
+  private async parseJson<T>(response: Response, operation: string): Promise<T> {
+    try {
+      return (await response.json()) as T;
+    } catch (error) {
+      throw new BadGatewayException(
+        `Google Sheets ${operation} returned invalid JSON`,
+        { cause: error },
+      );
+    }
   }
 
   private mapErrorStatus(

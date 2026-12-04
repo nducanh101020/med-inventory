@@ -1,31 +1,19 @@
 import {
   CanActivate,
   ExecutionContext,
-  Inject,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import type { Request } from 'express';
-import {
-  SHEET_CACHE_PORT,
-  type SheetCachePort,
-} from '../sheets/sheet-cache.port';
-import {
-  GOOGLE_TOKEN_VERIFIER,
-  type GoogleTokenVerifierPort,
-} from './google-token-verifier.port';
+import type { AuthenticatedRequest } from './authenticated-user.interface';
 import { IS_PUBLIC_KEY } from './public.decorator';
-import { sha256Hex } from './token-hash.util';
+import { TokenSessionService } from './token-session.service';
 
 @Injectable()
 export class GoogleAuthGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
-    @Inject(GOOGLE_TOKEN_VERIFIER)
-    private readonly tokenVerifier: GoogleTokenVerifierPort,
-    @Inject(SHEET_CACHE_PORT)
-    private readonly sheetCache: SheetCachePort,
+    private readonly tokenSessions: TokenSessionService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -39,16 +27,13 @@ export class GoogleAuthGuard implements CanActivate {
 
     const request = context
       .switchToHttp()
-      .getRequest<Request & { user?: unknown }>();
-    const accessToken = this.extractBearerToken(request);
+      .getRequest<Partial<AuthenticatedRequest>>();
+    const accessToken = this.extractBearerToken(request.headers?.authorization);
     if (!accessToken) {
       throw new UnauthorizedException('Missing Google Bearer access token');
     }
 
-    const tokenHash = await sha256Hex(accessToken);
-    const verifiedUser = await this.sheetCache.getOrLoadToken(tokenHash, () =>
-      this.tokenVerifier.verify(accessToken),
-    );
+    const verifiedUser = await this.tokenSessions.verifyWithCache(accessToken);
     if (!verifiedUser) {
       throw new UnauthorizedException('Invalid or expired Google access token');
     }
@@ -61,8 +46,7 @@ export class GoogleAuthGuard implements CanActivate {
     return true;
   }
 
-  private extractBearerToken(request: Request): string | null {
-    const authHeader = request.headers.authorization;
+  private extractBearerToken(authHeader?: string): string | null {
     if (!authHeader) {
       return null;
     }

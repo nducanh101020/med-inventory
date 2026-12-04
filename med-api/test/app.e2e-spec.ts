@@ -237,4 +237,16 @@ describe('Application (e2e)', () => {
         });
       });
   });
+
+  it('GET /api/v1/tenders rejects unknown query params via ValidationPipe', () => {
+    return request(app.getHttpServer())
+      .get('/api/v1/tenders?unknownParam=bad')
+      .set('Authorization', 'Bearer token-alice')
+      .expect(400)
+      .expect((res) => {
+        expect(res.body).toHaveProperty('statusCode', 400);
+        expect(res.body).toHaveProperty('path', '/api/v1/tenders?unknownParam=bad');
+        expect(res.body).toHaveProperty('requestId');
+      });
+  });
 });
