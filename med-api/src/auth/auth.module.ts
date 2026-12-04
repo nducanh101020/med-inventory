@@ -1,0 +1,22 @@
+import { Module } from '@nestjs/common';
+import { SheetsModule } from '../sheets/sheets.module';
+import { AuthController } from './auth.controller';
+import { AuthService } from './auth.service';
+import { GoogleAuthGuard } from './google-auth.guard';
+import { GoogleTokenVerifierAdapter } from './google-token-verifier.adapter';
+import { GOOGLE_TOKEN_VERIFIER } from './google-token-verifier.port';
+
+@Module({
+  imports: [SheetsModule],
+  controllers: [AuthController],
+  providers: [
+    AuthService,
+    GoogleAuthGuard,
+    {
+      provide: GOOGLE_TOKEN_VERIFIER,
+      useClass: GoogleTokenVerifierAdapter,
+    },
+  ],
+  exports: [GoogleAuthGuard, GOOGLE_TOKEN_VERIFIER],
+})
+export class AuthModule {}

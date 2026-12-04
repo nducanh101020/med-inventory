@@ -1,5 +1,11 @@
 import { registerAs } from '@nestjs/config';
 
+export interface SpreadsheetConfig {
+  tendersId: string;
+  retailId: string;
+  mainId: string;
+}
+
 export interface AppConfig {
   nodeEnv: 'development' | 'production' | 'test';
   port: number;
@@ -8,6 +14,9 @@ export interface AppConfig {
   logLevel: string;
   throttleTtlMs: number;
   throttleLimit: number;
+  spreadsheets: SpreadsheetConfig;
+  cacheTtlMs: number;
+  tokenCacheTtlMs: number;
 }
 
 export const appConfig = registerAs(
@@ -24,5 +33,15 @@ export const appConfig = registerAs(
     logLevel: process.env.LOG_LEVEL || 'log',
     throttleTtlMs: Number.parseInt(process.env.THROTTLE_TTL_MS ?? '60000', 10),
     throttleLimit: Number.parseInt(process.env.THROTTLE_LIMIT ?? '100', 10),
+    spreadsheets: {
+      tendersId: (process.env.SPREADSHEET_TENDERS_ID ?? '').trim(),
+      retailId: (process.env.SPREADSHEET_RETAIL_ID ?? '').trim(),
+      mainId: (process.env.SPREADSHEET_MAIN_ID ?? '').trim(),
+    },
+    cacheTtlMs: Number.parseInt(process.env.CACHE_TTL_MS ?? '90000', 10),
+    tokenCacheTtlMs: Number.parseInt(
+      process.env.TOKEN_CACHE_TTL_MS ?? '300000',
+      10,
+    ),
   }),
 );

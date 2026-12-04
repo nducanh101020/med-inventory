@@ -8,8 +8,11 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware';
 import { EdgeThrottlerStorage } from './common/throttler/edge-throttler.storage';
+import { AuthModule } from './auth/auth.module';
+import { GoogleAuthGuard } from './auth/google-auth.guard';
 import { AppConfig, appConfig, envValidationSchema } from './config';
 import { HealthModule } from './health/health.module';
+import { SheetsModule } from './sheets/sheets.module';
 import { TendersModule } from './tenders/tenders.module';
 
 @Module({
@@ -41,12 +44,18 @@ import { TendersModule } from './tenders/tenders.module';
         };
       },
     }),
+    SheetsModule,
+    AuthModule,
     HealthModule,
     TendersModule,
   ],
   controllers: [AppController],
   providers: [
     AppService,
+    {
+      provide: APP_GUARD,
+      useClass: GoogleAuthGuard,
+    },
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,

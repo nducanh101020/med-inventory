@@ -23,6 +23,11 @@
     "CORS_ORIGINS": "http://localhost:3000,http://localhost:5173",
     "LOG_LEVEL": "log",
     "THROTTLE_TTL_MS": "60000",
-    "THROTTLE_LIMIT": "100"
+    "THROTTLE_LIMIT": "100",
+    "SPREADSHEET_TENDERS_ID": "",
+    "SPREADSHEET_RETAIL_ID": "",
+    "SPREADSHEET_MAIN_ID": "",
+    "CACHE_TTL_MS": "90000",
+    "TOKEN_CACHE_TTL_MS": "300000"
   }
 }

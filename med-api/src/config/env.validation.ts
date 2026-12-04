@@ -12,4 +12,9 @@ export const envValidationSchema = z.object({
     .default('log'),
   THROTTLE_TTL_MS: z.coerce.number().int().min(1000).default(60000),
   THROTTLE_LIMIT: z.coerce.number().int().min(1).default(100),
+  SPREADSHEET_TENDERS_ID: z.string().trim().default(''),
+  SPREADSHEET_RETAIL_ID: z.string().trim().default(''),
+  SPREADSHEET_MAIN_ID: z.string().trim().default(''),
+  CACHE_TTL_MS: z.coerce.number().int().min(1000).default(90000),
+  TOKEN_CACHE_TTL_MS: z.coerce.number().int().min(1000).default(300000),
 });

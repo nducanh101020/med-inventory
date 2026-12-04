@@ -1,6 +1,7 @@
 import {
   ClassSerializerInterceptor,
   INestApplication,
+  StandardSchemaValidationPipe,
   ValidationPipe,
   VersioningType,
 } from '@nestjs/common';
@@ -29,6 +30,9 @@ export function configureApp(app: INestApplication): AppConfig {
   });
 
   app.useGlobalPipes(
+    new StandardSchemaValidationPipe({
+      transform: true,
+    }),
     new ValidationPipe({
       whitelist: true,
       forbidNonWhitelisted: true,
