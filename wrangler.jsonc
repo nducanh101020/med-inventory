@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "med-inventory",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "alias": {
+    "@nestjs/microservices": "./worker-optional-stub.mjs",
+    "@nestjs/microservices/microservices-module.js": "./worker-optional-stub.mjs",
+    "@nestjs/websockets/socket-module.js": "./worker-optional-stub.mjs",
+    "@nestjs/axios": "./worker-optional-stub.mjs",
+    "@nestjs/typeorm": "./worker-optional-stub.mjs",
+    "@nestjs/mongoose": "./worker-optional-stub.mjs",
+    "@nestjs/sequelize": "./worker-optional-stub.mjs",
+    "@mikro-orm/core": "./worker-optional-stub.mjs"
+  },
+  "vars": {
+    "NODE_ENV": "production",
+    "API_PREFIX": "api",
+    "CORS_ORIGINS": "http://localhost:3000,http://localhost:5173",
+    "LOG_LEVEL": "log",
+    "THROTTLE_TTL_MS": "60000",
+    "THROTTLE_LIMIT": "100"
+  }
+}

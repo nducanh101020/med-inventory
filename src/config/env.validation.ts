@@ -1,0 +1,15 @@
+import { z } from 'zod';
+
+export const envValidationSchema = z.object({
+  NODE_ENV: z
+    .enum(['development', 'production', 'test'])
+    .default('development'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  API_PREFIX: z.string().trim().min(1).default('api'),
+  CORS_ORIGINS: z.string().default('http://localhost:3000'),
+  LOG_LEVEL: z
+    .enum(['error', 'warn', 'log', 'debug', 'verbose'])
+    .default('log'),
+  THROTTLE_TTL_MS: z.coerce.number().int().min(1000).default(60000),
+  THROTTLE_LIMIT: z.coerce.number().int().min(1).default(100),
+});
