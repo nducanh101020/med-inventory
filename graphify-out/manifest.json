@@ -1338,9 +1338,9 @@
     "semantic_hash": ""
   },
   "med-ui/services/types.ts": {
-    "mtime": 1796458183.0225327,
-    "seen": 1796458427.7286615,
-    "ast_hash": "94cede69e233d652abbe90b074cc7aa9",
+    "mtime": 1796458807.2895715,
+    "seen": 1796458868.5222275,
+    "ast_hash": "5ac854868e5049bfb7d89d425ad551a9",
     "semantic_hash": ""
   },
   "med-ui/tsconfig.json": {
@@ -1914,9 +1914,9 @@
     "semantic_hash": ""
   },
   ".scratch/med-ui-core/issues/04-main-warehouse-screen-and-expiry-drilldown.md": {
-    "mtime": 1796457003.7186236,
-    "seen": 1796457694.1999047,
-    "ast_hash": "1a8d9a1b62f0ea9ff22bf6db3929b8f9",
+    "mtime": 1796458830.0852277,
+    "seen": 1796458868.5222275,
+    "ast_hash": "f32c617540fca32591147cb7f7941d52",
     "semantic_hash": ""
   },
   ".scratch/med-ui-core/issues/05-static-export-cors-and-cleanup.md": {
@@ -1974,15 +1974,15 @@
     "semantic_hash": ""
   },
   "med-ui/app/(protected)/tenders/page.tsx": {
-    "mtime": 1796458342.2313108,
-    "seen": 1796458427.7286615,
-    "ast_hash": "1c9ddc548aa7f8bd83d9babbaeaf2ce3",
+    "mtime": 1796458636.5084267,
+    "seen": 1796458868.5222275,
+    "ast_hash": "ed0cef4c76f71ab4cab8c4ba8fe1b8f4",
     "semantic_hash": ""
   },
   "med-ui/app/(protected)/tenders/tenders-config.tsx": {
-    "mtime": 1796458342.1505806,
-    "seen": 1796458427.7286615,
-    "ast_hash": "c4d52148978106c68ac1ea7456c89db5",
+    "mtime": 1796458636.4242015,
+    "seen": 1796458868.5222275,
+    "ast_hash": "119509a24d024babba57c3f52da33934",
     "semantic_hash": ""
   },
   "med-ui/components/shared/inventory-data-table.tsx": {
@@ -2016,9 +2016,9 @@
     "semantic_hash": ""
   },
   "med-ui/lib/excel/export-xlsx.ts": {
-    "mtime": 1796458341.9549468,
-    "seen": 1796458427.7286615,
-    "ast_hash": "4020e43f5710e94e44a4837e57e8c338",
+    "mtime": 1796458581.0100296,
+    "seen": 1796458868.5222275,
+    "ast_hash": "82ac8f34e975448f74b99c5ba6a662d3",
     "semantic_hash": ""
   },
   "med-ui/lib/formatters/vn-format.spec.ts": {
@@ -2037,6 +2037,54 @@
     "mtime": 1796458183.0997021,
     "seen": 1796458427.7286615,
     "ast_hash": "578783a755d15a76e560b274ef012f79",
+    "semantic_hash": ""
+  },
+  "med-ui/app/(protected)/main-warehouse/main-warehouse-config.tsx": {
+    "mtime": 1796458807.583634,
+    "seen": 1796458868.5222275,
+    "ast_hash": "342cf23aae3b034f3576c861d3b7193e",
+    "semantic_hash": ""
+  },
+  "med-ui/app/(protected)/main-warehouse/page.spec.tsx": {
+    "mtime": 1796458829.996103,
+    "seen": 1796458868.5222275,
+    "ast_hash": "7988fd51ecb0e92b584de4e7c41c6aa3",
+    "semantic_hash": ""
+  },
+  "med-ui/app/(protected)/main-warehouse/page.tsx": {
+    "mtime": 1796458807.9560483,
+    "seen": 1796458868.5222275,
+    "ast_hash": "d35a02fa027a87326ec57f5484874557",
+    "semantic_hash": ""
+  },
+  "med-ui/components/main-warehouse/main-history-config.ts": {
+    "mtime": 1796458807.4764912,
+    "seen": 1796458868.5222275,
+    "ast_hash": "d04319a0283b5901130bc45381d3223e",
+    "semantic_hash": ""
+  },
+  "med-ui/components/main-warehouse/main-history-drawer.tsx": {
+    "mtime": 1796458807.6831243,
+    "seen": 1796458868.5222275,
+    "ast_hash": "d2e1a579bd67ccc7a4d55150f70c5835",
+    "semantic_hash": ""
+  },
+  "med-ui/components/shared/numeric-cell.tsx": {
+    "mtime": 1796458580.889804,
+    "seen": 1796458868.5222275,
+    "ast_hash": "b9bed19f1ea8ac161bfa33039d7f0911",
+    "semantic_hash": ""
+  },
+  "med-ui/hooks/use-main-warehouse.ts": {
+    "mtime": 1796458807.3813014,
+    "seen": 1796458868.5222275,
+    "ast_hash": "f9bc94c40a8888200f0135daee0e1463",
+    "semantic_hash": ""
+  },
+  "med-ui/services/main-warehouse.service.ts": {
+    "mtime": 1796458580.7089665,
+    "seen": 1796458868.5222275,
+    "ast_hash": "a4075b310aa1c426e96db00056fc2106",
     "semantic_hash": ""
   },
   "med-api/package-lock.json": {
