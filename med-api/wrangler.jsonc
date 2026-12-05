@@ -20,7 +20,7 @@
   "vars": {
     "NODE_ENV": "production",
     "API_PREFIX": "api",
-    "CORS_ORIGINS": "http://localhost:3000,http://localhost:5173",
+    "CORS_ORIGINS": "http://localhost:3000,http://localhost:3001,http://localhost:5173",
     "LOG_LEVEL": "log",
     "THROTTLE_TTL_MS": "60000",
     "THROTTLE_LIMIT": "100",
