@@ -120,7 +120,38 @@ export default function RetailWarehousePage() {
   }
 
   if (!data) {
-    return null;
+    if (!isInvalidRange) {
+      return null;
+    }
+    return (
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-3">
+          <label className="flex flex-col gap-1 text-xs">
+            <span className="text-muted-foreground">Từ ngày</span>
+            <Input
+              type="date"
+              aria-label="Từ ngày"
+              value={fromDate}
+              onChange={(event) => setFromDate(event.target.value)}
+              className="h-8 w-36 text-xs"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs">
+            <span className="text-muted-foreground">Đến ngày</span>
+            <Input
+              type="date"
+              aria-label="Đến ngày"
+              value={toDate}
+              onChange={(event) => setToDate(event.target.value)}
+              className="h-8 w-36 text-xs"
+            />
+          </label>
+          <p role="alert" className="text-xs text-destructive">
+            Từ ngày phải nhỏ hơn hoặc bằng Đến ngày.
+          </p>
+        </div>
+      </div>
+    );
   }
 
   if (data.status === 'PERMISSION_DENIED') {

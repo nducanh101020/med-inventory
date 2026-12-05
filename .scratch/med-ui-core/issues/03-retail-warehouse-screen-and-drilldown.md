@@ -4,11 +4,11 @@
 
 **Blocked by:** 01 (`01: Auth Foundation`), 02 (`02: Screen 4 & Shared Table, Formatter & Excel Export Primitives`)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Implement `retailWarehouseService` (`getRetailWarehouse` with `from`/`to`/`refresh` and `getRetailHistory` with `encodeURIComponent(idVt)` + `from`/`to`/`department`/`refresh`) and conditional SWR hooks (fetching history only when a drawer target **ID VT** is selected).
-- [ ] Build `/retail-warehouse` KPI header, date-range picker (`YYYY-MM-DD` query sync), combined client filters (`category`, `department > 0`, hide-zero toggle, accent-insensitive `useDeferredValue` search across **ID VT** / item name / BHYT code), `Làm mới dữ liệu`, and `PERMISSION_DENIED` fallback reusing the shared card.
-- [ ] Render the main `XNT_KHOLE` table keyed strictly by `rowKey` (never merging distinct rows sharing an **ID VT**) with Vietnamese dot-separated formatting and clickable drill-down trigger.
-- [ ] Build the **Kho Lẻ** drill-down drawer showing department/date transaction filters, untruncated `Ghi chú` with distinct **Da liễu**, **RHM**, **TMH**, and **Tủ trực** badges (highlighting returns `SL Hoàn > 0`), and the 12-department allocation table with a `> 0` toggle.
-- [ ] Wire 3-mode `.xlsx` export via the shared dynamic `write-excel-file/browser` exporter: compact table of currently filtered rows, full department matrix (including **ID VT** as Text and the `TỔNG CỘNG TOÀN VIỆN` footer row), and drawer transaction history export.
-- [ ] Verify `/retail-warehouse` via RTL + stubbed `fetch` and Excel boundary tests (duplicate `rowKey` preservation, date range API refetch, filter combinations, URL-encoded `:idVt/history` loading with multi-badge notes, and all 3 `.xlsx` schemas), plus pass `lint`, `typecheck`, tests, and static `next build`.
+- [x] Implement `retailWarehouseService` (`getRetailWarehouse` with `from`/`to`/`refresh` and `getRetailHistory` with `encodeURIComponent(idVt)` + `from`/`to`/`department`/`refresh`) and conditional SWR hooks (fetching history only when a drawer target **ID VT** is selected).
+- [x] Build `/retail-warehouse` KPI header, date-range picker (`YYYY-MM-DD` query sync), combined client filters (`category`, `department > 0`, hide-zero toggle, accent-insensitive `useDeferredValue` search across **ID VT** / item name / BHYT code), `Làm mới dữ liệu`, and `PERMISSION_DENIED` fallback reusing the shared card.
+- [x] Render the main `XNT_KHOLE` table keyed strictly by `rowKey` (never merging distinct rows sharing an **ID VT**) with Vietnamese dot-separated formatting and clickable drill-down trigger.
+- [x] Build the **Kho Lẻ** drill-down drawer showing department/date transaction filters, untruncated `Ghi chú` with distinct **Da liễu**, **RHM**, **TMH**, and **Tủ trực** badges (highlighting returns `SL Hoàn > 0`), and the 12-department allocation table with a `> 0` toggle.
+- [x] Wire 3-mode `.xlsx` export via the shared dynamic `write-excel-file/browser` exporter: compact table of currently filtered rows, full department matrix (including **ID VT** as Text and the `TỔNG CỘNG TOÀN VIỆN` footer row), and drawer transaction history export.
+- [x] Verify `/retail-warehouse` via RTL + stubbed `fetch` and Excel boundary tests (duplicate `rowKey` preservation, date range API refetch, filter combinations, URL-encoded `:idVt/history` loading with multi-badge notes, and all 3 `.xlsx` schemas), plus pass `lint`, `typecheck`, tests, and static `next build`.

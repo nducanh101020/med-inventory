@@ -10,13 +10,28 @@ import type {
   RetailWarehouseResponse,
 } from '@/services/types';
 
+const RETAIL_SWR_OPTIONS = {
+  revalidateOnFocus: false,
+  dedupingInterval: 30_000,
+  shouldRetryOnError: false,
+  keepPreviousData: true,
+} as const;
+
+/** Trims YYYY-MM-DD bounds and flags inverted ranges so SWR pauses fetches cleanly. */
+function normalizeDateRange(range: { from?: string; to?: string }) {
+  const from = range.from?.trim() || undefined;
+  const to = range.to?.trim() || undefined;
+  const isInvalidRange = Boolean(from && to && from > to);
+  return { from, to, isInvalidRange };
+}
+
 export function useRetailWarehouse(range: { from?: string; to?: string }) {
   const { status, sessionId } = useAuth();
-  const normalizedFrom = range.from?.trim() || undefined;
-  const normalizedTo = range.to?.trim() || undefined;
-  const isInvalidRange = Boolean(
-    normalizedFrom && normalizedTo && normalizedFrom > normalizedTo,
-  );
+  const {
+    from: normalizedFrom,
+    to: normalizedTo,
+    isInvalidRange,
+  } = normalizeDateRange(range);
   const shouldFetch =
     status === 'authenticated' && Boolean(sessionId) && !isInvalidRange;
 
@@ -42,11 +57,7 @@ export function useRetailWarehouse(range: { from?: string; to?: string }) {
           to: normalizedTo,
           refresh: false,
         }),
-      {
-        revalidateOnFocus: false,
-        dedupingInterval: 30_000,
-        shouldRetryOnError: false,
-      },
+      RETAIL_SWR_OPTIONS,
     );
 
   const refreshRetailWarehouse = useCallback(async () => {
@@ -79,68 +90,63 @@ export function useRetailHistory(
   filter: RetailHistoryFilter,
 ) {
   const { status, sessionId } = useAuth();
+  const normalizedIdVt = idVt?.trim() || null;
+  const normalizedRange = normalizeDateRange(filter);
+  const normalizedDepartment = filter.department?.trim() || undefined;
   const normalizedFilter = useMemo<RetailHistoryFilter>(
     () => ({
-      from: filter.from?.trim() || undefined,
-      to: filter.to?.trim() || undefined,
-      department: filter.department?.trim() || undefined,
+      from: normalizedRange.from,
+      to: normalizedRange.to,
+      department: normalizedDepartment,
     }),
-    [filter.from, filter.to, filter.department],
+    [normalizedRange.from, normalizedRange.to, normalizedDepartment],
   );
-  const isInvalidRange = Boolean(
-    normalizedFilter.from &&
-      normalizedFilter.to &&
-      normalizedFilter.from > normalizedFilter.to,
-  );
+  const isInvalidRange = normalizedRange.isInvalidRange;
   const shouldFetch =
     status === 'authenticated' &&
     Boolean(sessionId) &&
-    Boolean(idVt) &&
+    Boolean(normalizedIdVt) &&
     !isInvalidRange;
 
   const swrKey = useMemo(
     () =>
-      shouldFetch && idVt
+      shouldFetch && normalizedIdVt
         ? ([
             'retail-warehouse/history',
             sessionId,
-            idVt,
+            normalizedIdVt,
             normalizedFilter.from ?? '',
             normalizedFilter.to ?? '',
             normalizedFilter.department ?? '',
           ] as const)
         : null,
-    [shouldFetch, sessionId, idVt, normalizedFilter],
+    [shouldFetch, sessionId, normalizedIdVt, normalizedFilter],
   );
 
   const { data, error, isLoading, isValidating, mutate } =
     useSWR<RetailHistoryResponse>(
       swrKey,
       () =>
-        retailWarehouseService.getRetailHistory(idVt as string, {
+        retailWarehouseService.getRetailHistory(normalizedIdVt as string, {
           ...normalizedFilter,
           refresh: false,
         }),
-      {
-        revalidateOnFocus: false,
-        dedupingInterval: 30_000,
-        shouldRetryOnError: false,
-      },
+      RETAIL_SWR_OPTIONS,
     );
 
   const refreshHistory = useCallback(async () => {
-    if (!swrKey || !idVt) {
+    if (!swrKey || !normalizedIdVt) {
       return undefined;
     }
     return mutate(
       () =>
-        retailWarehouseService.getRetailHistory(idVt, {
+        retailWarehouseService.getRetailHistory(normalizedIdVt, {
           ...normalizedFilter,
           refresh: true,
         }),
       { revalidate: false },
     );
-  }, [mutate, swrKey, idVt, normalizedFilter]);
+  }, [mutate, swrKey, normalizedIdVt, normalizedFilter]);
 
   return {
     data,

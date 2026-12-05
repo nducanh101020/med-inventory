@@ -34,7 +34,7 @@ export function createRetailWarehouseColumns(
           onClick={() => onOpenHistory(row.original)}
           className="max-w-xs text-left font-medium text-primary hover:underline"
         >
-          {row.original.name}
+          {row.original.name || row.original.idVt || '-'}
         </button>
       ),
     },
@@ -120,34 +120,38 @@ export function createRetailWarehouseColumns(
   ];
 }
 
-export const COMPACT_RETAIL_EXCEL_COLUMNS: readonly ExcelColumn<RetailStockItem>[] =
+const MATRIX_SUMMARY_ROW_KEY = '__TOTAL__';
+
+function isSummaryRow(row: RetailStockItem): boolean {
+  return row.rowKey === MATRIX_SUMMARY_ROW_KEY;
+}
+
+const RETAIL_EXCEL_PREFIX_COLUMNS: readonly ExcelColumn<RetailStockItem>[] = [
+  {
+    header: 'STT',
+    kind: 'integer',
+    getValue: (r, i) => (isSummaryRow(r) ? null : (r.stt ?? i + 1)),
+    minWidth: 6,
+  },
+  { header: 'ID VT', kind: 'text', getValue: (r) => r.idVt, minWidth: 14 },
+  {
+    header: 'Tên vật tư / hóa chất',
+    kind: 'text',
+    getValue: (r) => r.name,
+    minWidth: 30,
+  },
+  { header: 'ĐVT', kind: 'text', getValue: (r) => r.unit, minWidth: 10 },
+  {
+    header: 'Loại vật tư',
+    kind: 'text',
+    getValue: (r) => r.category,
+    minWidth: 18,
+  },
+  { header: 'Đơn giá', kind: 'integer', getValue: (r) => r.unitPriceVnd },
+];
+
+const RETAIL_EXCEL_CLOSING_TAIL_COLUMNS: readonly ExcelColumn<RetailStockItem>[] =
   [
-    {
-      header: 'STT',
-      kind: 'integer',
-      getValue: (r, i) => r.stt ?? i + 1,
-      minWidth: 6,
-    },
-    { header: 'ID VT', kind: 'text', getValue: (r) => r.idVt, minWidth: 14 },
-    {
-      header: 'Tên vật tư / hóa chất',
-      kind: 'text',
-      getValue: (r) => r.name,
-      minWidth: 30,
-    },
-    { header: 'ĐVT', kind: 'text', getValue: (r) => r.unit, minWidth: 10 },
-    {
-      header: 'Loại vật tư',
-      kind: 'text',
-      getValue: (r) => r.category,
-      minWidth: 18,
-    },
-    { header: 'Đơn giá', kind: 'integer', getValue: (r) => r.unitPriceVnd },
-    {
-      header: 'SL sử dụng',
-      kind: 'integer',
-      getValue: (r) => r.retailUsedQty,
-    },
     {
       header: 'Tổng tiền (VNĐ)',
       kind: 'integer',
@@ -165,33 +169,22 @@ export const COMPACT_RETAIL_EXCEL_COLUMNS: readonly ExcelColumn<RetailStockItem>
     },
   ];
 
+export const COMPACT_RETAIL_EXCEL_COLUMNS: readonly ExcelColumn<RetailStockItem>[] =
+  [
+    ...RETAIL_EXCEL_PREFIX_COLUMNS,
+    {
+      header: 'SL sử dụng',
+      kind: 'integer',
+      getValue: (r) => r.retailUsedQty,
+    },
+    ...RETAIL_EXCEL_CLOSING_TAIL_COLUMNS,
+  ];
+
 export function buildMatrixRetailExcelColumns(
   departments: readonly string[],
 ): readonly ExcelColumn<RetailStockItem>[] {
-  const isSummaryRow = (row: RetailStockItem) => row.rowKey === '__TOTAL__';
-
   return [
-    {
-      header: 'STT',
-      kind: 'integer',
-      getValue: (r, i) => (isSummaryRow(r) ? null : (r.stt ?? i + 1)),
-      minWidth: 6,
-    },
-    { header: 'ID VT', kind: 'text', getValue: (r) => r.idVt, minWidth: 14 },
-    {
-      header: 'Tên vật tư / hóa chất',
-      kind: 'text',
-      getValue: (r) => r.name,
-      minWidth: 30,
-    },
-    { header: 'ĐVT', kind: 'text', getValue: (r) => r.unit, minWidth: 10 },
-    {
-      header: 'Loại vật tư',
-      kind: 'text',
-      getValue: (r) => r.category,
-      minWidth: 18,
-    },
-    { header: 'Đơn giá', kind: 'integer', getValue: (r) => r.unitPriceVnd },
+    ...RETAIL_EXCEL_PREFIX_COLUMNS,
     { header: 'Tồn đầu kỳ', kind: 'integer', getValue: (r) => r.openingQty },
     {
       header: 'Nhập trong kỳ',
@@ -210,25 +203,11 @@ export function buildMatrixRetailExcelColumns(
       getValue: (r) => r.totalReturnedQty,
     },
     {
-      header: 'SL sử dụng kho lẻ',
+      header: 'SL sử dụng Kho Lẻ',
       kind: 'integer',
       getValue: (r) => r.retailUsedQty,
     },
-    {
-      header: 'Tổng tiền (VNĐ)',
-      kind: 'integer',
-      getValue: (r) => r.totalAmountVnd,
-    },
-    {
-      header: 'Tồn cuối kỳ',
-      kind: 'integer',
-      getValue: (r) => r.closingQty,
-    },
-    {
-      header: 'Giá trị tồn cuối',
-      kind: 'integer',
-      getValue: (r) => r.closingValueVnd,
-    },
+    ...RETAIL_EXCEL_CLOSING_TAIL_COLUMNS,
     { header: 'Tồn gốc KL', kind: 'integer', getValue: (r) => r.baselineQty },
   ];
 }
@@ -260,7 +239,7 @@ export function buildMatrixRowsWithSummary(
   }
 
   const summaryRow: RetailStockItem = {
-    rowKey: '__TOTAL__',
+    rowKey: MATRIX_SUMMARY_ROW_KEY,
     idVt: '',
     name: 'TỔNG CỘNG TOÀN VIỆN',
     category: '',

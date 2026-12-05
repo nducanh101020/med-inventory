@@ -86,6 +86,34 @@ function RetailHistoryDrawerBody({
     );
   }, [data, selectedBadge]);
 
+  const displayedTotals = useMemo(() => {
+    if (!data || data.status !== 'OK') {
+      return {
+        transactionCount: 0,
+        totalIssuedQty: 0,
+        totalUnreturnedQty: 0,
+        totalUsageValueVnd: 0,
+      };
+    }
+    if (selectedBadge === 'ALL') {
+      return data.totals;
+    }
+    return visibleTransactions.reduce(
+      (acc, tx) => ({
+        transactionCount: acc.transactionCount + 1,
+        totalIssuedQty: acc.totalIssuedQty + (tx.issuedQty ?? 0),
+        totalUnreturnedQty: acc.totalUnreturnedQty + (tx.unreturnedQty ?? 0),
+        totalUsageValueVnd: acc.totalUsageValueVnd + (tx.usageValueVnd ?? 0),
+      }),
+      {
+        transactionCount: 0,
+        totalIssuedQty: 0,
+        totalUnreturnedQty: 0,
+        totalUsageValueVnd: 0,
+      },
+    );
+  }, [data, selectedBadge, visibleTransactions]);
+
   const visibleDepartments = useMemo(() => {
     if (!data || data.status !== 'OK') {
       return [];
@@ -128,7 +156,7 @@ function RetailHistoryDrawerBody({
           <Badge variant="outline">{displayItem.category}</Badge>
         </div>
         <SheetTitle className="text-lg">{displayItem.name}</SheetTitle>
-        <SheetDescription className="max-w-[65ch]">
+        <SheetDescription className="max-w-[65ch] tabular-nums">
           ĐVT: {displayItem.unit || '-'} · Đơn giá:{' '}
           {formatVnCurrency(displayItem.unitPriceVnd)}
         </SheetDescription>
@@ -262,10 +290,10 @@ function RetailHistoryDrawerBody({
                     Lịch sử Xuất &amp; Hoàn chi tiết (nhap_su_dung kho le)
                   </h3>
                   <p className="text-xs text-muted-foreground tabular-nums">
-                    {formatVnNumber(data.totals.transactionCount)} lượt · SL
-                    xuất: {formatVnNumber(data.totals.totalIssuedQty)} · Chưa
-                    hoàn: {formatVnNumber(data.totals.totalUnreturnedQty)} · Tổng
-                    tiền: {formatVnCurrency(data.totals.totalUsageValueVnd)}
+                    {formatVnNumber(displayedTotals.transactionCount)} lượt · SL
+                    xuất: {formatVnNumber(displayedTotals.totalIssuedQty)} · Chưa
+                    hoàn: {formatVnNumber(displayedTotals.totalUnreturnedQty)} · Tổng
+                    tiền: {formatVnCurrency(displayedTotals.totalUsageValueVnd)}
                   </p>
                 </div>
                 <Button
@@ -307,7 +335,7 @@ function RetailHistoryDrawerBody({
                           <TableCell className="tabular-nums">
                             {tx.date ? formatVnDate(tx.date) : tx.rawDate}
                           </TableCell>
-                          <TableCell className="font-mono text-xs">
+                          <TableCell className="font-mono text-xs tabular-nums">
                             {tx.voucherNo || '-'}
                           </TableCell>
                           <TableCell>{tx.department || '-'}</TableCell>
@@ -370,7 +398,7 @@ function RetailHistoryDrawerBody({
                 <h3 className="text-sm font-semibold">
                   Phân bổ theo Khoa / Phòng (XNT_KHOLE)
                 </h3>
-                <label className="inline-flex items-center gap-2 text-xs">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs">
                   <input
                     type="checkbox"
                     checked={onlyNonZeroDepartments}

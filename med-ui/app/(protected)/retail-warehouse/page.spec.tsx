@@ -24,8 +24,8 @@ const retailOkFixture: Extract<RetailWarehouseResponse, { status: 'OK' }> = {
   status: 'OK',
   items: [
     {
-      rowKey: 'DMC013#6',
-      idVt: 'DMC013',
+      rowKey: 'DMC 013#6',
+      idVt: 'DMC 013',
       name: 'Bơm tiêm 5ml loại A',
       category: 'Vật tư',
       unit: '01 Cái',
@@ -46,8 +46,8 @@ const retailOkFixture: Extract<RetailWarehouseResponse, { status: 'OK' }> = {
       stt: 1,
     },
     {
-      rowKey: 'DMC013#7',
-      idVt: 'DMC013',
+      rowKey: 'DMC 013#7',
+      idVt: 'DMC 013',
       name: 'Bơm tiêm 5ml loại B',
       category: 'Chưa phân loại',
       unit: 'Hộp',
@@ -184,36 +184,34 @@ describe('/retail-warehouse Screen 2 end-to-end behavior', () => {
       expect(screen.getByText('Bơm tiêm 5ml loại B')).toBeInTheDocument();
     });
 
-    // Zero-usage toggle hides item B (retailUsedQty=0 & totalAmountVnd=0)
-    await user.click(
-      screen.getByRole('checkbox', { name: /ẩn mục chưa phát sinh/i }),
+    // Search without accents hides A when query targets B, then resets cleanly
+    const searchInput = screen.getByPlaceholderText(
+      /tìm theo id vt, tên vật tư, loại/i,
     );
-    await waitFor(() => {
-      expect(screen.queryByText('Bơm tiêm 5ml loại B')).not.toBeInTheDocument();
-    });
-
-    // Category & Department > 0 filters combine and can be reset
-    await user.selectOptions(
-      screen.getByRole('combobox', { name: /lọc theo loại vật tư/i }),
-      'Chưa phân loại',
-    );
+    await user.type(searchInput, 'loai b');
     await waitFor(() => {
       expect(screen.queryByText('Bơm tiêm 5ml loại A')).not.toBeInTheDocument();
+      expect(screen.getByText('Bơm tiêm 5ml loại B')).toBeInTheDocument();
     });
+    await user.clear(searchInput);
 
-    await user.selectOptions(
-      screen.getByRole('combobox', { name: /lọc theo loại vật tư/i }),
-      'ALL',
-    );
-    await user.selectOptions(
-      screen.getByRole('combobox', { name: /lọc theo khoa phòng/i }),
-      'Khoa Ngũ Quan',
-    );
+    // Invalid date range keeps controls visible with alert and does not fire invalid fetch
+    await user.type(screen.getByLabelText('Từ ngày'), '2026-12-10');
+    await user.type(screen.getByLabelText('Đến ngày'), '2026-11-01');
     await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'Từ ngày phải nhỏ hơn hoặc bằng Đến ngày.',
+      );
       expect(screen.getByText('Bơm tiêm 5ml loại A')).toBeInTheDocument();
     });
+    expect(fetchSpy).not.toHaveBeenCalledWith(
+      expect.stringContaining('to=2026-11-01'),
+      expect.anything(),
+    );
 
-    // Date range change refetches GET /retail-warehouse?from=2026-11-01
+    // Fix date range -> refetches GET /retail-warehouse?from=2026-11-01
+    await user.clear(screen.getByLabelText('Đến ngày'));
+    await user.clear(screen.getByLabelText('Từ ngày'));
     await user.type(screen.getByLabelText('Từ ngày'), '2026-11-01');
     await waitFor(() => {
       expect(fetchSpy).toHaveBeenCalledWith(
@@ -222,23 +220,54 @@ describe('/retail-warehouse Screen 2 end-to-end behavior', () => {
       );
     });
 
-    // Force refresh sends ?refresh=true along with active query params
+    // Zero-usage toggle + category + department > 0 filters combine
+    await user.click(
+      screen.getByRole('checkbox', { name: /ẩn mục chưa phát sinh/i }),
+    );
+    await waitFor(() => {
+      expect(screen.queryByText('Bơm tiêm 5ml loại B')).not.toBeInTheDocument();
+    });
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: /lọc theo loại vật tư/i }),
+      'Chưa phân loại',
+    );
+    await waitFor(() => {
+      expect(screen.queryByText('Bơm tiêm 5ml loại A')).not.toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /đặt lại/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Bơm tiêm 5ml loại A')).toBeInTheDocument();
+      expect(screen.getByText('Bơm tiêm 5ml loại B')).toBeInTheDocument();
+    });
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: /lọc theo khoa phòng/i }),
+      'Khoa Ngũ Quan',
+    );
+    await waitFor(() => {
+      expect(screen.queryByText('Bơm tiêm 5ml loại B')).not.toBeInTheDocument();
+      expect(screen.getByText('Bơm tiêm 5ml loại A')).toBeInTheDocument();
+    });
+
+    // Force refresh sends ?refresh=true along with active query params (none after reset)
     await user.click(screen.getByRole('button', { name: /làm mới dữ liệu/i }));
     await waitFor(() => {
       expect(fetchSpy).toHaveBeenCalledWith(
-        'https://api.example.test/api/v1/retail-warehouse?from=2026-11-01&refresh=true',
+        'https://api.example.test/api/v1/retail-warehouse?refresh=true',
         expect.anything(),
       );
     });
 
-    // Mode 1: Compact export
+    // Mode 1: Compact export preserves ID VT as Text
     await user.click(screen.getByRole('button', { name: /xuất bảng gọn/i }));
     await waitFor(() => {
       expect(writeXlsxMock).toHaveBeenCalledTimes(1);
     });
     const [compactData] = writeXlsxMock.mock.calls[0] as unknown as [unknown[][]];
     expect(compactData).toHaveLength(2);
-    expect(compactData[1][1]).toEqual({ type: String, value: 'DMC013' });
+    expect(compactData[1][1]).toEqual({ type: String, value: 'DMC 013' });
 
     // Mode 2: Full matrix export includes departments and TỔNG CỘNG TOÀN VIỆN footer row
     await user.click(screen.getByRole('button', { name: /xuất ma trận đầy đủ/i }));
@@ -251,12 +280,22 @@ describe('/retail-warehouse Screen 2 end-to-end behavior', () => {
       type: String,
       value: 'TỔNG CỘNG TOÀN VIỆN',
     });
+    expect(matrixData[2]).toContainEqual({
+      type: Number,
+      format: '#,##0',
+      value: 200,
+    });
+    expect(matrixData[2]).toContainEqual({
+      type: Number,
+      format: '#,##0',
+      value: 150,
+    });
 
-    // Open drill-down drawer -> verifies :idVt/history, untruncated note + multi-badges + >0 dept toggle + history export
+    // Open drill-down drawer -> verifies encoded :idVt/history, untruncated note + multi-badges + >0 dept toggle + history export
     await user.click(screen.getByRole('button', { name: 'Bơm tiêm 5ml loại A' }));
     await waitFor(() => {
       expect(fetchSpy).toHaveBeenCalledWith(
-        'https://api.example.test/api/v1/retail-warehouse/DMC013/history',
+        'https://api.example.test/api/v1/retail-warehouse/DMC%20013/history',
         expect.anything(),
       );
       expect(
@@ -272,13 +311,14 @@ describe('/retail-warehouse Screen 2 end-to-end behavior', () => {
     expect(within(noteCell!).getByText('TMH')).toBeInTheDocument();
     expect(within(noteCell!).getByText('Tủ trực')).toBeInTheDocument();
 
-    // Filter transactions by note badge (Da liễu has no match, RHM keeps the row)
+    // Filter transactions by note badge keeps totals aligned with visible rows
     await user.selectOptions(
       screen.getByRole('combobox', { name: /lọc nhãn ghi chú/i }),
       'Da liễu',
     );
     await waitFor(() => {
       expect(screen.getByText('Không có giao dịch phù hợp.')).toBeInTheDocument();
+      expect(screen.getByText(/0 lượt · SL xuất: 0/i)).toBeInTheDocument();
     });
     await user.selectOptions(
       screen.getByRole('combobox', { name: /lọc nhãn ghi chú/i }),
@@ -288,6 +328,19 @@ describe('/retail-warehouse Screen 2 end-to-end behavior', () => {
       expect(
         screen.getByText('Tủ trực RHM và TMH phòng khám Ngũ Quan'),
       ).toBeInTheDocument();
+      expect(screen.getByText(/1 lượt · SL xuất: 15/i)).toBeInTheDocument();
+    });
+
+    // Drawer department filter forwards query param to history API
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: /lọc khoa phòng lịch sử/i }),
+      'Khoa Ngũ Quan',
+    );
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://api.example.test/api/v1/retail-warehouse/DMC%20013/history?department=Khoa+Ng%C5%A9+Quan',
+        expect.anything(),
+      );
     });
 
     // Filter allocation table to > 0 hides Khoa Nhi (quantity: 0)
@@ -306,11 +359,25 @@ describe('/retail-warehouse Screen 2 end-to-end behavior', () => {
     });
     const [historySheet] = writeXlsxMock.mock.calls[2] as unknown as [unknown[][]];
     expect(historySheet[1]).toContainEqual({ type: String, value: '00912' });
+
+    // Closing & reopening resets drawer filters via key={selectedItem.rowKey}
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByText('Khoa Nhi')).not.toBeInTheDocument();
+    });
+    await user.click(screen.getByRole('button', { name: 'Bơm tiêm 5ml loại A' }));
+    await waitFor(() => {
+      expect(screen.getByText('Khoa Nhi')).toBeInTheDocument();
+      expect(
+        screen.getByRole('combobox', { name: /lọc nhãn ghi chú/i }),
+      ).toHaveValue('ALL');
+    });
   });
 
-  it('renders PERMISSION_DENIED card and retries with ?refresh=true', async () => {
+  it('recovers from API error and renders PERMISSION_DENIED retry with ?refresh=true', async () => {
     const fetchSpy = vi
       .fn<typeof fetch>()
+      .mockRejectedValueOnce(new Error('Network down'))
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
@@ -334,6 +401,13 @@ describe('/retail-warehouse Screen 2 end-to-end behavior', () => {
     renderRetailScreen();
 
     await waitFor(() => {
+      expect(
+        screen.getByText('Không thể tải dữ liệu Kho Lẻ'),
+      ).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /thử lại/i }));
+    await waitFor(() => {
       expect(screen.getByText(/sheet-retail-locked/i)).toBeInTheDocument();
     });
 
@@ -341,6 +415,10 @@ describe('/retail-warehouse Screen 2 end-to-end behavior', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Bơm tiêm 5ml loại A')).toBeInTheDocument();
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://api.example.test/api/v1/retail-warehouse?refresh=true',
+        expect.anything(),
+      );
     });
   });
 });
