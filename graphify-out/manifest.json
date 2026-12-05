@@ -384,15 +384,15 @@
     "semantic_hash": ""
   },
   "med-api/src/config/app.config.ts": {
-    "mtime": 1796389458.9743102,
-    "seen": 1796390358.2290676,
-    "ast_hash": "745810ce14f451aba981f8e80755b00f",
+    "mtime": 1796460388.7469764,
+    "seen": 1796460447.9701192,
+    "ast_hash": "ff2917d7252b5e4be83df0cbf72df2d9",
     "semantic_hash": ""
   },
   "med-api/src/config/env.validation.ts": {
-    "mtime": 1796389458.9743102,
-    "seen": 1796390358.2290676,
-    "ast_hash": "94bcb6dd2e8e2e759a0b4095d496f2a2",
+    "mtime": 1796460388.5931053,
+    "seen": 1796460447.9701192,
+    "ast_hash": "a57677cd4bc70c9f1c16d0c747217eed",
     "semantic_hash": ""
   },
   "med-api/src/config/index.ts": {
@@ -456,9 +456,9 @@
     "semantic_hash": ""
   },
   "med-api/test/app.e2e-spec.ts": {
-    "mtime": 1796390322.3491547,
-    "seen": 1796390358.2290676,
-    "ast_hash": "c2892144647558934d1c5fb39b2697eb",
+    "mtime": 1796460389.049083,
+    "seen": 1796460447.9701192,
+    "ast_hash": "856dfc83a143817f7540f187e7e044b8",
     "semantic_hash": ""
   },
   "med-api/tsconfig.build.json": {
@@ -1049,46 +1049,16 @@
     "ast_hash": "2d94a2ff0b6d94ebb6ec77bbeca2ff14",
     "semantic_hash": ""
   },
-  "med-ui/components/chart-area-interactive.tsx": {
-    "mtime": 1796440085.4640875,
-    "seen": 1796457694.1999047,
-    "ast_hash": "ee0de9357b7652d45cc2e1bee728c699",
-    "semantic_hash": ""
-  },
-  "med-ui/components/data-table.tsx": {
-    "mtime": 1796440040.3002687,
-    "seen": 1796457694.1999047,
-    "ast_hash": "1a367ca01069f518de5d90feef4b67e9",
-    "semantic_hash": ""
-  },
-  "med-ui/components/nav-documents.tsx": {
-    "mtime": 1796440040.3052523,
-    "seen": 1796457694.1999047,
-    "ast_hash": "10faecf6b52da52ab188ba859d27e054",
-    "semantic_hash": ""
-  },
   "med-ui/components/nav-main.tsx": {
     "mtime": 1796457316.3570404,
     "seen": 1796457694.1999047,
     "ast_hash": "8d1fae7f8112127950d8c039b6f8ae6e",
     "semantic_hash": ""
   },
-  "med-ui/components/nav-secondary.tsx": {
-    "mtime": 1796440040.3102357,
-    "seen": 1796457694.1999047,
-    "ast_hash": "1f7709d0c8dc0a87aa543415b2ddc60e",
-    "semantic_hash": ""
-  },
   "med-ui/components/nav-user.tsx": {
     "mtime": 1796457316.41385,
     "seen": 1796457694.1999047,
     "ast_hash": "6797629f8b896951a4bcf2b1c5f185c6",
-    "semantic_hash": ""
-  },
-  "med-ui/components/section-cards.tsx": {
-    "mtime": 1796440040.3182087,
-    "seen": 1796457694.1999047,
-    "ast_hash": "75f56443050f2e944caf98ebb3d21207",
     "semantic_hash": ""
   },
   "med-ui/components/site-header.tsx": {
@@ -1131,12 +1101,6 @@
     "mtime": 1796440040.0734148,
     "seen": 1796457694.1999047,
     "ast_hash": "7a1907244a8ac28f77cb4d2eaf496811",
-    "semantic_hash": ""
-  },
-  "med-ui/components/ui/chart.tsx": {
-    "mtime": 1796440040.1836588,
-    "seen": 1796457694.1999047,
-    "ast_hash": "353f8c0ce4a0e9c44dfd25adce82603b",
     "semantic_hash": ""
   },
   "med-ui/components/ui/checkbox.tsx": {
@@ -1320,9 +1284,9 @@
     "semantic_hash": ""
   },
   "med-ui/package.json": {
-    "mtime": 1796457157.3018782,
-    "seen": 1796457694.1999047,
-    "ast_hash": "0d32175bc32a1636e5c18782c6579a8d",
+    "mtime": 1796460390.6144543,
+    "seen": 1796460447.971116,
+    "ast_hash": "4177b86bf086c72d69817333c955f314",
     "semantic_hash": ""
   },
   "med-ui/postcss.config.mjs": {
@@ -1920,9 +1884,9 @@
     "semantic_hash": ""
   },
   ".scratch/med-ui-core/issues/05-static-export-cors-and-cleanup.md": {
-    "mtime": 1796457003.7662244,
-    "seen": 1796457694.1999047,
-    "ast_hash": "2d8d4a299c37a1ad57334e57e67ae366",
+    "mtime": 1796460433.3022935,
+    "seen": 1796460447.971116,
+    "ast_hash": "84f225aa63052147eed8d0f2b0a49881",
     "semantic_hash": ""
   },
   ".scratch/med-ui-core/spec.md": {
@@ -2129,6 +2093,12 @@
     "ast_hash": "c01ead30cab659e084435bd1cb4d457c",
     "semantic_hash": ""
   },
+  "med-api/src/config/app.config.spec.ts": {
+    "mtime": 1796460388.8230524,
+    "seen": 1796460447.9701192,
+    "ast_hash": "1ce7b79781e17e7111f90273c77e8dc0",
+    "semantic_hash": ""
+  },
   "med-api/package-lock.json": {
     "mtime": 1796390149.3491282,
     "seen": 1796390358.2290676,
@@ -2136,9 +2106,9 @@
     "semantic_hash": ""
   },
   "med-ui/package-lock.json": {
-    "mtime": 1796457144.2314115,
-    "seen": 1796457694.1999047,
-    "ast_hash": "194ac1a1a874500467926deb73ff4116",
+    "mtime": 1796460390.7220953,
+    "seen": 1796460447.971116,
+    "ast_hash": "b362f73fb15b5736910339585157ed58",
     "semantic_hash": ""
   }
 }
