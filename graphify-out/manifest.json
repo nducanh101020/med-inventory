@@ -6,9 +6,9 @@
     "semantic_hash": "4f8d07281108635f083a7984848d404b"
   },
   "skills-lock.json": {
-    "mtime": 1796389458.98131,
-    "seen": 1796390358.2290676,
-    "ast_hash": "54d0df8c619871d465f0c4ed88d6889e",
+    "mtime": 1796441663.8002205,
+    "seen": 1796457694.1999047,
+    "ast_hash": "94de352c075e46a87efcb8e112dac5d0",
     "semantic_hash": ""
   },
   ".agents/skills/grill-me/SKILL.md": {
@@ -959,10 +959,1024 @@
     "ast_hash": "ab7d804c39551f279c2853199f809419",
     "semantic_hash": ""
   },
+  ".agents/skills/shadcn/agents/openai.yml": {
+    "mtime": 1796392108.1033456,
+    "seen": 1796457694.1999047,
+    "ast_hash": "a93201a1b378a868c0795edbf1ae751c",
+    "semantic_hash": ""
+  },
+  ".agents/skills/shadcn/assets/showcase/color-pair.tsx": {
+    "mtime": 1796392108.1043456,
+    "seen": 1796457694.1999047,
+    "ast_hash": "deea9209282815e9639465ac4ff41a5e",
+    "semantic_hash": ""
+  },
+  ".agents/skills/shadcn/assets/showcase/state-matrix.tsx": {
+    "mtime": 1796392108.1043456,
+    "seen": 1796457694.1999047,
+    "ast_hash": "2a2bb1b70c07b3f2df8f4b8df2f47a62",
+    "semantic_hash": ""
+  },
+  ".agents/skills/shadcn/evals/evals.json": {
+    "mtime": 1796392108.1053455,
+    "seen": 1796457694.1999047,
+    "ast_hash": "bfa32f56e8017e968895fe0880349b61",
+    "semantic_hash": ""
+  },
+  ".agents/skills/shadcn/scripts/showcase-coverage.mjs": {
+    "mtime": 1796392108.1073425,
+    "seen": 1796457694.1999047,
+    "ast_hash": "2cbb4e479b376730348e82fea973d9bf",
+    "semantic_hash": ""
+  },
+  "med-ui/app/(protected)/dashboard/page.tsx": {
+    "mtime": 1796457615.5528207,
+    "seen": 1796457694.1999047,
+    "ast_hash": "b87bfba5776feba1052a6460a75f1fcc",
+    "semantic_hash": ""
+  },
+  "med-ui/app/(protected)/layout.tsx": {
+    "mtime": 1796457316.6008275,
+    "seen": 1796457694.1999047,
+    "ast_hash": "8187ba47de220684ebffe699ed4a4e52",
+    "semantic_hash": ""
+  },
+  "med-ui/app/layout.tsx": {
+    "mtime": 1796457615.6762702,
+    "seen": 1796457694.1999047,
+    "ast_hash": "d5df7bf173545939c6defeea3bf5eec9",
+    "semantic_hash": ""
+  },
+  "med-ui/app/login/page.spec.tsx": {
+    "mtime": 1796457216.874645,
+    "seen": 1796457694.1999047,
+    "ast_hash": "69a0bb2fc326d88c8389716797e6189c",
+    "semantic_hash": ""
+  },
+  "med-ui/app/login/page.tsx": {
+    "mtime": 1796457615.3373625,
+    "seen": 1796457694.1999047,
+    "ast_hash": "dc9cd73f287c5687bb1d66809904384b",
+    "semantic_hash": ""
+  },
+  "med-ui/app/page.tsx": {
+    "mtime": 1796440085.6655278,
+    "seen": 1796457694.1999047,
+    "ast_hash": "fe314f152c86da8f22420b5745e2f0de",
+    "semantic_hash": ""
+  },
+  "med-ui/components.json": {
+    "mtime": 1796392178.0112593,
+    "seen": 1796457694.1999047,
+    "ast_hash": "63b2c4fcf776fec9dbc76e94ea0d70c6",
+    "semantic_hash": ""
+  },
+  "med-ui/components/app-sidebar.tsx": {
+    "mtime": 1796457615.4200912,
+    "seen": 1796457694.1999047,
+    "ast_hash": "c8df1c71f0c2fa528c4e988e25491abe",
+    "semantic_hash": ""
+  },
+  "med-ui/components/auth/auth-gate.spec.tsx": {
+    "mtime": 1796457657.0982404,
+    "seen": 1796457694.1999047,
+    "ast_hash": "631fc82d67dfa1635b7a2b986913872c",
+    "semantic_hash": ""
+  },
+  "med-ui/components/auth/auth-gate.tsx": {
+    "mtime": 1796457615.2774937,
+    "seen": 1796457694.1999047,
+    "ast_hash": "2d94a2ff0b6d94ebb6ec77bbeca2ff14",
+    "semantic_hash": ""
+  },
+  "med-ui/components/chart-area-interactive.tsx": {
+    "mtime": 1796440085.4640875,
+    "seen": 1796457694.1999047,
+    "ast_hash": "ee0de9357b7652d45cc2e1bee728c699",
+    "semantic_hash": ""
+  },
+  "med-ui/components/data-table.tsx": {
+    "mtime": 1796440040.3002687,
+    "seen": 1796457694.1999047,
+    "ast_hash": "1a367ca01069f518de5d90feef4b67e9",
+    "semantic_hash": ""
+  },
+  "med-ui/components/nav-documents.tsx": {
+    "mtime": 1796440040.3052523,
+    "seen": 1796457694.1999047,
+    "ast_hash": "10faecf6b52da52ab188ba859d27e054",
+    "semantic_hash": ""
+  },
+  "med-ui/components/nav-main.tsx": {
+    "mtime": 1796457316.3570404,
+    "seen": 1796457694.1999047,
+    "ast_hash": "8d1fae7f8112127950d8c039b6f8ae6e",
+    "semantic_hash": ""
+  },
+  "med-ui/components/nav-secondary.tsx": {
+    "mtime": 1796440040.3102357,
+    "seen": 1796457694.1999047,
+    "ast_hash": "1f7709d0c8dc0a87aa543415b2ddc60e",
+    "semantic_hash": ""
+  },
+  "med-ui/components/nav-user.tsx": {
+    "mtime": 1796457316.41385,
+    "seen": 1796457694.1999047,
+    "ast_hash": "6797629f8b896951a4bcf2b1c5f185c6",
+    "semantic_hash": ""
+  },
+  "med-ui/components/section-cards.tsx": {
+    "mtime": 1796440040.3182087,
+    "seen": 1796457694.1999047,
+    "ast_hash": "75f56443050f2e944caf98ebb3d21207",
+    "semantic_hash": ""
+  },
+  "med-ui/components/site-header.tsx": {
+    "mtime": 1796457615.488821,
+    "seen": 1796457694.1999047,
+    "ast_hash": "6e37332a93c36535cd93826b14dfdb38",
+    "semantic_hash": ""
+  },
+  "med-ui/components/theme-provider.tsx": {
+    "mtime": 1796392139.7952378,
+    "seen": 1796457694.1999047,
+    "ast_hash": "ea196024a984b3fd838312b7e3ea3dde",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/avatar.tsx": {
+    "mtime": 1796440040.147168,
+    "seen": 1796457694.1999047,
+    "ast_hash": "8912ae7bffbac8ab6a153861b5de52c7",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/badge.tsx": {
+    "mtime": 1796440040.1073356,
+    "seen": 1796457694.1999047,
+    "ast_hash": "b2427bd0bd8c25c554f5a648c286e8e4",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/breadcrumb.tsx": {
+    "mtime": 1796440040.064445,
+    "seen": 1796457694.1999047,
+    "ast_hash": "f4c744fc34c02cc9360818107eaf4a27",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/button.tsx": {
+    "mtime": 1796392184.3599348,
+    "seen": 1796457694.1999047,
+    "ast_hash": "2700bddde0ac66fc6f2fc1b56fcfdc2d",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/card.tsx": {
+    "mtime": 1796440040.0734148,
+    "seen": 1796457694.1999047,
+    "ast_hash": "7a1907244a8ac28f77cb4d2eaf496811",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/chart.tsx": {
+    "mtime": 1796440040.1836588,
+    "seen": 1796457694.1999047,
+    "ast_hash": "353f8c0ce4a0e9c44dfd25adce82603b",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/checkbox.tsx": {
+    "mtime": 1796440040.1103191,
+    "seen": 1796457694.1999047,
+    "ast_hash": "d5cb3b6268051d9dfa4365b866e74a94",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/drawer.tsx": {
+    "mtime": 1796440040.1431813,
+    "seen": 1796457694.1999047,
+    "ast_hash": "6be5c38dddda8613b5bbfb5f1538f193",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/dropdown-menu.tsx": {
+    "mtime": 1796440040.1302247,
+    "seen": 1796457694.1999047,
+    "ast_hash": "6191a1c056e1453c42b1ceeb9b7a096a",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/input.tsx": {
+    "mtime": 1796440040.0255754,
+    "seen": 1796457694.1999047,
+    "ast_hash": "7548c6f7aef9d450575ca4d25e378346",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/label.tsx": {
+    "mtime": 1796440040.0664387,
+    "seen": 1796457694.1999047,
+    "ast_hash": "51d57b8c35a820dcf96af521ed72e4ea",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/select.tsx": {
+    "mtime": 1796440040.0933473,
+    "seen": 1796457694.1999047,
+    "ast_hash": "322d9648459387d781e8bdc2686e5f56",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/separator.tsx": {
+    "mtime": 1796440040.0295613,
+    "seen": 1796457694.1999047,
+    "ast_hash": "68ef96041727d804c3b82aeade49c246",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/sheet.tsx": {
+    "mtime": 1796440040.1621184,
+    "seen": 1796457694.1999047,
+    "ast_hash": "dd25a3868e278ad427f632f35b9dbccf",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/sidebar.tsx": {
+    "mtime": 1796440040.2285092,
+    "seen": 1796457694.1999047,
+    "ast_hash": "22a0693eb9eed86e60410c74e94c8b42",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/skeleton.tsx": {
+    "mtime": 1796440040.0315547,
+    "seen": 1796457694.1999047,
+    "ast_hash": "9d9320cc2a8ff46a2b8364fd90b9e2e7",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/sonner.tsx": {
+    "mtime": 1796440040.1541445,
+    "seen": 1796457694.1999047,
+    "ast_hash": "f46214bc2a6a5153a6e04fad523d5587",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/table.tsx": {
+    "mtime": 1796440040.1023483,
+    "seen": 1796457694.1999047,
+    "ast_hash": "c8c2da1704112a7f341c8cf6452d46d8",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/tabs.tsx": {
+    "mtime": 1796440040.098331,
+    "seen": 1796457694.1999047,
+    "ast_hash": "a916071b9d68c5ab3393b9573ed8cad1",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/toggle-group.tsx": {
+    "mtime": 1796440040.1876457,
+    "seen": 1796457694.1999047,
+    "ast_hash": "bd8e235bee77c98d438b45aa99200062",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/toggle.tsx": {
+    "mtime": 1796440040.1043372,
+    "seen": 1796457694.1999047,
+    "ast_hash": "c10b997bcc4335e374507e46ca4491f1",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/tooltip.tsx": {
+    "mtime": 1796440040.0385313,
+    "seen": 1796457694.1999047,
+    "ast_hash": "715b688cbad70193df239cb39828c8b9",
+    "semantic_hash": ""
+  },
+  "med-ui/eslint.config.mjs": {
+    "mtime": 1796392139.7952378,
+    "seen": 1796457694.1999047,
+    "ast_hash": "6c4307ffa009658f5c97f5629094c0c2",
+    "semantic_hash": ""
+  },
+  "med-ui/hooks/use-auth-me.ts": {
+    "mtime": 1796457615.2104506,
+    "seen": 1796457694.1999047,
+    "ast_hash": "97f20ba9b83da397cbed6f5c45907f33",
+    "semantic_hash": ""
+  },
+  "med-ui/hooks/use-mobile.ts": {
+    "mtime": 1796440085.3285837,
+    "seen": 1796457694.1999047,
+    "ast_hash": "a6441150b7f5390a4f558d051682850c",
+    "semantic_hash": ""
+  },
+  "med-ui/lib/api/api-client.spec.ts": {
+    "mtime": 1796457656.9139595,
+    "seen": 1796457694.1999047,
+    "ast_hash": "ddd9baa72d6e8639ceadf6fab40b33bb",
+    "semantic_hash": ""
+  },
+  "med-ui/lib/api/api-client.ts": {
+    "mtime": 1796457586.090344,
+    "seen": 1796457694.1999047,
+    "ast_hash": "ee10cc14cccadba9817c4d9819881bb1",
+    "semantic_hash": ""
+  },
+  "med-ui/lib/api/api-error.ts": {
+    "mtime": 1796457194.4883096,
+    "seen": 1796457694.1999047,
+    "ast_hash": "a3726cebfa1e650fd9dcd6aba8933025",
+    "semantic_hash": ""
+  },
+  "med-ui/lib/auth/auth-context.tsx": {
+    "mtime": 1796457586.206308,
+    "seen": 1796457694.1999047,
+    "ast_hash": "e46ac14ba9b02822de2ddf653d77b8fa",
+    "semantic_hash": ""
+  },
+  "med-ui/lib/auth/gis-client.ts": {
+    "mtime": 1796457615.739533,
+    "seen": 1796457694.1999047,
+    "ast_hash": "b0b8303a858df92f18074f7590a77003",
+    "semantic_hash": ""
+  },
+  "med-ui/lib/auth/return-path.ts": {
+    "mtime": 1796457250.5994549,
+    "seen": 1796457694.1999047,
+    "ast_hash": "831a233a5309a3750e4b9fedd3801ed2",
+    "semantic_hash": ""
+  },
+  "med-ui/lib/auth/token-store.ts": {
+    "mtime": 1796457586.0359912,
+    "seen": 1796457694.1999047,
+    "ast_hash": "746a11fbd3815392d4e5632b818c7b5a",
+    "semantic_hash": ""
+  },
+  "med-ui/lib/env.ts": {
+    "mtime": 1796457585.9758496,
+    "seen": 1796457694.1999047,
+    "ast_hash": "1002eb3b8f460a6ca8cda18624ba6759",
+    "semantic_hash": ""
+  },
+  "med-ui/lib/nav/screens.ts": {
+    "mtime": 1796457586.1463714,
+    "seen": 1796457694.1999047,
+    "ast_hash": "954025d9c0c106f578ddc8b75ffb02c7",
+    "semantic_hash": ""
+  },
+  "med-ui/lib/utils.ts": {
+    "mtime": 1796392184.3609352,
+    "seen": 1796457694.1999047,
+    "ast_hash": "0482d21cfeab8cfcfe44f94927e45afb",
+    "semantic_hash": ""
+  },
+  "med-ui/next.config.ts": {
+    "mtime": 1796392377.281871,
+    "seen": 1796457694.1999047,
+    "ast_hash": "fb5467e7f3ea131fdb3b86db268af5fa",
+    "semantic_hash": ""
+  },
+  "med-ui/package.json": {
+    "mtime": 1796457157.3018782,
+    "seen": 1796457694.1999047,
+    "ast_hash": "0d32175bc32a1636e5c18782c6579a8d",
+    "semantic_hash": ""
+  },
+  "med-ui/postcss.config.mjs": {
+    "mtime": 1796392139.7962375,
+    "seen": 1796457694.1999047,
+    "ast_hash": "8b1fad1b1e72bac5525090c8e8000dc8",
+    "semantic_hash": ""
+  },
+  "med-ui/services/auth.service.ts": {
+    "mtime": 1796457250.4954412,
+    "seen": 1796457694.1999047,
+    "ast_hash": "66577232282f9ca06fac2c7da2c14a9a",
+    "semantic_hash": ""
+  },
+  "med-ui/services/types.ts": {
+    "mtime": 1796457250.4356904,
+    "seen": 1796457694.1999047,
+    "ast_hash": "c88600a811723604d5447cd657cb0611",
+    "semantic_hash": ""
+  },
+  "med-ui/tsconfig.json": {
+    "mtime": 1796392139.7962375,
+    "seen": 1796457694.1999047,
+    "ast_hash": "ab575e944f15d39a5486cf9fca385c5e",
+    "semantic_hash": ""
+  },
+  "med-ui/vitest.config.mts": {
+    "mtime": 1796457157.3463807,
+    "seen": 1796457694.1999047,
+    "ast_hash": "1b9be5be70991cd1aef057a87435ebca",
+    "semantic_hash": ""
+  },
+  "med-ui/vitest.setup.ts": {
+    "mtime": 1796457375.142007,
+    "seen": 1796457694.1999047,
+    "ast_hash": "6215d22bde7bda3aa50d321325772dfd",
+    "semantic_hash": ""
+  },
+  ".agents/skills/shadcn/SKILL.md": {
+    "mtime": 1796392108.1033456,
+    "seen": 1796457694.1999047,
+    "ast_hash": "e9d3053a3a11956b44c0a0f988269e65",
+    "semantic_hash": ""
+  },
+  ".agents/skills/shadcn/cli.md": {
+    "mtime": 1796392108.1043456,
+    "seen": 1796457694.1999047,
+    "ast_hash": "26fa8b9018f9ca6b81ef996a12de7318",
+    "semantic_hash": ""
+  },
+  ".agents/skills/shadcn/customization.md": {
+    "mtime": 1796392108.1043456,
+    "seen": 1796457694.1999047,
+    "ast_hash": "f012ac15403e90fec2533ec7fc6638a6",
+    "semantic_hash": ""
+  },
+  ".agents/skills/shadcn/design-system-page.md": {
+    "mtime": 1796392108.1053455,
+    "seen": 1796457694.1999047,
+    "ast_hash": "08e7dea8cfb14593d18e3db5ca57b266",
+    "semantic_hash": ""
+  },
+  ".agents/skills/shadcn/design-system.md": {
+    "mtime": 1796392108.1053455,
+    "seen": 1796457694.1999047,
+    "ast_hash": "c4211b56a9caf7801d17dafe5e509858",
+    "semantic_hash": ""
+  },
+  ".agents/skills/shadcn/mcp.md": {
+    "mtime": 1796392108.1053455,
+    "seen": 1796457694.1999047,
+    "ast_hash": "aa876f97643326a64e99b86d5ac41bc5",
+    "semantic_hash": ""
+  },
+  ".agents/skills/shadcn/registry.md": {
+    "mtime": 1796392108.1053455,
+    "seen": 1796457694.1999047,
+    "ast_hash": "f7e28f2e510e8ec5847619641ddfeea4",
+    "semantic_hash": ""
+  },
+  ".agents/skills/shadcn/rules/base-vs-radix.md": {
+    "mtime": 1796392108.1063457,
+    "seen": 1796457694.1999047,
+    "ast_hash": "dfe6637d118070845aa7e999721fe85a",
+    "semantic_hash": ""
+  },
+  ".agents/skills/shadcn/rules/chat.md": {
+    "mtime": 1796392108.1063457,
+    "seen": 1796457694.1999047,
+    "ast_hash": "650b1871f8aea9e8f9ce486ba97e7bf5",
+    "semantic_hash": ""
+  },
+  ".agents/skills/shadcn/rules/composition.md": {
+    "mtime": 1796392108.1063457,
+    "seen": 1796457694.1999047,
+    "ast_hash": "30fc02ac635825bf66d6b21980a132cf",
+    "semantic_hash": ""
+  },
+  ".agents/skills/shadcn/rules/forms.md": {
+    "mtime": 1796392108.1063457,
+    "seen": 1796457694.1999047,
+    "ast_hash": "41155ed5a844952613e717a5add76606",
+    "semantic_hash": ""
+  },
+  ".agents/skills/shadcn/rules/icons.md": {
+    "mtime": 1796392108.1063457,
+    "seen": 1796457694.1999047,
+    "ast_hash": "56b5a01599f8c03c90f248c5e5e01f67",
+    "semantic_hash": ""
+  },
+  ".agents/skills/shadcn/rules/styling.md": {
+    "mtime": 1796392108.1073425,
+    "seen": 1796457694.1999047,
+    "ast_hash": "3eaa3bb2a07262feabbea63b33fd0f67",
+    "semantic_hash": ""
+  },
+  ".agents/skills/shadcn/rules/ui-sdk.md": {
+    "mtime": 1796392108.1073425,
+    "seen": 1796457694.1999047,
+    "ast_hash": "a6ff9ea9b8b93c24792dc717584cd0d6",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/AGENTS.md": {
+    "mtime": 1796441663.753422,
+    "seen": 1796457694.1999047,
+    "ast_hash": "fc8f9b0218d2173112a8418bf9d8abe7",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/README.md": {
+    "mtime": 1796441663.753422,
+    "seen": 1796457694.1999047,
+    "ast_hash": "abb5236c535db0bf7ce6f38c8998bc47",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/SKILL.md": {
+    "mtime": 1796441663.7743514,
+    "seen": 1796457694.1999047,
+    "ast_hash": "995a667ef0b53598f56ff897d9e4b334",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/_sections.md": {
+    "mtime": 1796441663.753422,
+    "seen": 1796457694.1999047,
+    "ast_hash": "b8c110b45145ded6919562772afe067c",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/_template.md": {
+    "mtime": 1796441663.754418,
+    "seen": 1796457694.1999047,
+    "ast_hash": "a0d76a2f87f3f80e9a8f3a2a1054aaaf",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/advanced-effect-event-deps.md": {
+    "mtime": 1796441663.754418,
+    "seen": 1796457694.1999047,
+    "ast_hash": "3a0e314bb9576bab61f68d5de5afaf3e",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/advanced-event-handler-refs.md": {
+    "mtime": 1796441663.754418,
+    "seen": 1796457694.1999047,
+    "ast_hash": "f2a0d125f3773bfda91e187fa5bed48a",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/advanced-init-once.md": {
+    "mtime": 1796441663.7554147,
+    "seen": 1796457694.1999047,
+    "ast_hash": "0100519098b834e69a3515657a39bdc9",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/advanced-use-latest.md": {
+    "mtime": 1796441663.7554147,
+    "seen": 1796457694.1999047,
+    "ast_hash": "60309961293388c9b9e9fd4e0db344e3",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/async-api-routes.md": {
+    "mtime": 1796441663.7554147,
+    "seen": 1796457694.1999047,
+    "ast_hash": "344fa543b37e303660404e1ef3a4638b",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/async-cheap-condition-before-await.md": {
+    "mtime": 1796441663.7554147,
+    "seen": 1796457694.1999047,
+    "ast_hash": "96352f626f328e15a6213d485e29e36f",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/async-defer-await.md": {
+    "mtime": 1796441663.7564118,
+    "seen": 1796457694.1999047,
+    "ast_hash": "235a6b5760c2e4843d778167e462cb0e",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/async-dependencies.md": {
+    "mtime": 1796441663.7564118,
+    "seen": 1796457694.1999047,
+    "ast_hash": "9c5622d97b20b9e0cb79455b4322061a",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/async-parallel.md": {
+    "mtime": 1796441663.7564118,
+    "seen": 1796457694.1999047,
+    "ast_hash": "a0e06a8e9985cdff4ece0312d8ee35db",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/async-suspense-boundaries.md": {
+    "mtime": 1796441663.7574093,
+    "seen": 1796457694.1999047,
+    "ast_hash": "dbb2fc80721ca1ce32426f43219d314f",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/bundle-analyzable-paths.md": {
+    "mtime": 1796441663.7574093,
+    "seen": 1796457694.1999047,
+    "ast_hash": "8cfe6e284cafd2be33f09c6a1abc78fd",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/bundle-barrel-imports.md": {
+    "mtime": 1796441663.7584052,
+    "seen": 1796457694.1999047,
+    "ast_hash": "fcba301df7f11c6847dca5962ac78828",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/bundle-conditional.md": {
+    "mtime": 1796441663.7584052,
+    "seen": 1796457694.1999047,
+    "ast_hash": "585be2b6fc418c766e5b91cc2141d334",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/bundle-defer-third-party.md": {
+    "mtime": 1796441663.7584052,
+    "seen": 1796457694.1999047,
+    "ast_hash": "6d4d1d4fac411f724071428dd0bc93ba",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/bundle-dynamic-imports.md": {
+    "mtime": 1796441663.7594013,
+    "seen": 1796457694.1999047,
+    "ast_hash": "72d89583306887810f67e9f7860f06af",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/bundle-preload.md": {
+    "mtime": 1796441663.7594013,
+    "seen": 1796457694.1999047,
+    "ast_hash": "924ec7e7502ca042070326d38e88f8cd",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/client-event-listeners.md": {
+    "mtime": 1796441663.7594013,
+    "seen": 1796457694.1999047,
+    "ast_hash": "71062add972f9735348b7ae77e778eb8",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/client-localstorage-schema.md": {
+    "mtime": 1796441663.7603981,
+    "seen": 1796457694.1999047,
+    "ast_hash": "982a459b07cbec2f8386e526b924c339",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/client-passive-event-listeners.md": {
+    "mtime": 1796441663.7603981,
+    "seen": 1796457694.1999047,
+    "ast_hash": "3853533fd5f49fa2fc98296f9c34d84f",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/client-swr-dedup.md": {
+    "mtime": 1796441663.7603981,
+    "seen": 1796457694.1999047,
+    "ast_hash": "e565fcba7836d339ca4707aad6fdaa4a",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/js-batch-dom-css.md": {
+    "mtime": 1796441663.7603981,
+    "seen": 1796457694.1999047,
+    "ast_hash": "869dbc06a931ccfb899b739316c348af",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/js-cache-function-results.md": {
+    "mtime": 1796441663.7613945,
+    "seen": 1796457694.1999047,
+    "ast_hash": "5d641ce87ef753d59e3205244e2851a1",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/js-cache-property-access.md": {
+    "mtime": 1796441663.7613945,
+    "seen": 1796457694.1999047,
+    "ast_hash": "5b4ae3cd853b92222a8fd8c8d8202426",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/js-cache-storage.md": {
+    "mtime": 1796441663.7613945,
+    "seen": 1796457694.1999047,
+    "ast_hash": "828f260566ff92df56089321fa41c116",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/js-combine-iterations.md": {
+    "mtime": 1796441663.7613945,
+    "seen": 1796457694.1999047,
+    "ast_hash": "4f241532133637fee75304d40f016713",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/js-early-exit.md": {
+    "mtime": 1796441663.7623913,
+    "seen": 1796457694.1999047,
+    "ast_hash": "d300cb3e57255029e446bdfa49dc4074",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/js-flatmap-filter.md": {
+    "mtime": 1796441663.7623913,
+    "seen": 1796457694.1999047,
+    "ast_hash": "161d9d8b444e5ec9cb58bffb0e1b76cd",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/js-hoist-regexp.md": {
+    "mtime": 1796441663.7623913,
+    "seen": 1796457694.1999047,
+    "ast_hash": "ced4609a5916db47bbaccfcc3f2dcdbb",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/js-index-maps.md": {
+    "mtime": 1796441663.7623913,
+    "seen": 1796457694.1999047,
+    "ast_hash": "db5bcfde02e1ce9f41d6ed1f5aafc8c5",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/js-length-check-first.md": {
+    "mtime": 1796441663.763388,
+    "seen": 1796457694.1999047,
+    "ast_hash": "2ba208759dd91578f1085c28e6a92ce9",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/js-min-max-loop.md": {
+    "mtime": 1796441663.763388,
+    "seen": 1796457694.1999047,
+    "ast_hash": "82f654d27529dd80be7ae33d45dcdf8c",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/js-request-idle-callback.md": {
+    "mtime": 1796441663.763388,
+    "seen": 1796457694.1999047,
+    "ast_hash": "91d7e7fca676efb7cecb4ccff1eaec01",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/js-set-map-lookups.md": {
+    "mtime": 1796441663.763388,
+    "seen": 1796457694.1999047,
+    "ast_hash": "59a278e21ecd322bff566ba4ad7f5a30",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/js-tosorted-immutable.md": {
+    "mtime": 1796441663.7643847,
+    "seen": 1796457694.1999047,
+    "ast_hash": "fd0804905877b6b7b1858e5df1b5f3c4",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rendering-activity.md": {
+    "mtime": 1796441663.7643847,
+    "seen": 1796457694.1999047,
+    "ast_hash": "b66bde1377564aa196ba15fc94215cd3",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rendering-animate-svg-wrapper.md": {
+    "mtime": 1796441663.7643847,
+    "seen": 1796457694.1999047,
+    "ast_hash": "7301cbe48bf0e1c44934847861384d03",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rendering-conditional-render.md": {
+    "mtime": 1796441663.7643847,
+    "seen": 1796457694.1999047,
+    "ast_hash": "7aa6112d7544d55147e183b84add9c31",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rendering-content-visibility.md": {
+    "mtime": 1796441663.765381,
+    "seen": 1796457694.1999047,
+    "ast_hash": "a4ec0125d3a9d79ac2ab5f7a7b5b4d7d",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rendering-hoist-jsx.md": {
+    "mtime": 1796441663.765381,
+    "seen": 1796457694.1999047,
+    "ast_hash": "00519c11155c5c2a6f493d7980211a71",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rendering-hydration-no-flicker.md": {
+    "mtime": 1796441663.765381,
+    "seen": 1796457694.1999047,
+    "ast_hash": "a33ebc96d26525f94c460342d913e47a",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rendering-hydration-suppress-warning.md": {
+    "mtime": 1796441663.765381,
+    "seen": 1796457694.1999047,
+    "ast_hash": "23bc895f5697c19a59712bf19474ec12",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rendering-resource-hints.md": {
+    "mtime": 1796441663.766378,
+    "seen": 1796457694.1999047,
+    "ast_hash": "a612b2d1d86d1b8205b92ff7dfd81eb8",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rendering-script-defer-async.md": {
+    "mtime": 1796441663.766378,
+    "seen": 1796457694.1999047,
+    "ast_hash": "d62596aed565dd3ad7bddd38bc8f7798",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rendering-svg-precision.md": {
+    "mtime": 1796441663.766378,
+    "seen": 1796457694.1999047,
+    "ast_hash": "1b880754ee449c52ccc725481f8b2e90",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rendering-usetransition-loading.md": {
+    "mtime": 1796441663.7673755,
+    "seen": 1796457694.1999047,
+    "ast_hash": "3cea04ec76a76183cebc6571ac6365a2",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rerender-defer-reads.md": {
+    "mtime": 1796441663.7673755,
+    "seen": 1796457694.1999047,
+    "ast_hash": "2b754062eb7b203632859f6515ed3561",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rerender-dependencies.md": {
+    "mtime": 1796441663.7683718,
+    "seen": 1796457694.1999047,
+    "ast_hash": "ad0e42cd0616237f62f8a5abbc2138bc",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rerender-derived-state-no-effect.md": {
+    "mtime": 1796441663.7683718,
+    "seen": 1796457694.1999047,
+    "ast_hash": "c83ba3c8ea58015fd30072790a4959c4",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rerender-derived-state.md": {
+    "mtime": 1796441663.7683718,
+    "seen": 1796457694.1999047,
+    "ast_hash": "fadd31941e355786cb0cc7bba3c672fd",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rerender-functional-setstate.md": {
+    "mtime": 1796441663.7693684,
+    "seen": 1796457694.1999047,
+    "ast_hash": "188c0b949d23c11885914c573f4a770a",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rerender-lazy-state-init.md": {
+    "mtime": 1796441663.7693684,
+    "seen": 1796457694.1999047,
+    "ast_hash": "6f9fc3d826cea2ca484912256149b077",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rerender-memo-with-default-value.md": {
+    "mtime": 1796441663.7693684,
+    "seen": 1796457694.1999047,
+    "ast_hash": "9bfa45660e0a4d4f180e1d12d9ed44ea",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rerender-memo.md": {
+    "mtime": 1796441663.7693684,
+    "seen": 1796457694.1999047,
+    "ast_hash": "f0decabf1e4cf032c36f0977c81167b7",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rerender-move-effect-to-event.md": {
+    "mtime": 1796441663.7703648,
+    "seen": 1796457694.1999047,
+    "ast_hash": "599463fe624afd8822ba2bfa7c0138d5",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rerender-no-inline-components.md": {
+    "mtime": 1796441663.7703648,
+    "seen": 1796457694.1999047,
+    "ast_hash": "713855e0060cfe2ce549d08ea77e1af6",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rerender-simple-expression-in-memo.md": {
+    "mtime": 1796441663.7703648,
+    "seen": 1796457694.1999047,
+    "ast_hash": "42c37552160cff86a0fcbd93a27aa74e",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rerender-split-combined-hooks.md": {
+    "mtime": 1796441663.7703648,
+    "seen": 1796457694.1999047,
+    "ast_hash": "b7485878ff82ce8468078a31fc1b7f19",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rerender-transitions.md": {
+    "mtime": 1796441663.7713616,
+    "seen": 1796457694.1999047,
+    "ast_hash": "3f275bbfb966fcb39c554ad959fdf016",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rerender-use-deferred-value.md": {
+    "mtime": 1796441663.7713616,
+    "seen": 1796457694.1999047,
+    "ast_hash": "913dc783397142c25ec997b5dc11245b",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/rerender-use-ref-transient-values.md": {
+    "mtime": 1796441663.7713616,
+    "seen": 1796457694.1999047,
+    "ast_hash": "24d2e82617e2da4207afaf049e1314f3",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/server-after-nonblocking.md": {
+    "mtime": 1796441663.7713616,
+    "seen": 1796457694.1999047,
+    "ast_hash": "c88a79384f87826bf1b20aa3637093a5",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/server-auth-actions.md": {
+    "mtime": 1796441663.772358,
+    "seen": 1796457694.1999047,
+    "ast_hash": "d8691820d666e5dd9094ccc6996398e3",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/server-cache-lru.md": {
+    "mtime": 1796441663.772358,
+    "seen": 1796457694.1999047,
+    "ast_hash": "723195ea460bfbc4d43b4eb0c47b246b",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/server-cache-react.md": {
+    "mtime": 1796441663.772358,
+    "seen": 1796457694.1999047,
+    "ast_hash": "bc168ee66c4378854c7aa23cb9ca1369",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/server-dedup-props.md": {
+    "mtime": 1796441663.772358,
+    "seen": 1796457694.1999047,
+    "ast_hash": "86bf6f2d562ca98bca778a5b9d2f0251",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/server-hoist-static-io.md": {
+    "mtime": 1796441663.7733548,
+    "seen": 1796457694.1999047,
+    "ast_hash": "05789c4ba35f68cc0ed6deba3078f7ab",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/server-no-shared-module-state.md": {
+    "mtime": 1796441663.7733548,
+    "seen": 1796457694.1999047,
+    "ast_hash": "7733faf82c146008e8f1c65660bac4bb",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/server-parallel-fetching.md": {
+    "mtime": 1796441663.7733548,
+    "seen": 1796457694.1999047,
+    "ast_hash": "1a36cf0b49a1a498fc1150afbf7a42c2",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/server-parallel-nested-fetching.md": {
+    "mtime": 1796441663.7733548,
+    "seen": 1796457694.1999047,
+    "ast_hash": "eaa7835a15d41842406acc34002f0d6c",
+    "semantic_hash": ""
+  },
+  ".agents/skills/vercel-react-best-practices/rules/server-serialization.md": {
+    "mtime": 1796441663.7743514,
+    "seen": 1796457694.1999047,
+    "ast_hash": "e6d34426614852685f43609dd9e3b250",
+    "semantic_hash": ""
+  },
+  ".scratch/med-ui-core/issues/01-auth-interceptor-gate-and-dashboard-shell.md": {
+    "mtime": 1796457642.702302,
+    "seen": 1796457694.1999047,
+    "ast_hash": "869c3122928d55ae7be7aeb00eb91b06",
+    "semantic_hash": ""
+  },
+  ".scratch/med-ui-core/issues/02-tenders-screen-and-shared-table-excel-primitives.md": {
+    "mtime": 1796457003.621984,
+    "seen": 1796457694.1999047,
+    "ast_hash": "573b1b72afd777aa5fd7e4aca2029f34",
+    "semantic_hash": ""
+  },
+  ".scratch/med-ui-core/issues/03-retail-warehouse-screen-and-drilldown.md": {
+    "mtime": 1796457003.6694865,
+    "seen": 1796457694.1999047,
+    "ast_hash": "786f0cfd04f5fd926b527a696d348b1c",
+    "semantic_hash": ""
+  },
+  ".scratch/med-ui-core/issues/04-main-warehouse-screen-and-expiry-drilldown.md": {
+    "mtime": 1796457003.7186236,
+    "seen": 1796457694.1999047,
+    "ast_hash": "1a8d9a1b62f0ea9ff22bf6db3929b8f9",
+    "semantic_hash": ""
+  },
+  ".scratch/med-ui-core/issues/05-static-export-cors-and-cleanup.md": {
+    "mtime": 1796457003.7662244,
+    "seen": 1796457694.1999047,
+    "ast_hash": "2d8d4a299c37a1ad57334e57e67ae366",
+    "semantic_hash": ""
+  },
+  ".scratch/med-ui-core/spec.md": {
+    "mtime": 1796456761.797224,
+    "seen": 1796457694.1999047,
+    "ast_hash": "d4a7da57aa0027a343cc54af74d63b7f",
+    "semantic_hash": ""
+  },
+  "med-ui/AGENTS.md": {
+    "mtime": 1796392139.7942376,
+    "seen": 1796457694.1999047,
+    "ast_hash": "3ad29ed1c7e1970f724e872fcffc4909",
+    "semantic_hash": ""
+  },
+  "med-ui/CLAUDE.md": {
+    "mtime": 1796392139.7942376,
+    "seen": 1796457694.1999047,
+    "ast_hash": "771faa62feb60b7de901a397aebb29b0",
+    "semantic_hash": ""
+  },
+  "med-ui/DESIGN.md": {
+    "mtime": 1796439048.3386447,
+    "seen": 1796457694.1999047,
+    "ast_hash": "7d4010ce3c9ba486e3b0295ed6113901",
+    "semantic_hash": ""
+  },
+  "med-ui/README.md": {
+    "mtime": 1796392139.7942376,
+    "seen": 1796457694.1999047,
+    "ast_hash": "fab60f412cc9016f85fcc1f484d778bc",
+    "semantic_hash": ""
+  },
+  ".agents/skills/shadcn/assets/shadcn-small.png": {
+    "mtime": 1796392108.1033456,
+    "seen": 1796457694.1999047,
+    "ast_hash": "72349c6b7f303e6be598a2196391291b",
+    "semantic_hash": ""
+  },
+  ".agents/skills/shadcn/assets/shadcn.png": {
+    "mtime": 1796392108.1033456,
+    "seen": 1796457694.1999047,
+    "ast_hash": "cb56bf002d36bb860c3d320a23bd871a",
+    "semantic_hash": ""
+  },
   "med-api/package-lock.json": {
     "mtime": 1796390149.3491282,
     "seen": 1796390358.2290676,
     "ast_hash": "a85d495627f19dd9788b2768aec57549",
+    "semantic_hash": ""
+  },
+  "med-ui/package-lock.json": {
+    "mtime": 1796457144.2314115,
+    "seen": 1796457694.1999047,
+    "ast_hash": "194ac1a1a874500467926deb73ff4116",
     "semantic_hash": ""
   }
 }
