@@ -1338,9 +1338,9 @@
     "semantic_hash": ""
   },
   "med-ui/services/types.ts": {
-    "mtime": 1796457250.4356904,
-    "seen": 1796457694.1999047,
-    "ast_hash": "c88600a811723604d5447cd657cb0611",
+    "mtime": 1796458183.0225327,
+    "seen": 1796458427.7286615,
+    "ast_hash": "94cede69e233d652abbe90b074cc7aa9",
     "semantic_hash": ""
   },
   "med-ui/tsconfig.json": {
@@ -1902,9 +1902,9 @@
     "semantic_hash": ""
   },
   ".scratch/med-ui-core/issues/02-tenders-screen-and-shared-table-excel-primitives.md": {
-    "mtime": 1796457003.621984,
-    "seen": 1796457694.1999047,
-    "ast_hash": "573b1b72afd777aa5fd7e4aca2029f34",
+    "mtime": 1796458361.1999578,
+    "seen": 1796458427.7286615,
+    "ast_hash": "8a3a64c1c1a49732fd35410d6eac8a9a",
     "semantic_hash": ""
   },
   ".scratch/med-ui-core/issues/03-retail-warehouse-screen-and-drilldown.md": {
@@ -1965,6 +1965,78 @@
     "mtime": 1796392108.1033456,
     "seen": 1796457694.1999047,
     "ast_hash": "cb56bf002d36bb860c3d320a23bd871a",
+    "semantic_hash": ""
+  },
+  "med-ui/app/(protected)/tenders/page.spec.tsx": {
+    "mtime": 1796458376.4904828,
+    "seen": 1796458427.7286615,
+    "ast_hash": "b1edea715d49afe3c5e33ce531374d33",
+    "semantic_hash": ""
+  },
+  "med-ui/app/(protected)/tenders/page.tsx": {
+    "mtime": 1796458342.2313108,
+    "seen": 1796458427.7286615,
+    "ast_hash": "1c9ddc548aa7f8bd83d9babbaeaf2ce3",
+    "semantic_hash": ""
+  },
+  "med-ui/app/(protected)/tenders/tenders-config.tsx": {
+    "mtime": 1796458342.1505806,
+    "seen": 1796458427.7286615,
+    "ast_hash": "c4d52148978106c68ac1ea7456c89db5",
+    "semantic_hash": ""
+  },
+  "med-ui/components/shared/inventory-data-table.tsx": {
+    "mtime": 1796458398.2090313,
+    "seen": 1796458427.7286615,
+    "ast_hash": "b15e4fa165a63ae94b2daddc0b68e0b5",
+    "semantic_hash": ""
+  },
+  "med-ui/components/shared/permission-denied-card.tsx": {
+    "mtime": 1796458008.0104659,
+    "seen": 1796458427.7286615,
+    "ast_hash": "79e39d534ff65ac0fc5c603bd0b7771d",
+    "semantic_hash": ""
+  },
+  "med-ui/components/shared/shared-primitives.spec.tsx": {
+    "mtime": 1796458051.8006263,
+    "seen": 1796458427.7286615,
+    "ast_hash": "64782b943b46d63b089397fcfa172e76",
+    "semantic_hash": ""
+  },
+  "med-ui/hooks/use-tenders.ts": {
+    "mtime": 1796458183.1702754,
+    "seen": 1796458427.7286615,
+    "ast_hash": "a74dd40858e32c55b482fdcbc45e9fc3",
+    "semantic_hash": ""
+  },
+  "med-ui/lib/excel/export-xlsx.spec.ts": {
+    "mtime": 1796458103.1251543,
+    "seen": 1796458427.7286615,
+    "ast_hash": "fbb8dae0998c157a1d11e39887948ac7",
+    "semantic_hash": ""
+  },
+  "med-ui/lib/excel/export-xlsx.ts": {
+    "mtime": 1796458341.9549468,
+    "seen": 1796458427.7286615,
+    "ast_hash": "4020e43f5710e94e44a4837e57e8c338",
+    "semantic_hash": ""
+  },
+  "med-ui/lib/formatters/vn-format.spec.ts": {
+    "mtime": 1796457925.0062537,
+    "seen": 1796458427.7286615,
+    "ast_hash": "a9f6038d71dee68fbfc527dc64a65855",
+    "semantic_hash": ""
+  },
+  "med-ui/lib/formatters/vn-format.ts": {
+    "mtime": 1796457938.1916802,
+    "seen": 1796458427.7286615,
+    "ast_hash": "82658489e6dd9e6db966cdbcfb6f422a",
+    "semantic_hash": ""
+  },
+  "med-ui/services/tenders.service.ts": {
+    "mtime": 1796458183.0997021,
+    "seen": 1796458427.7286615,
+    "ast_hash": "578783a755d15a76e560b274ef012f79",
     "semantic_hash": ""
   },
   "med-api/package-lock.json": {
