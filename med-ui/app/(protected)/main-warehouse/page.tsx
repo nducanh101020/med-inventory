@@ -39,6 +39,18 @@ import {
   STOCK_STATUS_META,
 } from './main-warehouse-config';
 
+const MAIN_LOADING_SKELETON = (
+  <div className="flex flex-col gap-6">
+    <div className="grid gap-4 md:grid-cols-4">
+      <Skeleton className="h-28 w-full" />
+      <Skeleton className="h-28 w-full" />
+      <Skeleton className="h-28 w-full" />
+      <Skeleton className="h-28 w-full" />
+    </div>
+    <Skeleton className="h-96 w-full" />
+  </div>
+);
+
 export default function MainWarehousePage() {
   const { data, error, isLoading, isValidating, refreshMainWarehouse } =
     useMainWarehouse();
@@ -81,17 +93,7 @@ export default function MainWarehousePage() {
   }, [data, selectedExpiry, selectedStock, sortOption]);
 
   if (isLoading && !data) {
-    return (
-      <div className="flex flex-col gap-6">
-        <div className="grid gap-4 md:grid-cols-4">
-          <Skeleton className="h-28 w-full" />
-          <Skeleton className="h-28 w-full" />
-          <Skeleton className="h-28 w-full" />
-          <Skeleton className="h-28 w-full" />
-        </div>
-        <Skeleton className="h-96 w-full" />
-      </div>
-    );
+    return MAIN_LOADING_SKELETON;
   }
 
   if (error && !data) {
@@ -210,7 +212,9 @@ export default function MainWarehousePage() {
               mặt hàng
             </CardTitle>
             <CardDescription className="text-xs tabular-nums">
-              3–6 tháng: {formatVnNumber(data.kpis.warning6mCount)}
+              Hết hạn: {formatVnNumber(data.kpis.expiredCount)} · Cận &le; 3T:{' '}
+              {formatVnNumber(data.kpis.critical3mCount)} · 3–6T:{' '}
+              {formatVnNumber(data.kpis.warning6mCount)}
             </CardDescription>
           </CardHeader>
         </Card>

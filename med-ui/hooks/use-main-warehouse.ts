@@ -56,9 +56,14 @@ export function useMainHistory(
   const shouldFetch =
     status === 'authenticated' && Boolean(sessionId) && Boolean(maVt);
 
-  const normalizedFrom = filter.from?.trim() || undefined;
-  const normalizedTo = filter.to?.trim() || undefined;
-  const normalizedDepartment = filter.department?.trim() || undefined;
+  const normalizedFilter = useMemo<MainHistoryFilter>(
+    () => ({
+      from: filter.from?.trim() || undefined,
+      to: filter.to?.trim() || undefined,
+      department: filter.department?.trim() || undefined,
+    }),
+    [filter.from, filter.to, filter.department],
+  );
 
   const swrKey = useMemo(
     () =>
@@ -67,19 +72,12 @@ export function useMainHistory(
             'main-warehouse/history',
             sessionId,
             maVt,
-            normalizedFrom ?? '',
-            normalizedTo ?? '',
-            normalizedDepartment ?? '',
+            normalizedFilter.from ?? '',
+            normalizedFilter.to ?? '',
+            normalizedFilter.department ?? '',
           ] as const)
         : null,
-    [
-      shouldFetch,
-      sessionId,
-      maVt,
-      normalizedFrom,
-      normalizedTo,
-      normalizedDepartment,
-    ],
+    [shouldFetch, sessionId, maVt, normalizedFilter],
   );
 
   const { data, error, isLoading, isValidating, mutate } =
@@ -87,9 +85,7 @@ export function useMainHistory(
       swrKey,
       () =>
         mainWarehouseService.getMainHistory(maVt as string, {
-          from: normalizedFrom,
-          to: normalizedTo,
-          department: normalizedDepartment,
+          ...normalizedFilter,
           refresh: false,
         }),
       {
@@ -106,14 +102,12 @@ export function useMainHistory(
     return mutate(
       () =>
         mainWarehouseService.getMainHistory(maVt, {
-          from: normalizedFrom,
-          to: normalizedTo,
-          department: normalizedDepartment,
+          ...normalizedFilter,
           refresh: true,
         }),
       { revalidate: false },
     );
-  }, [mutate, swrKey, maVt, normalizedFrom, normalizedTo, normalizedDepartment]);
+  }, [mutate, swrKey, maVt, normalizedFilter]);
 
   return {
     data,

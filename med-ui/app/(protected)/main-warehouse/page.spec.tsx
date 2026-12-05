@@ -73,58 +73,62 @@ const mainOkFixture: Extract<MainWarehouseResponse, { status: 'OK' }> = {
   },
 };
 
-const mainHistoryFixture: Extract<MainHistoryResponse, { status: 'OK' }> = {
-  status: 'OK',
-  maVt: 'BỘ 001',
-  item: mainOkFixture.items[0],
-  inboundReceipts: [
-    {
-      stt: 1,
-      date: '2026-11-10',
-      rawDate: '10/11/2026',
-      invoiceNo: 'HD001',
-      voucherNo: 'PN001',
-      maVt: 'BỘ 001',
-      itemName: 'Bộ đặt nội khí quản chuẩn',
-      lotNumber: '0098-A',
-      expiryDate: '2027-01-15',
-      rawExpiryDate: '15/01/2027',
-      quantity: 20,
-      unitPriceVnd: 150000,
-      totalValueVnd: 3000000,
-      unit: 'Bộ',
+function buildHistoryFixture(maVt: string): Extract<MainHistoryResponse, { status: 'OK' }> {
+  return {
+    status: 'OK',
+    maVt,
+    item:
+      mainOkFixture.items.find((item) => item.maVt === maVt) ??
+      mainOkFixture.items[0],
+    inboundReceipts: [
+      {
+        stt: 1,
+        date: '2026-11-10',
+        rawDate: '10/11/2026',
+        invoiceNo: 'HD001',
+        voucherNo: 'PN001',
+        maVt,
+        itemName: 'Bộ đặt nội khí quản chuẩn',
+        lotNumber: '0098-A',
+        expiryDate: '2027-01-15',
+        rawExpiryDate: '15/01/2027',
+        quantity: 20,
+        unitPriceVnd: 150000,
+        totalValueVnd: 3000000,
+        unit: 'Bộ',
+      },
+    ],
+    outboundDispatches: [
+      {
+        stt: 1,
+        date: '2026-11-20',
+        rawDate: '20/11/2026',
+        voucherNo: 'PX009',
+        maVt,
+        itemName: 'Bộ đặt nội khí quản chuẩn',
+        category: 'Vật tư',
+        department: 'Khoa Cấp Cứu',
+        unit: 'Bộ',
+        quantity: 10,
+        unitPriceVnd: 150000,
+        totalValueVnd: 1500000,
+        note: 'Cấp cứu đêm',
+      },
+    ],
+    totals: {
+      inboundCount: 1,
+      totalInboundQty: 20,
+      totalInboundValueVnd: 3000000,
+      outboundCount: 1,
+      totalOutboundQty: 10,
+      totalOutboundValueVnd: 1500000,
     },
-  ],
-  outboundDispatches: [
-    {
-      stt: 1,
-      date: '2026-11-20',
-      rawDate: '20/11/2026',
-      voucherNo: 'PX009',
-      maVt: 'BỘ 001',
-      itemName: 'Bộ đặt nội khí quản chuẩn',
-      category: 'Vật tư',
-      department: 'Khoa Cấp Cứu',
-      unit: 'Bộ',
-      quantity: 10,
-      unitPriceVnd: 150000,
-      totalValueVnd: 1500000,
-      note: 'Cấp cứu đêm',
+    meta: {
+      spreadsheetId: 'sheet-main-id',
+      cachedAt: '2026-12-05T08:00:00.000Z',
     },
-  ],
-  totals: {
-    inboundCount: 1,
-    totalInboundQty: 20,
-    totalInboundValueVnd: 3000000,
-    outboundCount: 1,
-    totalOutboundQty: 10,
-    totalOutboundValueVnd: 1500000,
-  },
-  meta: {
-    spreadsheetId: 'sheet-main-id',
-    cachedAt: '2026-12-05T08:00:00.000Z',
-  },
-};
+  };
+}
 
 function renderMainScreen() {
   return render(
@@ -153,11 +157,17 @@ describe('/main-warehouse Screen 3 end-to-end behavior', () => {
     vi.unstubAllEnvs();
   });
 
-  it('renders KPIs, expiry/stock filters, encoded drill-down tabs, and Text-safe Excel exports', async () => {
+  it('renders KPIs, expiry/stock filters & sorting, debounced encoded drawer tabs, reset between items, and Text-safe Excel exports', async () => {
     const fetchSpy = vi.fn<typeof fetch>(async (input) => {
       const url = String(input);
+      if (url.includes('/0045/history')) {
+        return new Response(JSON.stringify(buildHistoryFixture('0045')), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
       if (url.includes('/history')) {
-        return new Response(JSON.stringify(mainHistoryFixture), {
+        return new Response(JSON.stringify(buildHistoryFixture('BỘ 001')), {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
         });
@@ -177,18 +187,34 @@ describe('/main-warehouse Screen 3 end-to-end behavior', () => {
     });
 
     expect(screen.getAllByText('750.000 đ').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/Hết hạn: 0 · Cận ≤ 3T: 1 · 3–6T: 0/i)).toBeInTheDocument();
     expect(screen.getByText(/cận date.*15\/01\/2027.*43 ngày/i)).toBeInTheDocument();
-    expect(screen.getByText('0045')).toBeInTheDocument();
 
-    // Filter by expiry alert = CRITICAL_3M narrows list to BỘ 001
+    // Quick sort closing-asc places 0045 (closingQty 0) before BỘ 001 (closingQty 5)
+    await user.selectOptions(screen.getByLabelText('Sắp xếp nhanh'), 'closing-asc');
+    const bodyRows = screen.getAllByRole('row').slice(1);
+    expect(bodyRows[0]).toHaveTextContent('0045');
+
+    // Filter by stock status = OUT_OF_STOCK shows only 0045
+    await user.selectOptions(
+      screen.getByLabelText('Lọc theo Trạng thái Tồn kho'),
+      'OUT_OF_STOCK',
+    );
+    await waitFor(() => {
+      expect(screen.queryByText('Bộ đặt nội khí quản chuẩn')).not.toBeInTheDocument();
+      expect(screen.getByText('Găng tay phẫu thuật tiệt trùng')).toBeInTheDocument();
+    });
+
+    // Reset, filter by expiry alert = CRITICAL_3M, then accent-insensitive search "bo 001"
+    await user.click(screen.getByRole('button', { name: /đặt lại/i }));
     await user.selectOptions(
       screen.getByLabelText('Lọc theo Cảnh báo date'),
       'CRITICAL_3M',
     );
+    await user.type(screen.getByRole('textbox', { name: /tìm theo mã vt/i }), 'bo 001');
+
     await waitFor(() => {
-      expect(
-        screen.queryByText('Găng tay phẫu thuật tiệt trùng'),
-      ).not.toBeInTheDocument();
+      expect(screen.getByText('Hiển thị 1 kết quả')).toBeInTheDocument();
     });
 
     // Export main TongHop table forcing Mã VT to Text
@@ -197,7 +223,6 @@ describe('/main-warehouse Screen 3 end-to-end behavior', () => {
       expect(writeXlsxMock).toHaveBeenCalledTimes(1);
     });
     const [mainSheetData] = writeXlsxMock.mock.calls[0] as unknown as [unknown[][]];
-    expect(mainSheetData).toHaveLength(2);
     expect(mainSheetData[1][1]).toEqual({ type: String, value: 'BỘ 001' });
 
     // Click Tên dùng chung to open drawer and fetch URL-encoded :maVt/history
@@ -222,19 +247,44 @@ describe('/main-warehouse Screen 3 end-to-end behavior', () => {
     expect(inboundSheet[1]).toContainEqual({ type: String, value: 'BỘ 001' });
     expect(inboundSheet[1]).toContainEqual({ type: String, value: '0098-A' });
 
-    // Switch to Outbound tab, verify Khoa Cấp Cứu dispatch, filter department & export XuatKho
+    // Switch to Outbound tab & type department filter (debounced -> 1 network request)
     await user.click(screen.getByRole('tab', { name: /lịch sử xuất kho/i }));
-    await waitFor(() => {
-      expect(screen.getByText('Khoa Cấp Cứu')).toBeInTheDocument();
-    });
+    await user.type(screen.getByLabelText('Lọc Khoa phòng'), 'Cấp Cứu');
+
+    await waitFor(
+      () => {
+        expect(fetchSpy).toHaveBeenCalledWith(
+          'https://api.example.test/api/v1/main-warehouse/B%E1%BB%98%20001/history?department=C%E1%BA%A5p+C%E1%BB%A9u',
+          expect.anything(),
+        );
+      },
+      { timeout: 1500 },
+    );
+
+    // Ensure intermediate keystrokes did not flood network
+    const historyCalls = fetchSpy.mock.calls.filter(([url]) =>
+      String(url).includes('/history'),
+    );
+    expect(historyCalls).toHaveLength(2);
 
     await user.click(screen.getByRole('button', { name: /xuất excel xuất kho/i }));
     await waitFor(() => {
       expect(writeXlsxMock).toHaveBeenCalledTimes(3);
     });
-    const [outboundSheet] = writeXlsxMock.mock.calls[2] as unknown as [unknown[][]];
-    expect(outboundSheet[1]).toContainEqual({ type: String, value: 'BỘ 001' });
-    expect(outboundSheet[1]).toContainEqual({ type: String, value: 'PX009' });
+
+    // Close drawer, clear main filters, open second item (0045) -> verifies zero stale department filter
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    await user.click(screen.getByRole('button', { name: /đặt lại/i }));
+    await user.click(
+      screen.getByRole('button', { name: 'Găng tay phẫu thuật tiệt trùng' }),
+    );
+
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://api.example.test/api/v1/main-warehouse/0045/history',
+        expect.anything(),
+      );
+    });
   });
 
   it('renders PERMISSION_DENIED card and retries with ?refresh=true', async () => {

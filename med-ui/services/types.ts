@@ -99,12 +99,9 @@ export type ExpiryAlertStatus =
 
 export type MainStockStatus = 'OUT_OF_STOCK' | 'LOW_STOCK' | 'OK';
 
-export interface MainDateRange {
+export interface MainHistoryFilter {
   from?: string;
   to?: string;
-}
-
-export interface MainHistoryFilter extends MainDateRange {
   department?: string;
 }
 
