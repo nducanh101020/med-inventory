@@ -5,7 +5,7 @@
   "compatibility_date": "2026-09-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": {
-    "enabled": true
+    "enabled": true,
   },
   "alias": {
     "@nestjs/microservices": "./worker-optional-stub.mjs",
@@ -15,13 +15,13 @@
     "@nestjs/typeorm": "./worker-optional-stub.mjs",
     "@nestjs/mongoose": "./worker-optional-stub.mjs",
     "@nestjs/sequelize": "./worker-optional-stub.mjs",
-    "@mikro-orm/core": "./worker-optional-stub.mjs"
+    "@mikro-orm/core": "./worker-optional-stub.mjs",
   },
   "vars": {
     "NODE_ENV": "production",
     "API_PREFIX": "api",
     // Local wrangler dev defaults; override CORS_ORIGINS with your Cloudflare med-ui production URL for deployment
-    "CORS_ORIGINS": "http://localhost:3000,http://localhost:3001",
+    "CORS_ORIGINS": "https://med-ui.nducanh1010.workers.dev",
     "LOG_LEVEL": "log",
     "THROTTLE_TTL_MS": "60000",
     "THROTTLE_LIMIT": "100",
@@ -29,6 +29,6 @@
     "SPREADSHEET_RETAIL_ID": "",
     "SPREADSHEET_MAIN_ID": "",
     "CACHE_TTL_MS": "90000",
-    "TOKEN_CACHE_TTL_MS": "300000"
-  }
+    "TOKEN_CACHE_TTL_MS": "300000",
+  },
 }
