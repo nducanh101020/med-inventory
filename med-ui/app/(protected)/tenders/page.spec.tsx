@@ -74,7 +74,7 @@ const tendersOkFixture: Extract<TendersResponse, { status: 'OK' }> = {
       description: 'Dây dẫn nội soi can thiệp',
       unitPriceVnd: 150000,
       awardedQty: 1524,
-      extraOptionQty: 100,
+      extraOptionQty: 250,
       calledQty: 400,
       executedQty: 320,
       remainingQty: 1204,
@@ -100,11 +100,29 @@ const tendersOkFixture: Extract<TendersResponse, { status: 'OK' }> = {
       exhaustionAlertQty: null,
       exhaustionAlertStatus: 'UNLINKED',
     },
+    {
+      supplier: 'CÔNG TY TNHH LÊ LỢI',
+      partCode: 'BK26',
+      code: 'BK26-ERR',
+      contractNumber: 'HD-BK26',
+      unit: 'Cái',
+      requestingDepartments: 'Cấp cứu',
+      description: 'Dây truyền dịch lỗi công thức',
+      unitPriceVnd: 12000,
+      awardedQty: null,
+      extraOptionQty: null,
+      calledQty: null,
+      executedQty: null,
+      remainingQty: null,
+      executedPercent: null,
+      exhaustionAlertQty: null,
+      exhaustionAlertStatus: 'UNLINKED',
+    },
   ],
   kpis: {
     totalPackages: 2,
     totalContractValueVnd: 2147141950,
-    totalItems: 2,
+    totalItems: 3,
     parts: ['BK26', 'NS26'],
     suppliers: ['CÔNG TY TNHH LÊ LỢI', 'CÔNG TY TNHH VIỆT ĐÔNG'],
   },
@@ -141,7 +159,7 @@ describe('/tenders Screen 4 end-to-end behavior', () => {
     vi.unstubAllEnvs();
   });
 
-  it('renders contracts, KPIs, items, combined filters, refresh, and 2-mode Excel export', async () => {
+  it('renders contracts, KPIs, extraOptionQty + null warning, combined filters + search-aware Excel export, and refresh', async () => {
     const fetchSpy = vi.fn<typeof fetch>(async () =>
       new Response(JSON.stringify(tendersOkFixture), {
         status: 200,
@@ -157,22 +175,27 @@ describe('/tenders Screen 4 end-to-end behavior', () => {
       expect(screen.getByText('Dây dẫn nội soi can thiệp')).toBeInTheDocument();
     });
 
-    // Verifies contracts & KPI formatting including leading-zero Tax ID
+    // Alert filter defaults to UNLINKED; contracts, extraOptionQty, and null-formula warning render
+    expect(screen.getByLabelText('Lọc theo Cảnh báo hết thầu')).toHaveValue(
+      'UNLINKED',
+    );
     expect(screen.getByText('2.147.141.950 đ')).toBeInTheDocument();
     expect(screen.getByText(/0500391288/)).toBeInTheDocument();
     expect(screen.getByText('1.524')).toBeInTheDocument();
-    expect(screen.getAllByText(/chưa liên kết/i).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('250')).toBeInTheDocument();
+    expect(screen.getByText(/lỗi \/ thiếu số liệu/i)).toBeInTheDocument();
 
-    // Filter by Part + % threshold (>= 80) leaves only BK26-9
+    // Filter by Part + exact % operator (= 85) leaves only BK26-9
     await user.selectOptions(screen.getByLabelText('Lọc theo Phần'), 'BK26');
-    await user.type(screen.getByLabelText('Giá trị phần trăm'), '80');
+    await user.selectOptions(screen.getByLabelText('Toán tử phần trăm'), '=');
+    await user.type(screen.getByLabelText('Giá trị phần trăm'), '85');
 
     await waitFor(() => {
       expect(screen.queryByText('Dây dẫn nội soi can thiệp')).not.toBeInTheDocument();
       expect(screen.getByText('Bơm tiêm vô khuẩn 5ml')).toBeInTheDocument();
     });
 
-    // Mode 1: Full Excel export of filtered items (1 item: BK26-9 with 85% -> 0.85)
+    // Mode 1: Full Excel export of filtered items (BK26-9 with 85% -> 0.85)
     await user.click(screen.getByRole('button', { name: /xuất excel \(đầy đủ\)/i }));
     await waitFor(() => {
       expect(writeXlsxMock).toHaveBeenCalledTimes(1);
@@ -194,20 +217,30 @@ describe('/tenders Screen 4 end-to-end behavior', () => {
       { type: String, value: 'Chưa liên kết (UNLINKED)' },
     ]);
 
-    // Mode 2: Slim catalog export (4 columns)
+    // Reset filters, search by accent-insensitive text ("day dan noi soi"), and export slim catalog
+    await user.click(screen.getByRole('button', { name: /đặt lại/i }));
+    await user.type(
+      screen.getByRole('textbox', { name: /tìm theo mã/i }),
+      'day dan noi soi',
+    );
+    await waitFor(() => {
+      expect(screen.getByText('Hiển thị 1 kết quả')).toBeInTheDocument();
+    });
+
     await user.click(screen.getByRole('button', { name: /xuất rút gọn danh mục/i }));
     await waitFor(() => {
       expect(writeXlsxMock).toHaveBeenCalledTimes(2);
     });
+
     const [slimSheetData] = writeXlsxMock.mock.calls[1] as unknown as [unknown[][]];
-    expect(slimSheetData[0]).toHaveLength(4);
+    expect(slimSheetData).toHaveLength(2);
     expect(slimSheetData[1]).toEqual([
       { type: Number, value: 1, format: '#,##0' },
-      { type: String, value: 'BK26-9' },
-      { type: String, value: '01 Hộp' },
+      { type: String, value: '0042' },
+      { type: String, value: 'Bộ' },
       {
         type: String,
-        value: 'Bơm tiêm vô khuẩn 5ml - CÔNG TY TNHH LÊ LỢI',
+        value: 'Dây dẫn nội soi can thiệp - CÔNG TY TNHH VIỆT ĐÔNG',
       },
     ]);
 

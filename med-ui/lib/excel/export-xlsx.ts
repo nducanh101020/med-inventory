@@ -1,13 +1,12 @@
 import type { Row } from 'write-excel-file/browser';
 
-export type ExcelColumnKind = 'text' | 'integer' | 'decimal' | 'percent';
+export type ExcelColumnKind = 'text' | 'integer' | 'percent';
 
 export interface ExcelColumn<TRow> {
   header: string;
   kind: ExcelColumnKind;
   getValue: (row: TRow, index: number) => string | number | null | undefined;
   minWidth?: number;
-  maxWidth?: number;
 }
 
 export interface ExportRowsToXlsxOptions<TRow> {
@@ -39,10 +38,6 @@ function buildExcelCell(
     return { type: Number, value: numericValue, format: '0.0%' };
   }
 
-  if (kind === 'decimal') {
-    return { type: Number, value: numericValue, format: '#,##0.##' };
-  }
-
   return { type: Number, value: numericValue, format: '#,##0' };
 }
 
@@ -50,7 +45,6 @@ function estimateColumnWidth(
   header: string,
   values: (string | number | null | undefined)[],
   minWidth = 10,
-  maxWidth = 48,
 ): number {
   let longest = header.length;
   for (const val of values) {
@@ -60,7 +54,7 @@ function estimateColumnWidth(
       longest = len;
     }
   }
-  return Math.min(maxWidth, Math.max(minWidth, longest + 3));
+  return Math.min(48, Math.max(minWidth, longest + 3));
 }
 
 /** Dynamically load `write-excel-file/browser` on demand and export rows with strict column types. */
@@ -94,7 +88,6 @@ export async function exportRowsToXlsx<TRow>({
       col.header,
       extractedByCol[colIndex],
       col.minWidth,
-      col.maxWidth,
     ),
   }));
 

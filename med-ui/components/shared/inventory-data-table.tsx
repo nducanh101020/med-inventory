@@ -1,9 +1,12 @@
 'use client';
 
 import {
+  columnFilteringFeature,
+  createFilteredRowModel,
   createPaginatedRowModel,
   createSortedRowModel,
   FlexRender,
+  globalFilteringFeature,
   rowPaginationFeature,
   rowSortingFeature,
   tableFeatures,
@@ -32,9 +35,15 @@ import {
 import { normalizeSearchText } from '@/lib/formatters/vn-format';
 import { cn } from '@/lib/utils';
 
+export const SELECT_CONTROL_CLASS =
+  'h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground';
+
 export const inventoryTableFeatures = tableFeatures({
+  columnFilteringFeature,
+  globalFilteringFeature,
   rowPaginationFeature,
   rowSortingFeature,
+  filteredRowModel: createFilteredRowModel(),
   paginatedRowModel: createPaginatedRowModel(),
   sortedRowModel: createSortedRowModel(),
 });
@@ -55,9 +64,9 @@ export interface InventoryDataTableProps<TData extends RowData> {
   searchPlaceholder?: string;
   getSearchableText?: (row: TData) => string;
   toolbarSlot?: React.ReactNode;
+  renderExportActions?: (filteredRows: TData[]) => React.ReactNode;
   pageSizeOptions?: readonly number[];
   emptyMessage?: string;
-  onRowClick?: (row: TData) => void;
 }
 
 export function InventoryDataTable<TData extends RowData>({
@@ -69,9 +78,9 @@ export function InventoryDataTable<TData extends RowData>({
   searchPlaceholder = 'Tìm kiếm...',
   getSearchableText,
   toolbarSlot,
+  renderExportActions,
   pageSizeOptions = [20, 50, 100],
   emptyMessage = 'Không có dữ liệu phù hợp với bộ lọc.',
-  onRowClick,
 }: InventoryDataTableProps<TData>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [pagination, setPagination] = useState({
@@ -81,48 +90,44 @@ export function InventoryDataTable<TData extends RowData>({
 
   const deferredSearch = useDeferredValue(searchValue);
   const isSearchPending = searchValue !== deferredSearch;
-  const normalizedQuery = normalizeSearchText(deferredSearch);
-
-  const filteredData = useMemo(() => {
-    if (!normalizedQuery) {
-      return data;
-    }
-    return data.filter((row) => {
-      const haystack = getSearchableText
-        ? getSearchableText(row)
-        : Object.values(row as Record<string, unknown>)
-            .filter((v) => v !== null && v !== undefined)
-            .join(' ');
-      return normalizeSearchText(haystack).includes(normalizedQuery);
-    });
-  }, [data, normalizedQuery, getSearchableText]);
-
-  const safePageCount = Math.max(
-    1,
-    Math.ceil(filteredData.length / pagination.pageSize),
-  );
-  const effectivePagination = useMemo(
-    () => ({
-      pageIndex: Math.min(pagination.pageIndex, safePageCount - 1),
-      pageSize: pagination.pageSize,
-    }),
-    [pagination.pageIndex, pagination.pageSize, safePageCount],
-  );
 
   const table = useTable({
     features: inventoryTableFeatures,
-    data: filteredData,
+    data,
     columns,
     getRowId,
     state: {
+      globalFilter: deferredSearch,
       sorting,
-      pagination: effectivePagination,
+      pagination,
+    },
+    globalFilterFn: (row, _columnId, filterValue) => {
+      const query = normalizeSearchText(String(filterValue ?? ''));
+      if (!query) {
+        return true;
+      }
+      const haystack = getSearchableText
+        ? getSearchableText(row.original)
+        : Object.values(row.original as Record<string, unknown>)
+            .filter((v) => v !== null && v !== undefined)
+            .join(' ');
+      return normalizeSearchText(haystack).includes(query);
     },
     onSortingChange: setSorting,
     onPaginationChange: setPagination,
   });
 
+  const filteredRowObjects = table.getFilteredRowModel().flatRows;
+  const filteredRows = useMemo(
+    () => filteredRowObjects.map((r) => r.original),
+    [filteredRowObjects],
+  );
   const rows = table.getRowModel().rows;
+  const safePageCount = Math.max(
+    1,
+    Math.ceil(filteredRows.length / pagination.pageSize),
+  );
+  const currentPageIndex = Math.min(pagination.pageIndex, safePageCount - 1);
 
   return (
     <div className="flex flex-col gap-3">
@@ -140,8 +145,11 @@ export function InventoryDataTable<TData extends RowData>({
             className="pl-8"
           />
         </div>
-        {toolbarSlot ? (
-          <div className="flex flex-wrap items-center gap-2">{toolbarSlot}</div>
+        {toolbarSlot || renderExportActions ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {toolbarSlot}
+            {renderExportActions ? renderExportActions(filteredRows) : null}
+          </div>
         ) : null}
       </div>
 
@@ -152,7 +160,7 @@ export function InventoryDataTable<TData extends RowData>({
         )}
       >
         <Table>
-          <TableHeader className="bg-secondary/70">
+          <TableHeader className="sticky top-0 z-10 bg-secondary shadow-[0_1px_0_oklch(0%_0_0/0.04)]">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
@@ -187,13 +195,7 @@ export function InventoryDataTable<TData extends RowData>({
           <TableBody>
             {rows.length > 0 ? (
               rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  onClick={
-                    onRowClick ? () => onRowClick(row.original) : undefined
-                  }
-                  className={onRowClick ? 'cursor-pointer' : undefined}
-                >
+                <TableRow key={row.id}>
                   {row.getAllCells().map((cell) => (
                     <TableCell key={cell.id}>
                       <FlexRender cell={cell} />
@@ -217,19 +219,19 @@ export function InventoryDataTable<TData extends RowData>({
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <div className="flex items-center gap-3 tabular-nums">
-          <span>Hiển thị {filteredData.length} kết quả</span>
+          <span>Hiển thị {filteredRows.length} kết quả</span>
           <label className="inline-flex items-center gap-1.5">
             <span>Số dòng:</span>
             <select
               aria-label="Số dòng mỗi trang"
-              value={effectivePagination.pageSize}
+              value={pagination.pageSize}
               onChange={(event) =>
                 setPagination({
                   pageIndex: 0,
                   pageSize: Number(event.target.value),
                 })
               }
-              className="rounded border border-input bg-background px-1.5 py-0.5 text-xs text-foreground"
+              className={SELECT_CONTROL_CLASS}
             >
               {pageSizeOptions.map((size) => (
                 <option key={size} value={size}>
@@ -242,7 +244,7 @@ export function InventoryDataTable<TData extends RowData>({
 
         <div className="flex items-center gap-2 tabular-nums">
           <span>
-            Trang {effectivePagination.pageIndex + 1} / {safePageCount}
+            Trang {currentPageIndex + 1} / {safePageCount}
           </span>
           <Button
             type="button"
