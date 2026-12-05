@@ -2099,6 +2099,12 @@
     "ast_hash": "1ce7b79781e17e7111f90273c77e8dc0",
     "semantic_hash": ""
   },
+  ".scratch/sheet-settings/spec.md": {
+    "mtime": 1796477799.967394,
+    "seen": 1796486153.5150478,
+    "ast_hash": "55d433105206a11cc6830e3efb07afe7",
+    "semantic_hash": ""
+  },
   "med-api/package-lock.json": {
     "mtime": 1796390149.3491282,
     "seen": 1796390358.2290676,
