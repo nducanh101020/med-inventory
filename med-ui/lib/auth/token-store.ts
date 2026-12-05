@@ -1,18 +1,20 @@
 export interface AuthSession {
+  sessionId: string;
   accessToken: string;
   expiresAt: number;
 }
 
+export type AuthFailureReason = 'expired' | null;
 export type SilentRefreshHandler = () => Promise<string | null>;
 
 const SESSION_STORAGE_KEY = 'med_ui_gis_session';
 
-let memorySession: AuthSession | null = null;
-let silentRefreshHandler: SilentRefreshHandler | null = null;
-let activeRefreshPromise: Promise<string | null> | null = null;
-
-const sessionListeners = new Set<(session: AuthSession | null) => void>();
-const expiredListeners = new Set<() => void>();
+function createSessionId(): string {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID();
+  }
+  return `sess_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
 
 function readStoredSession(): AuthSession | null {
   if (typeof window === 'undefined') {
@@ -27,13 +29,16 @@ function readStoredSession(): AuthSession | null {
     if (
       typeof parsed.accessToken !== 'string' ||
       !parsed.accessToken ||
-      typeof parsed.expiresAt !== 'number' ||
-      parsed.expiresAt <= Date.now()
+      typeof parsed.expiresAt !== 'number'
     ) {
       window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
       return null;
     }
     return {
+      sessionId:
+        typeof parsed.sessionId === 'string' && parsed.sessionId
+          ? parsed.sessionId
+          : createSessionId(),
       accessToken: parsed.accessToken,
       expiresAt: parsed.expiresAt,
     };
@@ -41,6 +46,13 @@ function readStoredSession(): AuthSession | null {
     return null;
   }
 }
+
+let memorySession: AuthSession | null = readStoredSession();
+let authFailureReason: AuthFailureReason = null;
+let silentRefreshHandler: SilentRefreshHandler | null = null;
+let activeRefreshPromise: Promise<string | null> | null = null;
+
+const sessionListeners = new Set<(session: AuthSession | null) => void>();
 
 function writeStoredSession(session: AuthSession | null): void {
   if (typeof window === 'undefined') {
@@ -63,18 +75,15 @@ function emitSessionChange(): void {
   }
 }
 
-/** Retrieve active auth session from memory or lazily hydrate from sessionStorage on the client. */
+/** Pure snapshot reader compatible with `useSyncExternalStore`; restores from storage if empty. */
 export function getAuthSession(): AuthSession | null {
-  if (memorySession && memorySession.expiresAt > Date.now()) {
-    return memorySession;
-  }
-  if (memorySession && memorySession.expiresAt <= Date.now()) {
-    memorySession = null;
-    writeStoredSession(null);
-  }
-  const restored = readStoredSession();
-  if (restored) {
-    memorySession = restored;
+  return memorySession ?? readStoredSession();
+}
+
+/** Sync React/module state cleanly from storage on initial client hydration or test setups. */
+export function hydrateAuthSession(): AuthSession | null {
+  if (!memorySession) {
+    memorySession = readStoredSession();
   }
   return memorySession;
 }
@@ -83,11 +92,30 @@ export function getAccessToken(): string | null {
   return getAuthSession()?.accessToken ?? null;
 }
 
+export function getAuthSessionId(): string | null {
+  return getAuthSession()?.sessionId ?? null;
+}
+
+export function isAuthSessionExpired(session: AuthSession | null = getAuthSession()): boolean {
+  if (!session) {
+    return true;
+  }
+  return session.expiresAt <= Date.now();
+}
+
+export function getAuthFailureReason(): AuthFailureReason {
+  return authFailureReason;
+}
+
+/** Persist active Google token; preserves `sessionId` across silent refreshes of the same login. */
 export function setAuthSession(accessToken: string, expiresInSeconds = 3600): AuthSession {
+  const existing = memorySession ?? readStoredSession();
   const session: AuthSession = {
+    sessionId: existing?.sessionId ?? createSessionId(),
     accessToken,
     expiresAt: Date.now() + Math.max(expiresInSeconds, 1) * 1000,
   };
+  authFailureReason = null;
   memorySession = session;
   writeStoredSession(session);
   emitSessionChange();
@@ -95,6 +123,7 @@ export function setAuthSession(accessToken: string, expiresInSeconds = 3600): Au
 }
 
 export function clearAuthSession(): void {
+  authFailureReason = null;
   memorySession = null;
   activeRefreshPromise = null;
   writeStoredSession(null);
@@ -110,18 +139,13 @@ export function subscribeAuthSession(
   };
 }
 
-export function onAuthExpired(listener: () => void): () => void {
-  expiredListeners.add(listener);
-  return () => {
-    expiredListeners.delete(listener);
-  };
-}
-
+/** Record expiry reason before clearing session so AuthGate preserves `?reason=expired`. */
 export function notifyAuthExpired(): void {
-  clearAuthSession();
-  for (const listener of expiredListeners) {
-    listener();
-  }
+  authFailureReason = 'expired';
+  memorySession = null;
+  activeRefreshPromise = null;
+  writeStoredSession(null);
+  emitSessionChange();
 }
 
 export function registerSilentRefreshHandler(
@@ -130,7 +154,7 @@ export function registerSilentRefreshHandler(
   silentRefreshHandler = handler;
 }
 
-/** Collapse concurrent 401 token refresh attempts behind a single in-flight promise. */
+/** Collapse concurrent 401/expired token refresh attempts behind a single in-flight promise. */
 export async function refreshAccessTokenSingleFlight(): Promise<string | null> {
   if (!silentRefreshHandler) {
     return null;

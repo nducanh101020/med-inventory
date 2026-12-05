@@ -17,7 +17,7 @@ import { sanitizeReturnPath } from '@/lib/auth/return-path';
 
 const noopSubscribe = () => () => {};
 
-function getLoginQueryParams(): { nextPath: string; reason: string | null } {
+function readLoginQueryParams(): { nextPath: string; reason: string | null } {
   if (typeof window === 'undefined') {
     return { nextPath: '/dashboard', reason: null };
   }
@@ -28,11 +28,8 @@ function getLoginQueryParams(): { nextPath: string; reason: string | null } {
   };
 }
 
-function getReasonFromClient(): string | null {
-  if (typeof window === 'undefined') {
-    return null;
-  }
-  return new URLSearchParams(window.location.search).get('reason');
+function getReasonSnapshot(): string | null {
+  return readLoginQueryParams().reason;
 }
 
 export default function LoginPage() {
@@ -43,14 +40,13 @@ export default function LoginPage() {
 
   const redirectReason = useSyncExternalStore(
     noopSubscribe,
-    getReasonFromClient,
+    getReasonSnapshot,
     () => null,
   );
 
   useEffect(() => {
     if (status === 'authenticated') {
-      const { nextPath } = getLoginQueryParams();
-      router.replace(nextPath);
+      router.replace(readLoginQueryParams().nextPath);
     }
   }, [status, router]);
 
@@ -59,8 +55,7 @@ export default function LoginPage() {
     startTransition(async () => {
       try {
         await signIn();
-        const { nextPath } = getLoginQueryParams();
-        router.replace(nextPath);
+        router.replace(readLoginQueryParams().nextPath);
       } catch (error) {
         setErrorMessage(
           error instanceof Error
@@ -88,7 +83,7 @@ export default function LoginPage() {
             </span>
           </div>
           <CardTitle className="text-xl">Đăng nhập hệ thống kho y tế</CardTitle>
-          <CardDescription>
+          <CardDescription className="max-w-[65ch]">
             Sử dụng tài khoản Google được cấp quyền xem các Google Spreadsheets của
             bệnh viện (<strong>Kho Lẻ</strong>, <strong>Kho Chính</strong>,{' '}
             <strong>Gói thầu</strong>).
@@ -116,7 +111,7 @@ export default function LoginPage() {
           </Button>
         </CardContent>
 
-        <CardFooter className="text-xs text-muted-foreground">
+        <CardFooter className="max-w-[65ch] text-xs text-muted-foreground">
           Ứng dụng chỉ yêu cầu quyền đọc Google Sheets (
           <code className="mx-0.5 font-mono">spreadsheets.readonly</code>), phiên lưu
           tạm trong tab trình duyệt hiện tại.

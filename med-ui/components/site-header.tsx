@@ -3,17 +3,11 @@
 import { usePathname } from 'next/navigation';
 import { Separator } from '@/components/ui/separator';
 import { SidebarTrigger } from '@/components/ui/sidebar';
-
-const ROUTE_TITLES: Record<string, string> = {
-  '/dashboard': 'Dashboard Tổng Quan',
-  '/retail-warehouse': 'Quản Lý Kho Lẻ',
-  '/main-warehouse': 'Quản Lý Kho Chính',
-  '/tenders': 'Quản Lý Thầu & Tiếp Liệu',
-};
+import { getScreenTitleByPathname } from '@/lib/nav/screens';
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const title = (pathname && ROUTE_TITLES[pathname]) || 'Med Inventory';
+  const title = getScreenTitleByPathname(pathname);
 
   return (
     <header className="flex h-(--header-height) shrink-0 items-center gap-2 border-b transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height)">

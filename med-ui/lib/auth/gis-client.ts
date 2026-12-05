@@ -166,16 +166,3 @@ export async function refreshGoogleTokenSilently(): Promise<GoogleTokenResult | 
     return null;
   }
 }
-
-/** Revoke an active Google access token on sign-out when GIS SDK is available. */
-export function revokeGoogleToken(accessToken: string): void {
-  const oauth2 = getOAuth2Namespace();
-  if (!oauth2?.revoke || !accessToken) {
-    return;
-  }
-  try {
-    oauth2.revoke(accessToken);
-  } catch {
-    // Ignore revoke errors during client cleanup.
-  }
-}

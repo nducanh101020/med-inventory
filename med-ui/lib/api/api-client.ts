@@ -1,5 +1,6 @@
 import {
-  getAccessToken,
+  getAuthSession,
+  isAuthSessionExpired,
   notifyAuthExpired,
   refreshAccessTokenSingleFlight,
 } from '@/lib/auth/token-store';
@@ -9,7 +10,6 @@ import { ApiError, mapHttpStatusToErrorCode } from './api-error';
 export type QueryValue = string | number | boolean | undefined | null;
 
 export interface ApiRequestOptions {
-  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   query?: Record<string, QueryValue>;
   headers?: HeadersInit;
   signal?: AbortSignal;
@@ -62,7 +62,7 @@ async function executeFetch(
 
   try {
     return await fetch(url, {
-      method: options?.method ?? 'GET',
+      method: 'GET',
       headers,
       signal: options?.signal,
     });
@@ -74,29 +74,37 @@ async function executeFetch(
   }
 }
 
-/** Typed fetch interceptor attaching Google Bearer tokens and retrying 401s once via silent refresh. */
+async function refreshOrThrowExpired(): Promise<string> {
+  const refreshedToken = await refreshAccessTokenSingleFlight();
+  if (!refreshedToken) {
+    notifyAuthExpired();
+    throw new ApiError('UNAUTHENTICATED', 'Google session expired', {
+      status: 401,
+    });
+  }
+  return refreshedToken;
+}
+
+/** Typed fetch interceptor attaching Google Bearer tokens and retrying 401/expired tokens once. */
 export async function apiRequest<T>(
   path: string,
   options?: ApiRequestOptions,
 ): Promise<T> {
-  const initialToken = getAccessToken();
-  if (!initialToken) {
+  const session = getAuthSession();
+  if (!session) {
     throw new ApiError('UNAUTHENTICATED', 'Missing Google access token');
   }
 
   const url = buildApiUrl(path, options?.query);
-  let response = await executeFetch(url, initialToken, options);
+  let activeToken = isAuthSessionExpired(session)
+    ? await refreshOrThrowExpired()
+    : session.accessToken;
+
+  let response = await executeFetch(url, activeToken, options);
 
   if (response.status === 401) {
-    const refreshedToken = await refreshAccessTokenSingleFlight();
-    if (!refreshedToken) {
-      notifyAuthExpired();
-      throw new ApiError('UNAUTHENTICATED', 'Google session expired', {
-        status: 401,
-      });
-    }
-
-    response = await executeFetch(url, refreshedToken, options);
+    activeToken = await refreshOrThrowExpired();
+    response = await executeFetch(url, activeToken, options);
     if (response.status === 401) {
       notifyAuthExpired();
       throw new ApiError('UNAUTHENTICATED', 'Google session rejected after retry', {

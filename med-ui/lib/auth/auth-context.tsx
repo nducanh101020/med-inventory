@@ -11,12 +11,12 @@ import {
 import { useSWRConfig } from 'swr';
 import {
   refreshGoogleTokenSilently,
-  revokeGoogleToken,
   signInWithGoogleInteractive,
 } from './gis-client';
 import {
   clearAuthSession,
-  getAccessToken,
+  getAuthSessionId,
+  hydrateAuthSession,
   registerSilentRefreshHandler,
   setAuthSession,
   subscribeAuthSession,
@@ -26,7 +26,7 @@ export type AuthStatus = 'checking' | 'authenticated' | 'unauthenticated';
 
 interface AuthContextValue {
   status: AuthStatus;
-  accessToken: string | null;
+  sessionId: string | null;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -36,8 +36,8 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 const noopSubscribe = () => () => {};
 const getHydratedClient = () => true;
 const getHydratedServer = () => false;
-const getClientTokenSnapshot = () => getAccessToken();
-const getServerTokenSnapshot = () => null;
+const getClientSessionIdSnapshot = () => getAuthSessionId();
+const getServerSessionIdSnapshot = () => null;
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { mutate } = useSWRConfig();
@@ -47,13 +47,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     getHydratedClient,
     getHydratedServer,
   );
-  const accessToken = useSyncExternalStore(
+  const sessionId = useSyncExternalStore(
     subscribeAuthSession,
-    getClientTokenSnapshot,
-    getServerTokenSnapshot,
+    getClientSessionIdSnapshot,
+    getServerSessionIdSnapshot,
   );
 
   useEffect(() => {
+    hydrateAuthSession();
     registerSilentRefreshHandler(async () => {
       const refreshed = await refreshGoogleTokenSilently();
       if (!refreshed) {
@@ -74,28 +75,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    const currentToken = getAccessToken();
     clearAuthSession();
-    if (currentToken) {
-      revokeGoogleToken(currentToken);
-    }
     await mutate(() => true, undefined, { revalidate: false });
   }, [mutate]);
 
   const status: AuthStatus = !isHydrated
     ? 'checking'
-    : accessToken
+    : sessionId
       ? 'authenticated'
       : 'unauthenticated';
 
   const value = useMemo<AuthContextValue>(
     () => ({
       status,
-      accessToken,
+      sessionId,
       signIn,
       signOut,
     }),
-    [status, accessToken, signIn, signOut],
+    [status, sessionId, signIn, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

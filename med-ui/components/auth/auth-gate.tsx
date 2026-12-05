@@ -13,9 +13,15 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuthMe } from '@/hooks/use-auth-me';
 import { useAuth } from '@/lib/auth/auth-context';
-import { onAuthExpired } from '@/lib/auth/token-store';
+import {
+  type AuthFailureReason,
+  getAuthFailureReason,
+} from '@/lib/auth/token-store';
 
-function buildLoginRedirect(pathname: string | null, reason?: 'expired'): string {
+function buildLoginRedirect(
+  pathname: string | null,
+  reason: AuthFailureReason,
+): string {
   const params = new URLSearchParams();
   if (reason) {
     params.set('reason', reason);
@@ -50,15 +56,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (status === 'unauthenticated') {
-      router.replace(buildLoginRedirect(pathname));
+      router.replace(buildLoginRedirect(pathname, getAuthFailureReason()));
     }
   }, [status, pathname, router]);
-
-  useEffect(() => {
-    return onAuthExpired(() => {
-      router.replace(buildLoginRedirect(pathname, 'expired'));
-    });
-  }, [pathname, router]);
 
   if (status === 'checking' || status === 'unauthenticated') {
     return loadingSkeletonShell;
@@ -74,7 +74,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
         <Card className="w-full max-w-md">
           <CardHeader>
             <CardTitle>Không thể xác minh phiên làm việc</CardTitle>
-            <CardDescription>
+            <CardDescription className="max-w-[65ch]">
               {error instanceof Error
                 ? error.message
                 : 'Kết nối tới med-api thất bại.'}

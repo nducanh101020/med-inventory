@@ -4,7 +4,9 @@ import { ApiError } from '@/lib/api/api-error';
 import {
   clearAuthSession,
   getAccessToken,
-  onAuthExpired,
+  getAuthFailureReason,
+  getAuthSessionId,
+  hydrateAuthSession,
   registerSilentRefreshHandler,
   setAuthSession,
 } from '@/lib/auth/token-store';
@@ -41,10 +43,12 @@ describe('apiClient interceptor & single-flight token store', () => {
     window.sessionStorage.setItem(
       'med_ui_gis_session',
       JSON.stringify({
+        sessionId: 'restored-session-1',
         accessToken: 'stored-token-123',
         expiresAt: Date.now() + 300_000,
       }),
     );
+    hydrateAuthSession();
 
     const fetchSpy = vi.fn().mockResolvedValue(
       new Response(
@@ -76,6 +80,39 @@ describe('apiClient interceptor & single-flight token store', () => {
     expect(new Headers(init.headers).get('Authorization')).toBe(
       'Bearer stored-token-123',
     );
+  });
+
+  it('proactively refreshes an expired 60-minute token while keeping sessionId stable', async () => {
+    window.sessionStorage.setItem(
+      'med_ui_gis_session',
+      JSON.stringify({
+        sessionId: 'sess-expired-60m',
+        accessToken: 'old-60m-token',
+        expiresAt: Date.now() - 1000,
+      }),
+    );
+    hydrateAuthSession();
+
+    let refreshCount = 0;
+    registerSilentRefreshHandler(async () => {
+      refreshCount += 1;
+      setAuthSession('renewed-token', 3600);
+      return 'renewed-token';
+    });
+
+    const fetchSpy = vi.fn<typeof fetch>(async (_input, init) => {
+      return new Response(
+        JSON.stringify({ auth: new Headers(init?.headers).get('Authorization') }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+    globalThis.fetch = fetchSpy;
+
+    const result = await apiRequest<{ auth: string }>('/auth/me');
+
+    expect(refreshCount).toBe(1);
+    expect(result.auth).toBe('Bearer renewed-token');
+    expect(getAuthSessionId()).toBe('sess-expired-60m');
   });
 
   it('collapses concurrent 401 responses into a single silent refresh and replays requests once', async () => {
@@ -114,32 +151,34 @@ describe('apiClient interceptor & single-flight token store', () => {
     expect(getAccessToken()).toBe('fresh-token');
   });
 
-  it('clears session and notifies expiry listeners when 401 retry fails or silent refresh returns null', async () => {
-    setAuthSession('dead-token', 3600);
-    registerSilentRefreshHandler(async () => null);
+  it('stops after one retry when retried request still returns 401 and records expired failure', async () => {
+    setAuthSession('expired-token', 3600);
 
-    const expiredListener = vi.fn();
-    const unsubscribe = onAuthExpired(expiredListener);
+    let refreshCount = 0;
+    registerSilentRefreshHandler(async () => {
+      refreshCount += 1;
+      setAuthSession('still-rejected-token', 3600);
+      return 'still-rejected-token';
+    });
 
-    globalThis.fetch = vi
-      .fn()
-      .mockResolvedValue(
-        new Response(JSON.stringify({ message: 'Unauthorized' }), { status: 401 }),
-      ) as unknown as typeof fetch;
+    const fetchSpy = vi.fn<typeof fetch>(async () =>
+      new Response(JSON.stringify({ message: 'Unauthorized' }), { status: 401 }),
+    );
+    globalThis.fetch = fetchSpy;
 
     let capturedError: unknown;
     try {
       await apiRequest('/auth/me');
     } catch (error) {
       capturedError = error;
-    } finally {
-      unsubscribe();
     }
 
+    expect(refreshCount).toBe(1);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
     expect(capturedError).toBeInstanceOf(ApiError);
     expect((capturedError as ApiError).code).toBe('UNAUTHENTICATED');
     expect(getAccessToken()).toBeNull();
+    expect(getAuthFailureReason()).toBe('expired');
     expect(window.sessionStorage.getItem('med_ui_gis_session')).toBeNull();
-    expect(expiredListener).toHaveBeenCalledTimes(1);
   });
 });

@@ -7,12 +7,12 @@ import { authService } from '@/services/auth.service';
 import type { AuthMeResponse } from '@/services/types';
 
 export function useAuthMe() {
-  const { status, accessToken } = useAuth();
-  const shouldFetch = status === 'authenticated' && Boolean(accessToken);
+  const { status, sessionId } = useAuth();
+  const shouldFetch = status === 'authenticated' && Boolean(sessionId);
 
   const swrKey = useMemo(
-    () => (shouldFetch ? (['auth/me', accessToken] as const) : null),
-    [shouldFetch, accessToken],
+    () => (shouldFetch ? (['auth/me', sessionId] as const) : null),
+    [shouldFetch, sessionId],
   );
 
   const { data, error, isLoading, isValidating, mutate } = useSWR<AuthMeResponse>(

@@ -4,11 +4,11 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Install `swr` and configure a lightweight unit/component test runner (Vitest + React Testing Library in jsdom) alongside `lint`, `typecheck`, and static `next build` (`output: 'export'`).
-- [ ] Add `zod`-validated public environment config (`NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`) and load Google Identity Services non-blockingly (`afterInteractive` script strategy per `vercel-react-best-practices`).
-- [ ] Implement the memory + `sessionStorage` token store (read only on the client, never during SSR) and the `fetch`-based `apiClient` interceptor supporting query serialization, `Bearer` injection, single-flight `401` silent refresh lock (`requestAccessToken({ prompt: '' })` + max 1 retry), and HTTP `200` `PERMISSION_DENIED` passthrough.
-- [ ] Implement `/login` with Google Sign-In, full-scope grant validation, safe relative `?next=` redirect (blocking external/protocol-relative targets), and clear expired-session/declined-scope feedback.
-- [ ] Implement the client `AuthGate` wrapper on the protected route group (replacing Next.js `middleware.ts` without hydration content flash), `authService.getMe` SWR hook keyed per session (`client-swr-dedup`), sidebar profile & per-sheet lock badges, Sign Out (purging token store + SWR cache), and the `/dashboard` permission-matrix navigation shell (no calls to the 3 screen data endpoints).
-- [ ] Verify end-to-end behavior at the `globalThis.fetch` + GIS boundary and RTL `AuthGate`/`Login` seam: redirect unauthenticated access, collapse simultaneous `401`s into one silent refresh + retry, fall back cleanly when refresh fails, isolate cached identity on logout, and confirm `npm run lint`, `npm run typecheck`, and static `npm run build` pass.
+- [x] Install `swr` and configure a lightweight unit/component test runner (Vitest + React Testing Library in jsdom) alongside `lint`, `typecheck`, and static `next build` (`output: 'export'`).
+- [x] Add `zod`-validated public environment config (`NEXT_PUBLIC_API_BASE_URL`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`) and load Google Identity Services non-blockingly (`afterInteractive` script strategy per `vercel-react-best-practices`).
+- [x] Implement the memory + `sessionStorage` token store (read only on the client, never during SSR) and the `fetch`-based `apiClient` interceptor supporting query serialization, `Bearer` injection, single-flight `401` silent refresh lock (`requestAccessToken({ prompt: '' })` + max 1 retry), and HTTP `200` `PERMISSION_DENIED` passthrough.
+- [x] Implement `/login` with Google Sign-In, full-scope grant validation, safe relative `?next=` redirect (blocking external/protocol-relative targets), and clear expired-session/declined-scope feedback.
+- [x] Implement the client `AuthGate` wrapper on the protected route group (replacing Next.js `middleware.ts` without hydration content flash), `authService.getMe` SWR hook keyed per session (`client-swr-dedup`), sidebar profile & per-sheet lock badges, Sign Out (purging token store + SWR cache), and the `/dashboard` permission-matrix navigation shell (no calls to the 3 screen data endpoints).
+- [x] Verify end-to-end behavior at the `globalThis.fetch` + GIS boundary and RTL `AuthGate`/`Login` seam: redirect unauthenticated access, collapse simultaneous `401`s into one silent refresh + retry, fall back cleanly when refresh fails, isolate cached identity on logout, and confirm `npm run lint`, `npm run typecheck`, and static `npm run build` pass.

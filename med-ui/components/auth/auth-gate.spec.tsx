@@ -1,11 +1,16 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SWRConfig } from 'swr';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import DashboardPage from '@/app/(protected)/dashboard/page';
 import ProtectedLayout from '@/app/(protected)/layout';
 import { AuthProvider } from '@/lib/auth/auth-context';
-import { clearAuthSession, getAccessToken, setAuthSession } from '@/lib/auth/token-store';
+import {
+  clearAuthSession,
+  getAccessToken,
+  notifyAuthExpired,
+  setAuthSession,
+} from '@/lib/auth/token-store';
 import type { AuthMeResponse } from '@/services/types';
 
 const replaceMock = vi.fn();
@@ -36,9 +41,12 @@ const authMeFixture: AuthMeResponse = {
   },
 };
 
-function renderProtectedShell(children: React.ReactNode) {
+function renderProtectedShell(
+  children: React.ReactNode,
+  cacheMap = new Map<string, { data?: unknown }>(),
+) {
   return render(
-    <SWRConfig value={{ provider: () => new Map() }}>
+    <SWRConfig value={{ provider: () => cacheMap }}>
       <AuthProvider>
         <ProtectedLayout>{children}</ProtectedLayout>
       </AuthProvider>
@@ -79,8 +87,9 @@ describe('AuthGate, protected sidebar navigation, and /dashboard shell', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it('loads /auth/me only on /dashboard, populates user + permission lock badges, and purges cache on sign out', async () => {
+  it('loads /auth/me on /dashboard, refreshes permissions (?refresh=true), preserves identity across silent token rotation, and purges SWR cache on sign out', async () => {
     setAuthSession('valid-token-abc', 3600);
+    const cacheMap = new Map<string, { data?: unknown }>();
 
     const fetchSpy = vi.fn<typeof fetch>(async () =>
       new Response(JSON.stringify(authMeFixture), {
@@ -91,7 +100,7 @@ describe('AuthGate, protected sidebar navigation, and /dashboard shell', () => {
     globalThis.fetch = fetchSpy;
 
     const user = userEvent.setup();
-    renderProtectedShell(<DashboardPage />);
+    renderProtectedShell(<DashboardPage />, cacheMap);
 
     await waitFor(() => {
       expect(screen.getByText('Nguyễn Văn Kho')).toBeInTheDocument();
@@ -118,11 +127,25 @@ describe('AuthGate, protected sidebar navigation, and /dashboard shell', () => {
     );
     expect(screen.getAllByLabelText(/chưa có quyền/i).length).toBeGreaterThanOrEqual(1);
 
-    // Dashboard shell shows per-module status and Screen 1 upcoming placeholder
-    expect(screen.getByText(/sheet-main-2/i)).toBeInTheDocument();
-    expect(screen.getByText(/chờ cập nhật đặc tả/i)).toBeInTheDocument();
+    // Silent token refresh keeps authMe mounted with zero extra /auth/me call
+    act(() => {
+      setAuthSession('silently-rotated-token', 3600);
+    });
+    expect(screen.getByText('Nguyễn Văn Kho')).toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
 
-    // Sign out clears session and returns to /login
+    // Clicking "Kiểm tra lại quyền" triggers ?refresh=true
+    await user.click(screen.getByRole('button', { name: /kiểm tra lại quyền/i }));
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://api.example.test/api/v1/auth/me?refresh=true',
+        expect.anything(),
+      );
+    });
+
+    expect(cacheMap.size).toBeGreaterThan(0);
+
+    // Sign out clears session + SWR cache keys and returns to /login (no ?reason=expired)
     await user.click(screen.getByRole('button', { name: /nguyễn văn kho/i }));
     const logoutItem = await screen.findByRole('menuitem', { name: /đăng xuất/i });
     await user.click(logoutItem);
@@ -131,5 +154,39 @@ describe('AuthGate, protected sidebar navigation, and /dashboard shell', () => {
       expect(replaceMock).toHaveBeenCalledWith('/login');
     });
     expect(getAccessToken()).toBeNull();
+    expect(
+      [...cacheMap.entries()].every(
+        ([key, state]) => !key.includes('auth/me') || state?.data === undefined,
+      ),
+    ).toBe(true);
+  });
+
+  it('preserves ?reason=expired and ?next=... when notifyAuthExpired fires mid-session', async () => {
+    setAuthSession('active-token', 3600);
+    currentPathname = '/dashboard';
+
+    globalThis.fetch = vi.fn<typeof fetch>(async () =>
+      new Response(JSON.stringify(authMeFixture), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+
+    renderProtectedShell(<DashboardPage />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Nguyễn Văn Kho')).toBeInTheDocument();
+    });
+
+    act(() => {
+      notifyAuthExpired();
+    });
+
+    await waitFor(() => {
+      expect(replaceMock).toHaveBeenCalledWith(
+        '/login?reason=expired&next=%2Fdashboard',
+      );
+    });
+    expect(replaceMock).not.toHaveBeenCalledWith('/login?next=%2Fdashboard');
   });
 });

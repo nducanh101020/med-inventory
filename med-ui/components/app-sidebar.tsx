@@ -23,6 +23,14 @@ import {
 } from '@/components/ui/sidebar';
 import { useAuthMe } from '@/hooks/use-auth-me';
 import { useAuth } from '@/lib/auth/auth-context';
+import { APP_SCREENS, type AppScreenDefinition } from '@/lib/nav/screens';
+
+const SCREEN_ICONS: Record<AppScreenDefinition['id'], React.ReactNode> = {
+  dashboard: <LayoutDashboardIcon />,
+  retailWarehouse: <PackageIcon />,
+  mainWarehouse: <WarehouseIcon />,
+  tenders: <FileSpreadsheetIcon />,
+};
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const router = useRouter();
@@ -32,31 +40,15 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const permissions = authMe?.permissions;
 
   const navItems = React.useMemo<NavMainItem[]>(
-    () => [
-      {
-        title: 'Tổng quan',
-        url: '/dashboard',
-        icon: <LayoutDashboardIcon />,
-      },
-      {
-        title: 'Kho Lẻ',
-        url: '/retail-warehouse',
-        icon: <PackageIcon />,
-        locked: permissions?.retailWarehouse.status === 'denied',
-      },
-      {
-        title: 'Kho Chính',
-        url: '/main-warehouse',
-        icon: <WarehouseIcon />,
-        locked: permissions?.mainWarehouse.status === 'denied',
-      },
-      {
-        title: 'Thầu & Tiếp Liệu',
-        url: '/tenders',
-        icon: <FileSpreadsheetIcon />,
-        locked: permissions?.tenders.status === 'denied',
-      },
-    ],
+    () =>
+      APP_SCREENS.map((screen) => ({
+        title: screen.title,
+        url: screen.href,
+        icon: SCREEN_ICONS[screen.id],
+        locked: screen.permissionKey
+          ? permissions?.[screen.permissionKey].status === 'denied'
+          : false,
+      })),
     [permissions],
   );
 

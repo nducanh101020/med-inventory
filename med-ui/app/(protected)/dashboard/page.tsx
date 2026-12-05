@@ -18,35 +18,8 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { useAuthMe } from '@/hooks/use-auth-me';
+import { BUSINESS_MODULE_SCREENS } from '@/lib/nav/screens';
 import type { ScreenPermission } from '@/services/types';
-
-interface ModuleCardConfig {
-  key: 'retailWarehouse' | 'mainWarehouse' | 'tenders';
-  title: string;
-  subtitle: string;
-  href: string;
-}
-
-const MODULE_CARDS: readonly ModuleCardConfig[] = [
-  {
-    key: 'retailWarehouse',
-    title: 'Kho Lẻ (Xuất – Nhập – Tồn)',
-    subtitle: 'Theo dõi XNT_KHOLE, 12 khoa/phòng & lịch sử Khoa Ngũ Quan',
-    href: '/retail-warehouse',
-  },
-  {
-    key: 'mainWarehouse',
-    title: 'Kho Chính (Thẻ Kho Điện Tử)',
-    subtitle: 'Quản lý TongHop, Cảnh báo date NhapKho & xuất XuatKho',
-    href: '/main-warehouse',
-  },
-  {
-    key: 'tenders',
-    title: 'Quản Lý Thầu & Tiếp Liệu',
-    subtitle: 'Theo dõi Gói thầu theo Phần, tiến độ thực hiện Mã & xuất Excel',
-    href: '/tenders',
-  },
-];
 
 function renderPermissionBadge(permission: ScreenPermission | undefined) {
   if (!permission) {
@@ -78,7 +51,7 @@ export default function DashboardPage() {
           <h2 className="text-xl font-semibold tracking-tight">
             Xin chào, {authMe?.user.name || authMe?.user.email || 'Nhân viên kho'}
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="max-w-[65ch] text-sm text-muted-foreground">
             Trạng thái quyền xem Google Spreadsheets theo tài khoản Google hiện tại.
           </p>
         </div>
@@ -95,16 +68,18 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        {MODULE_CARDS.map((card) => {
-          const permission = authMe?.permissions[card.key];
+        {BUSINESS_MODULE_SCREENS.map((card) => {
+          const permission = authMe?.permissions[card.permissionKey];
           return (
-            <Card key={card.key} className="flex flex-col justify-between">
+            <Card key={card.id} className="flex flex-col justify-between">
               <CardHeader className="space-y-2">
                 <div className="flex items-start justify-between gap-2">
-                  <CardTitle className="text-base">{card.title}</CardTitle>
+                  <CardTitle className="text-base">{card.headerTitle}</CardTitle>
                   {renderPermissionBadge(permission)}
                 </div>
-                <CardDescription>{card.subtitle}</CardDescription>
+                <CardDescription className="max-w-[65ch]">
+                  {card.subtitle}
+                </CardDescription>
               </CardHeader>
               <CardContent className="text-xs text-muted-foreground">
                 {permission?.spreadsheetId ? (
@@ -135,7 +110,7 @@ export default function DashboardPage() {
       <Card className="border-dashed">
         <CardHeader>
           <CardTitle className="text-base">Khung KPI Tổng Quan (Màn hình 1)</CardTitle>
-          <CardDescription>
+          <CardDescription className="max-w-[65ch]">
             Khu vực tổng hợp KPI tồn kho, biến động giá trị và cảnh báo liên kho đang
             chờ cập nhật đặc tả nghiệp vụ chi tiết trước khi kết nối API riêng.
           </CardDescription>

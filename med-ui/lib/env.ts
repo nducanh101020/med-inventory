@@ -1,11 +1,10 @@
 import { z } from 'zod';
 
-const DEFAULT_LOCAL_API_BASE_URL = 'http://localhost:3000/api/v1';
-
 const clientEnvSchema = z.object({
   apiBaseUrl: z
     .string()
     .trim()
+    .min(1, 'NEXT_PUBLIC_API_BASE_URL is required')
     .url('NEXT_PUBLIC_API_BASE_URL must be a valid URL')
     .transform((url) => url.replace(/\/+$/, '')),
   googleClientId: z.string().trim(),
@@ -16,9 +15,8 @@ export type ClientEnv = z.infer<typeof clientEnvSchema>;
 /** Read and validate public client environment variables using static dot access for Next.js bundling. */
 export function getClientEnv(): ClientEnv {
   return clientEnvSchema.parse({
-    apiBaseUrl:
-      process.env.NEXT_PUBLIC_API_BASE_URL?.trim() || DEFAULT_LOCAL_API_BASE_URL,
-    googleClientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() ?? '',
+    apiBaseUrl: process.env.NEXT_PUBLIC_API_BASE_URL ?? '',
+    googleClientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? '',
   });
 }
 
