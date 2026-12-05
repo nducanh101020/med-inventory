@@ -1,4 +1,5 @@
 import type { InventoryColumnDef } from '@/components/shared/inventory-data-table';
+import { RightAlignedMonoCell } from '@/components/shared/numeric-cell';
 import { Badge } from '@/components/ui/badge';
 import type { ExcelColumn } from '@/lib/excel/export-xlsx';
 import {
@@ -10,12 +11,6 @@ import {
 import type { TenderItem } from '@/services/types';
 
 export type PercentOperator = '>=' | '<=' | '>' | '<' | '=';
-
-function RightAlignedMonoCell({ value }: { value: string }) {
-  return (
-    <span className="block text-right font-mono tabular-nums">{value}</span>
-  );
-}
 
 export function getTenderSearchableText(item: TenderItem): string {
   return `${item.code} ${item.partCode} ${item.description} ${item.supplier} ${item.contractNumber}`;
@@ -199,11 +194,3 @@ export const FULL_TENDERS_EXCEL_COLUMNS: readonly ExcelColumn<TenderItem>[] = [
     getValue: () => 'Chưa liên kết (UNLINKED)',
   },
 ];
-
-export function buildExportDateStamp(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}${m}${d}`;
-}

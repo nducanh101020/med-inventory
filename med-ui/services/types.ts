@@ -89,3 +89,131 @@ export type TendersResponse =
       screen: 'tenders';
       message: string;
     };
+
+export type ExpiryAlertStatus =
+  | 'NONE_LONG_TERM'
+  | 'EXPIRED'
+  | 'CRITICAL_3M'
+  | 'WARNING_6M'
+  | 'OK';
+
+export type MainStockStatus = 'OUT_OF_STOCK' | 'LOW_STOCK' | 'OK';
+
+export interface MainDateRange {
+  from?: string;
+  to?: string;
+}
+
+export interface MainHistoryFilter extends MainDateRange {
+  department?: string;
+}
+
+export interface MainWarehouseItem {
+  maVt: string;
+  tenDungChung: string;
+  tenThuongMai: string;
+  specification: string;
+  unit: string;
+  openingQty: number | null;
+  inboundQty: number | null;
+  outboundQty: number | null;
+  closingQty: number | null;
+  closingValueVnd: number | null;
+  contractNumber: string;
+  nearestInboundExpiry: string | null;
+  daysUntilExpiry: number | null;
+  expiryAlertStatus: ExpiryAlertStatus;
+  stockStatus: MainStockStatus;
+}
+
+export interface MainWarehouseKpis {
+  totalItems: number;
+  totalClosingValueVnd: number;
+  expiredCount: number;
+  critical3mCount: number;
+  warning6mCount: number;
+  outOfStockCount: number;
+  lowStockCount: number;
+}
+
+export interface MainInboundReceipt {
+  stt: number | null;
+  date: string | null;
+  rawDate: string;
+  invoiceNo: string;
+  voucherNo: string;
+  maVt: string;
+  itemName: string;
+  lotNumber: string;
+  expiryDate: string | null;
+  rawExpiryDate: string;
+  quantity: number | null;
+  unitPriceVnd: number | null;
+  totalValueVnd: number | null;
+  unit: string;
+}
+
+export interface MainOutboundDispatch {
+  stt: number | null;
+  date: string | null;
+  rawDate: string;
+  voucherNo: string;
+  maVt: string;
+  itemName: string;
+  category: string;
+  department: string;
+  unit: string;
+  quantity: number | null;
+  unitPriceVnd: number | null;
+  totalValueVnd: number | null;
+  note: string;
+}
+
+export interface MainHistoryTotals {
+  inboundCount: number;
+  totalInboundQty: number;
+  totalInboundValueVnd: number;
+  outboundCount: number;
+  totalOutboundQty: number;
+  totalOutboundValueVnd: number;
+}
+
+export type MainWarehouseResponse =
+  | {
+      status: 'OK';
+      items: MainWarehouseItem[];
+      kpis: MainWarehouseKpis;
+      meta: {
+        spreadsheetId: string;
+        cachedAt: string;
+      };
+    }
+  | {
+      status: 'PERMISSION_DENIED';
+      spreadsheetId: string;
+      screen: 'main-warehouse';
+      message: string;
+    };
+
+export type MainHistoryResponse =
+  | {
+      status: 'OK';
+      maVt: string;
+      item: MainWarehouseItem | null;
+      inboundReceipts: MainInboundReceipt[];
+      outboundDispatches: MainOutboundDispatch[];
+      totals: MainHistoryTotals;
+      meta: {
+        spreadsheetId: string;
+        cachedAt: string;
+        from?: string;
+        to?: string;
+        department?: string;
+      };
+    }
+  | {
+      status: 'PERMISSION_DENIED';
+      spreadsheetId: string;
+      screen: 'main-warehouse';
+      message: string;
+    };

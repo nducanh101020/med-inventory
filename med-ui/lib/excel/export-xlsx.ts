@@ -57,6 +57,14 @@ function estimateColumnWidth(
   return Math.min(48, Math.max(minWidth, longest + 3));
 }
 
+export function buildExportDateStamp(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}${m}${d}`;
+}
+
 /** Dynamically load `write-excel-file/browser` on demand and export rows with strict column types. */
 export async function exportRowsToXlsx<TRow>({
   fileName,
