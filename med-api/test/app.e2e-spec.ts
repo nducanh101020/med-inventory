@@ -1179,4 +1179,29 @@ describe('Application (e2e)', () => {
       .set('Authorization', 'Bearer token-alice')
       .expect(400);
   });
+
+  it('OPTIONS preflight allows concurrent local origin and Bearer Authorization header', async () => {
+    const allowed = await request(app.getHttpServer())
+      .options('/api/v1/auth/me')
+      .set('Origin', 'http://localhost:3000')
+      .set('Access-Control-Request-Method', 'GET')
+      .set('Access-Control-Request-Headers', 'authorization')
+      .expect(204);
+
+    expect(allowed.headers['access-control-allow-origin']).toBe(
+      'http://localhost:3000',
+    );
+    expect(allowed.headers['access-control-allow-credentials']).toBe('true');
+    expect(
+      String(allowed.headers['access-control-allow-headers']).toLowerCase(),
+    ).toContain('authorization');
+
+    const blocked = await request(app.getHttpServer())
+      .options('/api/v1/auth/me')
+      .set('Origin', 'https://untrusted.example.com')
+      .set('Access-Control-Request-Method', 'GET')
+      .expect(204);
+
+    expect(blocked.headers['access-control-allow-origin']).toBeUndefined();
+  });
 });

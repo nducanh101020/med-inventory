@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { appConfig } from './app.config';
-import { envValidationSchema } from './env.validation';
+import { DEFAULT_CORS_ORIGINS, envValidationSchema } from './env.validation';
 
 describe('appConfig CORS alignment', () => {
   const originalCorsOrigins = process.env.CORS_ORIGINS;
@@ -17,12 +17,20 @@ describe('appConfig CORS alignment', () => {
     delete process.env.CORS_ORIGINS;
 
     const validated = envValidationSchema.parse({});
-    expect(validated.CORS_ORIGINS).toBe(
-      'http://localhost:3000,http://localhost:3001',
-    );
+    expect(validated.CORS_ORIGINS).toBe(DEFAULT_CORS_ORIGINS);
 
     const config = appConfig();
     expect(config.corsOrigins).toEqual([
+      'http://localhost:3000',
+      'http://localhost:3001',
+    ]);
+  });
+
+  it('rejects empty CORS_ORIGINS during schema validation and falls back cleanly in appConfig', () => {
+    expect(() => envValidationSchema.parse({ CORS_ORIGINS: '   ' })).toThrow();
+
+    process.env.CORS_ORIGINS = '   ';
+    expect(appConfig().corsOrigins).toEqual([
       'http://localhost:3000',
       'http://localhost:3001',
     ]);

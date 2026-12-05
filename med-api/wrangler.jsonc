@@ -20,7 +20,8 @@
   "vars": {
     "NODE_ENV": "production",
     "API_PREFIX": "api",
-    "CORS_ORIGINS": "http://localhost:3000,http://localhost:3001,http://localhost:5173",
+    // Local wrangler dev defaults; override CORS_ORIGINS with your Cloudflare med-ui production URL for deployment
+    "CORS_ORIGINS": "http://localhost:3000,http://localhost:3001",
     "LOG_LEVEL": "log",
     "THROTTLE_TTL_MS": "60000",
     "THROTTLE_LIMIT": "100",

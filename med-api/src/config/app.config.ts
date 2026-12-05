@@ -1,4 +1,5 @@
 import { registerAs } from '@nestjs/config';
+import { DEFAULT_CORS_ORIGINS } from './env.validation';
 
 export interface SpreadsheetConfig {
   tendersId: string;
@@ -26,9 +27,7 @@ export const appConfig = registerAs(
       (process.env.NODE_ENV as AppConfig['nodeEnv']) || 'development',
     port: Number.parseInt(process.env.PORT ?? '3000', 10),
     apiPrefix: process.env.API_PREFIX || 'api',
-    corsOrigins: (
-      process.env.CORS_ORIGINS ?? 'http://localhost:3000,http://localhost:3001'
-    )
+    corsOrigins: (process.env.CORS_ORIGINS?.trim() || DEFAULT_CORS_ORIGINS)
       .split(',')
       .map((origin) => origin.trim())
       .filter(Boolean),
