@@ -194,7 +194,10 @@ export default function MainWarehousePage() {
         </Button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div
+        data-feedback-region="Thẻ KPI Kho Chính"
+        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      >
         <KpiStatCard
           title="Tổng mặt hàng (TongHop)"
           value={`${formatVnNumber(data.kpis.totalItems)} mã`}

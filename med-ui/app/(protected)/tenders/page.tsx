@@ -95,7 +95,10 @@ export default function TendersPage() {
   if (isLoading && !data) {
     return (
       <div className="flex flex-col gap-6">
-        <div className="grid gap-4 md:grid-cols-3">
+        <div
+        data-feedback-region="Thẻ KPI Gói thầu"
+        className="grid gap-4 md:grid-cols-3"
+      >
           <Skeleton className="h-28 w-full" />
           <Skeleton className="h-28 w-full" />
           <Skeleton className="h-28 w-full" />
@@ -208,7 +211,10 @@ export default function TendersPage() {
         </Button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div
+        data-feedback-region="Thẻ KPI Gói thầu"
+        className="grid gap-4 md:grid-cols-3"
+      >
         <KpiStatCard
           title="Tổng số Phần gói thầu"
           value={`${formatVnNumber(data.kpis.totalPackages)} phần`}

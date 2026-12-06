@@ -247,7 +247,10 @@ export default function RetailWarehousePage() {
         </Button>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div
+        data-feedback-region="Thẻ KPI Kho Lẻ"
+        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      >
         <KpiStatCard
           title="Tổng danh mục"
           value={`${formatVnNumber(data.kpis.totalItems)} mục`}

@@ -87,7 +87,7 @@ export function RetailWarehouseCharts({
   }, [items]);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div data-feedback-region="Biểu đồ Kho Lẻ" className="grid gap-4 lg:grid-cols-2">
       <Card className="shadow-xs">
         <CardHeader className="pb-2">
           <CardTitle className="text-base">

@@ -1,5 +1,6 @@
 import { AppSidebar } from '@/components/app-sidebar';
 import { AuthGate } from '@/components/auth/auth-gate';
+import { FeedbackPopoverMorph } from '@/components/shared/feedback-popover-morph';
 import { SiteHeader } from '@/components/site-header';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 
@@ -30,6 +31,7 @@ export default function ProtectedLayout({
           </div>
         </SidebarInset>
       </SidebarProvider>
+      <FeedbackPopoverMorph />
     </AuthGate>
   );
 }

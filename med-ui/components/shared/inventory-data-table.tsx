@@ -131,7 +131,10 @@ export function InventoryDataTable<TData extends RowData>({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div
+        data-feedback-region="Thanh tìm kiếm & lọc"
+        className="flex flex-wrap items-center justify-between gap-3"
+      >
         <div className="relative min-w-64 flex-1 sm:max-w-sm">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -154,6 +157,7 @@ export function InventoryDataTable<TData extends RowData>({
       </div>
 
       <div
+        data-feedback-region="Bảng dữ liệu"
         className={cn(
           'overflow-x-auto rounded-lg border border-border bg-card shadow-xs transition-opacity duration-150',
           isSearchPending ? 'opacity-70' : 'opacity-100',
