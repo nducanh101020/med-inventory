@@ -150,9 +150,9 @@ function requestToken(options: {
   });
 }
 
-/** Open interactive Google OAuth consent prompt and require all spreadsheets.readonly + OIDC scopes. */
+/** Open Google account chooser and only prompt consent when required scopes have not been granted yet. */
 export function signInWithGoogleInteractive(): Promise<GoogleTokenResult> {
-  return requestToken({ prompt: 'consent select_account' });
+  return requestToken({ prompt: 'select_account' });
 }
 
 /** Attempt silent Google access_token renewal without disrupting the user; returns null on failure. */
