@@ -1032,9 +1032,9 @@
     "semantic_hash": ""
   },
   "med-ui/components/app-sidebar.tsx": {
-    "mtime": 1796457615.4200912,
-    "seen": 1796457694.1999047,
-    "ast_hash": "c8df1c71f0c2fa528c4e988e25491abe",
+    "mtime": 1796533883.2390683,
+    "seen": 1796535444.0085132,
+    "ast_hash": "4389d0a9c94537daa0ab9ab76e97a37f",
     "semantic_hash": ""
   },
   "med-ui/components/auth/auth-gate.spec.tsx": {
@@ -1224,9 +1224,9 @@
     "semantic_hash": ""
   },
   "med-ui/lib/api/api-client.ts": {
-    "mtime": 1796457586.090344,
-    "seen": 1796457694.1999047,
-    "ast_hash": "ee10cc14cccadba9817c4d9819881bb1",
+    "mtime": 1796533874.2040732,
+    "seen": 1796535444.0085132,
+    "ast_hash": "d7654b3182eb69f568df127e1087cb77",
     "semantic_hash": ""
   },
   "med-ui/lib/api/api-error.ts": {
@@ -1266,9 +1266,9 @@
     "semantic_hash": ""
   },
   "med-ui/lib/nav/screens.ts": {
-    "mtime": 1796457586.1463714,
-    "seen": 1796457694.1999047,
-    "ast_hash": "954025d9c0c106f578ddc8b75ffb02c7",
+    "mtime": 1796533880.425723,
+    "seen": 1796535444.0085132,
+    "ast_hash": "eadc4d42f972813deeafb67034ac7fea",
     "semantic_hash": ""
   },
   "med-ui/lib/utils.ts": {
@@ -1302,9 +1302,9 @@
     "semantic_hash": ""
   },
   "med-ui/services/types.ts": {
-    "mtime": 1796459666.373955,
-    "seen": 1796459990.5638957,
-    "ast_hash": "98a5dfd3665a966a591fa2cb0c6350da",
+    "mtime": 1796534530.7574368,
+    "seen": 1796535444.0085132,
+    "ast_hash": "21358c8b3e68b42c6b89c688185964f1",
     "semantic_hash": ""
   },
   "med-ui/tsconfig.json": {
@@ -2172,9 +2172,39 @@
     "semantic_hash": ""
   },
   ".scratch/sheet-settings/issues/02-sheet-settings-shadcn-ui.md": {
-    "mtime": 1796489705.2218337,
-    "seen": 1796533341.4853544,
-    "ast_hash": "fc19341286dfdb00c3eb4263d7f2a6e9",
+    "mtime": 1796535106.1799126,
+    "seen": 1796535444.0085132,
+    "ast_hash": "496c67d7b7ac1ab63508c35c453e9c3c",
+    "semantic_hash": ""
+  },
+  "med-ui/app/(protected)/settings/page.spec.tsx": {
+    "mtime": 1796534620.665787,
+    "seen": 1796535444.0085132,
+    "ast_hash": "4c63488da1dfda32d1a9257847173572",
+    "semantic_hash": ""
+  },
+  "med-ui/app/(protected)/settings/page.tsx": {
+    "mtime": 1796534533.8954294,
+    "seen": 1796535444.0085132,
+    "ast_hash": "a7f1f2e56f73b794d69d802e142887a7",
+    "semantic_hash": ""
+  },
+  "med-ui/app/(protected)/settings/settings-config.ts": {
+    "mtime": 1796534532.1614454,
+    "seen": 1796535444.0085132,
+    "ast_hash": "2689716cb8291a3b3af87f7b791521db",
+    "semantic_hash": ""
+  },
+  "med-ui/hooks/use-sheet-settings.ts": {
+    "mtime": 1796533877.8676474,
+    "seen": 1796535444.0085132,
+    "ast_hash": "da597a1d99d33540589ba1e6c087386e",
+    "semantic_hash": ""
+  },
+  "med-ui/services/settings.service.ts": {
+    "mtime": 1796533876.599725,
+    "seen": 1796535444.0085132,
+    "ast_hash": "435c365646734468029c88a165eeb0a8",
     "semantic_hash": ""
   },
   "med-api/package-lock.json": {
