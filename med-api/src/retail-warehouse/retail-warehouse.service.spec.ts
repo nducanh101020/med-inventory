@@ -8,6 +8,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { GOOGLE_TOKEN_VERIFIER } from '../auth/google-token-verifier.port';
 import { TokenSessionService } from '../auth/token-session.service';
 import { appConfig } from '../config';
+import { SettingsModule } from '../settings/settings.module';
 import { NestSheetCacheAdapter } from '../sheets/nest-sheet-cache.adapter';
 import { SHEET_CACHE_PORT } from '../sheets/sheet-cache.port';
 import {
@@ -132,6 +133,7 @@ describe('RetailWarehouseService', () => {
       imports: [
         ConfigModule.forRoot({ isGlobal: true, load: [appConfig] }),
         CacheModule.register({ ttl: 60_000 }),
+        SettingsModule,
       ],
       providers: [
         RetailWarehouseService,

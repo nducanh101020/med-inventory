@@ -1,0 +1,157 @@
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import { Inject, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { Cache } from 'cache-manager';
+import type { AppConfig } from '../config';
+import {
+  CRITICAL_EXPIRY_DAYS,
+  DEFAULT_DEPARTMENT_HEADERS,
+  DEFAULT_LOW_STOCK_THRESHOLD,
+  getTodayVnIsoDate,
+  MAIN_INBOUND_RANGE,
+  MAIN_OUTBOUND_RANGE,
+  MAIN_SUMMARY_RANGE,
+  RETAIL_HISTORY_RANGE,
+  RETAIL_NOTE_BADGES,
+  RETAIL_SUMMARY_RANGE,
+  TENDERS_CONTRACTS_RANGE,
+  TENDERS_ITEMS_RANGE,
+  WARNING_EXPIRY_DAYS,
+} from './sheet-config.constants';
+import { SHEET_CONFIG_PORT, type SheetConfigPort } from './sheet-config.port';
+import {
+  buildSpreadsheetUrl,
+  type ValidatedUpdateSheetSettings,
+} from './sheet-config.schema';
+import type {
+  SheetSettingsResponse,
+  StoredSheetConfig,
+} from './sheet-config.types';
+
+export const CONFIG_CACHE_KEY = 'config:sheets:v1';
+
+@Injectable()
+export class SheetConfigService {
+  constructor(
+    @Inject(SHEET_CONFIG_PORT)
+    private readonly configStore: SheetConfigPort,
+    @Inject(CACHE_MANAGER)
+    private readonly cache: Cache,
+    private readonly configService: ConfigService,
+  ) {}
+
+  async getSettings(): Promise<SheetSettingsResponse> {
+    const appCfg = this.configService.getOrThrow<AppConfig>('app');
+    const stored = await this.loadStoredWithCache(appCfg.cacheTtlMs);
+    return this.buildResponse(stored, appCfg);
+  }
+
+  async updateSettings(
+    input: ValidatedUpdateSheetSettings,
+  ): Promise<SheetSettingsResponse> {
+    const appCfg = this.configService.getOrThrow<AppConfig>('app');
+    const nextStored: StoredSheetConfig = {
+      summaryDate: input.summaryDate,
+      updatedAt: new Date().toISOString(),
+      sheets: {
+        retailWarehouse: {
+          spreadsheetId: input.sheets.retailWarehouse.spreadsheetLinkOrId,
+          summaryRange: input.sheets.retailWarehouse.summaryRange,
+          historyRange: input.sheets.retailWarehouse.historyRange,
+        },
+        mainWarehouse: {
+          spreadsheetId: input.sheets.mainWarehouse.spreadsheetLinkOrId,
+          summaryRange: input.sheets.mainWarehouse.summaryRange,
+          inboundRange: input.sheets.mainWarehouse.inboundRange,
+          outboundRange: input.sheets.mainWarehouse.outboundRange,
+        },
+        tenders: {
+          spreadsheetId: input.sheets.tenders.spreadsheetLinkOrId,
+          contractsRange: input.sheets.tenders.contractsRange,
+          itemsRange: input.sheets.tenders.itemsRange,
+        },
+      },
+    };
+
+    await this.configStore.write(nextStored);
+    await this.cache.del(CONFIG_CACHE_KEY);
+    return this.buildResponse(nextStored, appCfg);
+  }
+
+  async resetSettings(): Promise<SheetSettingsResponse> {
+    const appCfg = this.configService.getOrThrow<AppConfig>('app');
+    await this.configStore.clear();
+    await this.cache.del(CONFIG_CACHE_KEY);
+    return this.buildResponse(null, appCfg);
+  }
+
+  private async loadStoredWithCache(
+    ttlMs: number,
+  ): Promise<StoredSheetConfig | null> {
+    const cached = await this.cache.get<StoredSheetConfig | null>(
+      CONFIG_CACHE_KEY,
+    );
+    if (cached !== undefined) {
+      return cached;
+    }
+
+    const stored = await this.configStore.read();
+    await this.cache.set(CONFIG_CACHE_KEY, stored, ttlMs);
+    return stored;
+  }
+
+  private buildResponse(
+    stored: StoredSheetConfig | null,
+    appCfg: AppConfig,
+  ): SheetSettingsResponse {
+    const retailId =
+      stored?.sheets.retailWarehouse.spreadsheetId ??
+      appCfg.spreadsheets.retailId;
+    const mainId =
+      stored?.sheets.mainWarehouse.spreadsheetId ?? appCfg.spreadsheets.mainId;
+    const tendersId =
+      stored?.sheets.tenders.spreadsheetId ?? appCfg.spreadsheets.tendersId;
+
+    return {
+      source: stored ? 'kv' : 'env-default',
+      updatedAt: stored?.updatedAt ?? null,
+      summaryDate: stored?.summaryDate ?? getTodayVnIsoDate(),
+      sheets: {
+        retailWarehouse: {
+          spreadsheetId: retailId,
+          url: buildSpreadsheetUrl(retailId),
+          summaryRange:
+            stored?.sheets.retailWarehouse.summaryRange ?? RETAIL_SUMMARY_RANGE,
+          historyRange:
+            stored?.sheets.retailWarehouse.historyRange ?? RETAIL_HISTORY_RANGE,
+        },
+        mainWarehouse: {
+          spreadsheetId: mainId,
+          url: buildSpreadsheetUrl(mainId),
+          summaryRange:
+            stored?.sheets.mainWarehouse.summaryRange ?? MAIN_SUMMARY_RANGE,
+          inboundRange:
+            stored?.sheets.mainWarehouse.inboundRange ?? MAIN_INBOUND_RANGE,
+          outboundRange:
+            stored?.sheets.mainWarehouse.outboundRange ?? MAIN_OUTBOUND_RANGE,
+        },
+        tenders: {
+          spreadsheetId: tendersId,
+          url: buildSpreadsheetUrl(tendersId),
+          contractsRange:
+            stored?.sheets.tenders.contractsRange ?? TENDERS_CONTRACTS_RANGE,
+          itemsRange:
+            stored?.sheets.tenders.itemsRange ?? TENDERS_ITEMS_RANGE,
+        },
+      },
+      constants: {
+        lowStockThreshold: DEFAULT_LOW_STOCK_THRESHOLD,
+        criticalExpiryDays: CRITICAL_EXPIRY_DAYS,
+        warningExpiryDays: WARNING_EXPIRY_DAYS,
+        cacheTtlMs: appCfg.cacheTtlMs,
+        defaultDepartments: DEFAULT_DEPARTMENT_HEADERS,
+        noteBadges: RETAIL_NOTE_BADGES,
+      },
+    };
+  }
+}

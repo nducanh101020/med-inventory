@@ -334,3 +334,59 @@ export type RetailHistoryResponse =
       screen: 'retail-warehouse';
       message: string;
     };
+
+export interface SheetSettingsModuleInfo {
+  spreadsheetId: string;
+  url: string;
+}
+
+export interface SheetSettingsResponse {
+  source: 'kv' | 'env-default';
+  updatedAt: string | null;
+  summaryDate: string;
+  sheets: {
+    retailWarehouse: SheetSettingsModuleInfo & {
+      summaryRange: string;
+      historyRange: string;
+    };
+    mainWarehouse: SheetSettingsModuleInfo & {
+      summaryRange: string;
+      inboundRange: string;
+      outboundRange: string;
+    };
+    tenders: SheetSettingsModuleInfo & {
+      contractsRange: string;
+      itemsRange: string;
+    };
+  };
+  constants: {
+    lowStockThreshold: number;
+    criticalExpiryDays: number;
+    warningExpiryDays: number;
+    cacheTtlMs: number;
+    defaultDepartments: string[];
+    noteBadges: RetailNoteBadge[];
+  };
+}
+
+export interface UpdateSheetSettingsPayload {
+  summaryDate: string;
+  sheets: {
+    retailWarehouse: {
+      spreadsheetLinkOrId: string;
+      summaryRange: string;
+      historyRange: string;
+    };
+    mainWarehouse: {
+      spreadsheetLinkOrId: string;
+      summaryRange: string;
+      inboundRange: string;
+      outboundRange: string;
+    };
+    tenders: {
+      spreadsheetLinkOrId: string;
+      contractsRange: string;
+      itemsRange: string;
+    };
+  };
+}

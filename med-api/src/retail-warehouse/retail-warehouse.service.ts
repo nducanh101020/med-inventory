@@ -3,10 +3,13 @@ import {
   Injectable,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import type { AuthenticatedUser } from '../auth/authenticated-user.interface';
 import { TokenSessionService } from '../auth/token-session.service';
-import type { AppConfig } from '../config';
+import {
+  RETAIL_HISTORY_RANGE,
+  RETAIL_SUMMARY_RANGE,
+} from '../settings/sheet-config.constants';
+import { SheetConfigService } from '../settings/sheet-config.service';
 import {
   SHEET_CACHE_PORT,
   type SheetCachePort,
@@ -26,8 +29,7 @@ import type {
   RetailWarehouseResponse,
 } from './retail-warehouse.types';
 
-export const RETAIL_SUMMARY_RANGE = 'XNT_KHOLE!A1:Z';
-export const RETAIL_HISTORY_RANGE = 'nhap_su_dung kho le!A1:O';
+export { RETAIL_HISTORY_RANGE, RETAIL_SUMMARY_RANGE };
 
 export interface RetailWarehouseOptions extends RetailDateRange {
   refresh?: boolean;
@@ -46,12 +48,12 @@ interface CachedRetailSnapshot {
 @Injectable()
 export class RetailWarehouseService {
   constructor(
-    private readonly configService: ConfigService,
     @Inject(SHEET_FEED_PORT)
     private readonly sheetFeed: SheetFeedPort,
     @Inject(SHEET_CACHE_PORT)
     private readonly sheetCache: SheetCachePort,
     private readonly tokenSessions: TokenSessionService,
+    private readonly sheetConfig: SheetConfigService,
   ) {}
 
   async getRetailWarehouse(
@@ -119,8 +121,9 @@ export class RetailWarehouseService {
     user: AuthenticatedUser,
     refresh: boolean,
   ): Promise<{ spreadsheetId: string; snapshot: CachedRetailSnapshot | null }> {
-    const spreadsheetId =
-      this.configService.getOrThrow<AppConfig>('app').spreadsheets.retailId;
+    const { spreadsheetId, summaryRange, historyRange } = (
+      await this.sheetConfig.getSettings()
+    ).sheets.retailWarehouse;
 
     if (!spreadsheetId) {
       throw new ServiceUnavailableException(
@@ -128,7 +131,7 @@ export class RetailWarehouseService {
       );
     }
 
-    const cacheKey = `retail:${spreadsheetId}:${RETAIL_SUMMARY_RANGE}|${RETAIL_HISTORY_RANGE}`;
+    const cacheKey = `retail:${spreadsheetId}:${summaryRange}|${historyRange}`;
     const snapshot = await this.sheetCache.getOrLoadForUser<
       CachedRetailSnapshot | null
     >(
@@ -138,7 +141,7 @@ export class RetailWarehouseService {
         const result = await this.sheetFeed.fetchSheetRanges(
           user.accessToken,
           spreadsheetId,
-          [RETAIL_SUMMARY_RANGE, RETAIL_HISTORY_RANGE],
+          [summaryRange, historyRange],
         );
 
         if (result.status === 'UNAUTHENTICATED') {
@@ -151,8 +154,8 @@ export class RetailWarehouseService {
 
         return {
           cachedAt: new Date().toISOString(),
-          summaryGrid: result.ranges[RETAIL_SUMMARY_RANGE] ?? [],
-          historyGrid: result.ranges[RETAIL_HISTORY_RANGE] ?? [],
+          summaryGrid: result.ranges[summaryRange] ?? [],
+          historyGrid: result.ranges[historyRange] ?? [],
         };
       },
       { bypassCache: refresh },

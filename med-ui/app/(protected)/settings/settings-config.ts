@@ -1,0 +1,183 @@
+import type {
+  SheetSettingsResponse,
+  UpdateSheetSettingsPayload,
+} from '@/services/types';
+
+export type SettingsTabKey = 'retail' | 'main' | 'tenders';
+
+export interface RangeFieldParts {
+  tab: string;
+  fromCell: string;
+  toCell: string;
+}
+
+export interface SettingsFormState {
+  summaryDate: string;
+  retailUrl: string;
+  retailSummary: RangeFieldParts;
+  retailHistory: RangeFieldParts;
+  mainUrl: string;
+  mainSummary: RangeFieldParts;
+  mainInbound: RangeFieldParts;
+  mainOutbound: RangeFieldParts;
+  tendersUrl: string;
+  tendersContracts: RangeFieldParts;
+  tendersItems: RangeFieldParts;
+}
+
+const FROM_CELL_PATTERN = /^A[1-9]\d*$/i;
+const TO_CELL_PATTERN = /^[A-Z]{1,3}(?:[1-9]\d*)?$/i;
+
+function unquoteTabName(rawTab: string): string {
+  const trimmed = rawTab.trim();
+  if (trimmed.startsWith("'") && trimmed.endsWith("'") && trimmed.length >= 2) {
+    return trimmed.slice(1, -1).replace(/''/g, "'").trim();
+  }
+  return trimmed;
+}
+
+export function splitA1Range(range: string): RangeFieldParts {
+  const bangIdx = range.lastIndexOf('!');
+  if (bangIdx === -1) {
+    return { tab: unquoteTabName(range), fromCell: 'A1', toCell: 'Z' };
+  }
+  const tab = unquoteTabName(range.slice(0, bangIdx));
+  const cells = range.slice(bangIdx + 1).trim();
+  const [fromCell = 'A1', toCell = 'Z'] = cells.split(':');
+  return {
+    tab,
+    fromCell: fromCell.trim(),
+    toCell: toCell.trim(),
+  };
+}
+
+export function joinAndValidateA1Range(
+  label: string,
+  parts: RangeFieldParts,
+): { ok: true; value: string } | { ok: false; error: string } {
+  const tab = unquoteTabName(parts.tab);
+  const fromCell = parts.fromCell.trim().toUpperCase();
+  const toCell = parts.toCell.trim().toUpperCase();
+
+  if (!tab) {
+    return { ok: false, error: `${label}: Tên tab không được để trống.` };
+  }
+  if (!FROM_CELL_PATTERN.test(fromCell)) {
+    return {
+      ok: false,
+      error: `${label}: Ô bắt đầu phải bắt đầu ở cột A (ví dụ A1 hoặc A3).`,
+    };
+  }
+  if (!TO_CELL_PATTERN.test(toCell)) {
+    return {
+      ok: false,
+      error: `${label}: Ô kết thúc không hợp lệ (ví dụ Z hoặc Z500).`,
+    };
+  }
+
+  return { ok: true, value: `${tab}!${fromCell}:${toCell}` };
+}
+
+export function getRangeValidationError(
+  label: string,
+  parts: RangeFieldParts,
+): string | null {
+  const result = joinAndValidateA1Range(label, parts);
+  return result.ok ? null : result.error;
+}
+
+export function buildFormStateFromResponse(
+  data: SheetSettingsResponse,
+): SettingsFormState {
+  return {
+    summaryDate: data.summaryDate,
+    retailUrl:
+      data.sheets.retailWarehouse.url ||
+      data.sheets.retailWarehouse.spreadsheetId,
+    retailSummary: splitA1Range(data.sheets.retailWarehouse.summaryRange),
+    retailHistory: splitA1Range(data.sheets.retailWarehouse.historyRange),
+    mainUrl:
+      data.sheets.mainWarehouse.url || data.sheets.mainWarehouse.spreadsheetId,
+    mainSummary: splitA1Range(data.sheets.mainWarehouse.summaryRange),
+    mainInbound: splitA1Range(data.sheets.mainWarehouse.inboundRange),
+    mainOutbound: splitA1Range(data.sheets.mainWarehouse.outboundRange),
+    tendersUrl: data.sheets.tenders.url || data.sheets.tenders.spreadsheetId,
+    tendersContracts: splitA1Range(data.sheets.tenders.contractsRange),
+    tendersItems: splitA1Range(data.sheets.tenders.itemsRange),
+  };
+}
+
+export function buildUpdatePayloadFromForm(
+  form: SettingsFormState,
+):
+  | { ok: true; payload: UpdateSheetSettingsPayload }
+  | { ok: false; error: string; tab?: SettingsTabKey } {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(form.summaryDate.trim())) {
+    return { ok: false, error: 'Ngày tổng hợp phải đúng định dạng YYYY-MM-DD.' };
+  }
+
+  const urlChecks: Array<{ value: string; label: string; tab: SettingsTabKey }> =
+    [
+      { value: form.retailUrl, label: 'Kho Lẻ', tab: 'retail' },
+      { value: form.mainUrl, label: 'Kho Chính', tab: 'main' },
+      { value: form.tendersUrl, label: 'Thầu & Tiếp Liệu', tab: 'tenders' },
+    ];
+  for (const check of urlChecks) {
+    if (!check.value.trim()) {
+      return {
+        ok: false,
+        error: `Link hoặc ID Google Sheet của ${check.label} không được để trống.`,
+        tab: check.tab,
+      };
+    }
+  }
+
+  const rangeSpecs = [
+    ['retailSummary', 'Kho Lẻ (XNT_KHOLE)', form.retailSummary, 'retail'],
+    [
+      'retailHistory',
+      'Kho Lẻ (nhap_su_dung kho le)',
+      form.retailHistory,
+      'retail',
+    ],
+    ['mainSummary', 'Kho Chính (TongHop)', form.mainSummary, 'main'],
+    ['mainInbound', 'Kho Chính (NhapKho)', form.mainInbound, 'main'],
+    ['mainOutbound', 'Kho Chính (XuatKho)', form.mainOutbound, 'main'],
+    ['tendersContracts', 'Thầu (Gói thầu)', form.tendersContracts, 'tenders'],
+    ['tendersItems', 'Thầu (VTTH)', form.tendersItems, 'tenders'],
+  ] as const;
+
+  const normalized: Record<string, string> = {};
+  for (const [key, label, parts, tab] of rangeSpecs) {
+    const res = joinAndValidateA1Range(label, parts);
+    if (!res.ok) {
+      return { ok: false, error: res.error, tab };
+    }
+    normalized[key] = res.value;
+  }
+
+  return {
+    ok: true,
+    payload: {
+      summaryDate: form.summaryDate.trim(),
+      sheets: {
+        retailWarehouse: {
+          spreadsheetLinkOrId: form.retailUrl.trim(),
+          summaryRange: normalized.retailSummary,
+          historyRange: normalized.retailHistory,
+        },
+        mainWarehouse: {
+          spreadsheetLinkOrId: form.mainUrl.trim(),
+          summaryRange: normalized.mainSummary,
+          inboundRange: normalized.mainInbound,
+          outboundRange: normalized.mainOutbound,
+        },
+        tenders: {
+          spreadsheetLinkOrId: form.tendersUrl.trim(),
+          contractsRange: normalized.tendersContracts,
+          itemsRange: normalized.tendersItems,
+        },
+      },
+    },
+  };
+}

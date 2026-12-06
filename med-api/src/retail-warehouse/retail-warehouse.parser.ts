@@ -1,4 +1,8 @@
 import {
+  DEFAULT_DEPARTMENT_HEADERS,
+  RETAIL_NOTE_BADGES,
+} from '../settings/sheet-config.constants';
+import {
   normalizeCodeKey,
   parseVnDate,
   parseVnNumber,
@@ -17,20 +21,7 @@ import type {
   RetailWarehouseKpis,
 } from './retail-warehouse.types';
 
-const DEFAULT_DEPARTMENT_HEADERS = [
-  'Khoa Khám bệnh',
-  'Khoa Nội',
-  'Khoa Ngoại',
-  'Khoa Gây mê hồi sức',
-  'Khoa Phục hồi chức năng',
-  'Khoa Sản',
-  'Khoa Hồi sức chống độc',
-  'Khoa Lão khoa',
-  'Khoa Nhi',
-  'Khoa Châm cứu',
-  'Khoa Ngũ Quan',
-  'Phòng khám A',
-];
+export { DEFAULT_DEPARTMENT_HEADERS, RETAIL_NOTE_BADGES };
 
 const BADGE_MATCHERS: Array<{ badge: RetailNoteBadge; pattern: RegExp }> = [
   { badge: 'Da liễu', pattern: /\bda\s*lieu\b/i },
@@ -173,7 +164,7 @@ export function parseXntKholeSummary(grid: string[][]): {
   if (grid.length === 0) {
     return {
       rawItems: [],
-      departmentNames: DEFAULT_DEPARTMENT_HEADERS,
+      departmentNames: [...DEFAULT_DEPARTMENT_HEADERS],
       summaryRow: null,
     };
   }

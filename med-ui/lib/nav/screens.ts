@@ -1,7 +1,7 @@
 export type ScreenPermissionKey = 'retailWarehouse' | 'mainWarehouse' | 'tenders';
 
 export interface AppScreenDefinition {
-  id: 'dashboard' | ScreenPermissionKey;
+  id: 'dashboard' | 'settings' | ScreenPermissionKey;
   title: string;
   headerTitle: string;
   subtitle: string;
@@ -40,6 +40,13 @@ export const APP_SCREENS: readonly AppScreenDefinition[] = [
     subtitle: 'Theo dõi Gói thầu theo Phần, tiến độ thực hiện Mã & xuất Excel',
     href: '/tenders',
     permissionKey: 'tenders',
+  },
+  {
+    id: 'settings',
+    title: 'Cấu hình Sheet',
+    headerTitle: 'Cấu hình Nguồn Dữ Liệu',
+    subtitle: 'Quản lý Link Google Sheets, vùng từ ô đến ô và Ngày tổng hợp',
+    href: '/settings',
   },
 ];
 

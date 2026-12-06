@@ -1,4 +1,10 @@
 import {
+  CRITICAL_EXPIRY_DAYS,
+  DEFAULT_LOW_STOCK_THRESHOLD,
+  getTodayVnIsoDate,
+  WARNING_EXPIRY_DAYS,
+} from '../settings/sheet-config.constants';
+import {
   normalizeCodeKey,
   parseIsoOrVnDate,
   parseVnNumber,
@@ -17,13 +23,7 @@ import type {
   MainWarehouseKpis,
 } from './main-warehouse.types';
 
-const DEFAULT_LOW_STOCK_THRESHOLD = 10;
 const MS_PER_DAY = 86_400_000;
-const VN_UTC_OFFSET_MS = 7 * 3_600_000;
-
-function getTodayVnIsoDate(): string {
-  return new Date(Date.now() + VN_UTC_OFFSET_MS).toISOString().slice(0, 10);
-}
 
 function isWithinDateRange(
   isoDate: string | null,
@@ -88,10 +88,10 @@ function classifyExpiryAlert(
       daysUntilExpiry,
     };
   }
-  if (daysUntilExpiry <= 90) {
+  if (daysUntilExpiry <= CRITICAL_EXPIRY_DAYS) {
     return { status: 'CRITICAL_3M', daysUntilExpiry };
   }
-  if (daysUntilExpiry <= 180) {
+  if (daysUntilExpiry <= WARNING_EXPIRY_DAYS) {
     return { status: 'WARNING_6M', daysUntilExpiry };
   }
   return { status: 'OK', daysUntilExpiry };

@@ -7,6 +7,7 @@ import {
   FileSpreadsheetIcon,
   LayoutDashboardIcon,
   PackageIcon,
+  SettingsIcon,
   ShieldCheckIcon,
   WarehouseIcon,
 } from 'lucide-react';
@@ -30,6 +31,7 @@ const SCREEN_ICONS: Record<AppScreenDefinition['id'], React.ReactNode> = {
   retailWarehouse: <PackageIcon />,
   mainWarehouse: <WarehouseIcon />,
   tenders: <FileSpreadsheetIcon />,
+  settings: <SettingsIcon />,
 };
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {

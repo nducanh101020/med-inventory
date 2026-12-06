@@ -1,4 +1,6 @@
-export type RetailNoteBadge = 'Da liễu' | 'RHM' | 'TMH' | 'Tủ trực';
+import type { RetailNoteBadge } from '../settings/sheet-config.constants';
+
+export type { RetailNoteBadge };
 
 export interface RetailDateRange {
   from?: string;

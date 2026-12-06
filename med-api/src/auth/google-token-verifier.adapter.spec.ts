@@ -37,4 +37,33 @@ describe('GoogleTokenVerifierAdapter', () => {
     const adapter = new GoogleTokenVerifierAdapter(mockFetch);
     await expect(adapter.verify('invalid-token')).resolves.toBeNull();
   });
+
+  it('invokes default globalThis.fetch with globalThis receiver (Cloudflare workerd compatibility)', async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = function (
+      this: unknown,
+      _input: RequestInfo | URL,
+      _init?: RequestInit,
+    ) {
+      if (this !== globalThis) {
+        throw new TypeError('Illegal invocation');
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({ sub: 's1', email: 'u@test.vn' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      );
+    } as typeof fetch;
+
+    try {
+      const adapter = new GoogleTokenVerifierAdapter();
+      await expect(adapter.verify('token')).resolves.toEqual({
+        sub: 's1',
+        email: 'u@test.vn',
+      });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
 });
