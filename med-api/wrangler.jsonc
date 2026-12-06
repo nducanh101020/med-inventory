@@ -31,4 +31,11 @@
     "CACHE_TTL_MS": "90000",
     "TOKEN_CACHE_TTL_MS": "300000",
   },
+
+  "kv_namespaces": [
+    {
+      "binding": "MED_CONFIG_KV",
+      "id": "39542045876048abbd96157ff91c18dd",
+    },
+  ],
 }
