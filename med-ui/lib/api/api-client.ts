@@ -9,8 +9,12 @@ import { ApiError, mapHttpStatusToErrorCode } from './api-error';
 
 export type QueryValue = string | number | boolean | undefined | null;
 
+export type ApiHttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
+
 export interface ApiRequestOptions {
+  method?: ApiHttpMethod;
   query?: Record<string, QueryValue>;
+  body?: unknown;
   headers?: HeadersInit;
   signal?: AbortSignal;
 }
@@ -60,10 +64,16 @@ async function executeFetch(
   headers.set('Authorization', `Bearer ${accessToken}`);
   headers.set('Accept', 'application/json');
 
+  const hasBody = options?.body !== undefined;
+  if (hasBody && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json');
+  }
+
   try {
     return await fetch(url, {
-      method: 'GET',
+      method: options?.method ?? 'GET',
       headers,
+      body: hasBody ? JSON.stringify(options?.body) : undefined,
       signal: options?.signal,
     });
   } catch (error) {
