@@ -1,7 +1,7 @@
 'use client';
 
 import { RotateCcwIcon, SaveIcon } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { useSWRConfig } from 'swr';
 import { Badge } from '@/components/ui/badge';
@@ -24,8 +24,10 @@ import type { SheetSettingsResponse } from '@/services/types';
 import {
   buildFormStateFromResponse,
   buildUpdatePayloadFromForm,
+  getRangeValidationError,
   type RangeFieldParts,
   type SettingsFormState,
+  type SettingsTabKey,
 } from './settings-config';
 
 const SETTINGS_LOADING_SKELETON = (
@@ -36,8 +38,20 @@ const SETTINGS_LOADING_SKELETON = (
   </div>
 );
 
+function formatUpdatedAt(iso: string | null): string {
+  if (!iso) {
+    return 'Chưa có cập nhật KV';
+  }
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) {
+    return iso;
+  }
+  return `Cập nhật: ${parsed.toLocaleString('vi-VN')}`;
+}
+
 interface RangeRowProps {
   title: string;
+  validationLabel: string;
   tabLabel: string;
   fromLabel: string;
   toLabel: string;
@@ -47,52 +61,79 @@ interface RangeRowProps {
 
 function RangeFieldRow({
   title,
+  validationLabel,
   tabLabel,
   fromLabel,
   toLabel,
   value,
   onChange,
 }: RangeRowProps) {
+  const baseId = useId();
+  const tabId = `${baseId}-tab`;
+  const fromId = `${baseId}-from`;
+  const toId = `${baseId}-to`;
+  const inlineError = getRangeValidationError(validationLabel, value);
+
   return (
-    <div className="grid gap-3 rounded-lg border bg-background/60 p-3 sm:grid-cols-12">
-      <div className="sm:col-span-6">
-        <Label className="text-xs text-muted-foreground">{tabLabel}</Label>
-        <p className="mb-1 text-xs font-medium">{title}</p>
-        <Input
-          aria-label={tabLabel}
-          value={value.tab}
-          onChange={(event) => onChange({ ...value, tab: event.target.value })}
-          className="h-8 font-mono text-xs"
-        />
+    <div className="space-y-2 rounded-lg border bg-background/60 p-3">
+      <div className="grid gap-3 sm:grid-cols-12">
+        <div className="sm:col-span-6">
+          <Label htmlFor={tabId} className="text-xs text-muted-foreground">
+            {tabLabel}
+          </Label>
+          <p className="mb-1 text-xs font-medium">{title}</p>
+          <Input
+            id={tabId}
+            aria-label={tabLabel}
+            value={value.tab}
+            onChange={(event) => onChange({ ...value, tab: event.target.value })}
+            className="h-8 font-mono text-xs"
+          />
+        </div>
+        <div className="sm:col-span-3">
+          <Label
+            htmlFor={fromId}
+            className="mb-1 block text-xs text-muted-foreground"
+          >
+            Từ ô
+          </Label>
+          <Input
+            id={fromId}
+            aria-label={fromLabel}
+            aria-invalid={Boolean(inlineError)}
+            value={value.fromCell}
+            onChange={(event) =>
+              onChange({ ...value, fromCell: event.target.value })
+            }
+            placeholder="A1"
+            className="h-8 font-mono text-xs tabular-nums"
+          />
+        </div>
+        <div className="sm:col-span-3">
+          <Label
+            htmlFor={toId}
+            className="mb-1 block text-xs text-muted-foreground"
+          >
+            Đến ô
+          </Label>
+          <Input
+            id={toId}
+            aria-label={toLabel}
+            aria-invalid={Boolean(inlineError)}
+            value={value.toCell}
+            onChange={(event) =>
+              onChange({ ...value, toCell: event.target.value })
+            }
+            placeholder="Z"
+            className="h-8 font-mono text-xs tabular-nums"
+          />
+        </div>
       </div>
-      <div className="sm:col-span-3">
-        <Label className="mb-1 block text-xs text-muted-foreground">
-          Từ ô
-        </Label>
-        <Input
-          aria-label={fromLabel}
-          value={value.fromCell}
-          onChange={(event) =>
-            onChange({ ...value, fromCell: event.target.value })
-          }
-          placeholder="A1"
-          className="h-8 font-mono text-xs tabular-nums"
-        />
-      </div>
-      <div className="sm:col-span-3">
-        <Label className="mb-1 block text-xs text-muted-foreground">
-          Đến ô
-        </Label>
-        <Input
-          aria-label={toLabel}
-          value={value.toCell}
-          onChange={(event) =>
-            onChange({ ...value, toCell: event.target.value })
-          }
-          placeholder="Z"
-          className="h-8 font-mono text-xs tabular-nums"
-        />
-      </div>
+      {inlineError ? (
+        <p role="alert" className="text-xs text-destructive">
+          {inlineError}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -106,17 +147,21 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
   const [form, setForm] = useState<SettingsFormState>(() =>
     buildFormStateFromResponse(initialData),
   );
-  const [validationError, setValidationError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<SettingsTabKey>('retail');
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSave = async () => {
     const built = buildUpdatePayloadFromForm(form);
     if (!built.ok) {
-      setValidationError(built.error);
+      if (built.tab) {
+        setActiveTab(built.tab);
+      }
+      setSubmitError(built.error);
       return;
     }
 
-    setValidationError(null);
+    setSubmitError(null);
     setIsSubmitting(true);
     try {
       const updated = await settingsService.updateSheetSettings(built.payload);
@@ -125,7 +170,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Lưu cấu hình thất bại.';
-      setValidationError(message);
+      setSubmitError(message);
       toast.error(message);
     } finally {
       setIsSubmitting(false);
@@ -133,7 +178,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
   };
 
   const handleReset = async () => {
-    setValidationError(null);
+    setSubmitError(null);
     setIsSubmitting(true);
     try {
       const resetData = await settingsService.resetSheetSettings();
@@ -142,7 +187,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Khôi phục mặc định thất bại.';
-      setValidationError(message);
+      setSubmitError(message);
       toast.error(message);
     } finally {
       setIsSubmitting(false);
@@ -164,6 +209,9 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
                 ? 'Đang dùng cấu hình KV'
                 : 'Mặc định hệ thống'}
             </Badge>
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {formatUpdatedAt(initialData.updatedAt)}
+            </span>
           </div>
           <p className="max-w-[65ch] text-sm text-muted-foreground">
             Quản lý link file Google Sheets, vùng lấy dữ liệu (từ ô đến ô) và
@@ -192,12 +240,12 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
         </div>
       </div>
 
-      {validationError ? (
+      {submitError ? (
         <p
           role="alert"
           className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive"
         >
-          {validationError}
+          {submitError}
         </p>
       ) : null}
 
@@ -205,8 +253,10 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Ngày tổng hợp</CardTitle>
           <CardDescription className="max-w-[65ch]">
-            Dùng làm mốc ngày đối chiếu hạn sử dụng (90 / 180 ngày) tại màn Kho
-            Chính và hiển thị kỳ chốt số liệu.
+            Dùng làm mốc ngày đối chiếu hạn sử dụng (
+            {initialData.constants.criticalExpiryDays} /{' '}
+            {initialData.constants.warningExpiryDays} ngày) tại màn Kho Chính
+            và hiển thị kỳ chốt số liệu.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -239,7 +289,10 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Tabs defaultValue="retail">
+          <Tabs
+            value={activeTab}
+            onValueChange={(next) => setActiveTab(next as SettingsTabKey)}
+          >
             <TabsList>
               <TabsTrigger value="retail">Kho Lẻ</TabsTrigger>
               <TabsTrigger value="main">Kho Chính</TabsTrigger>
@@ -269,6 +322,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
               </div>
               <RangeFieldRow
                 title="Bảng tổng hợp Kho Lẻ (XNT_KHOLE)"
+                validationLabel="Kho Lẻ (XNT_KHOLE)"
                 tabLabel="Tên tab bảng tổng hợp Kho Lẻ"
                 fromLabel="Từ ô bảng tổng hợp Kho Lẻ"
                 toLabel="Đến ô bảng tổng hợp Kho Lẻ"
@@ -279,6 +333,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
               />
               <RangeFieldRow
                 title="Sổ chi tiết xuất / hoàn (nhap_su_dung kho le)"
+                validationLabel="Kho Lẻ (nhap_su_dung kho le)"
                 tabLabel="Tên tab lịch sử Kho Lẻ"
                 fromLabel="Từ ô lịch sử Kho Lẻ"
                 toLabel="Đến ô lịch sử Kho Lẻ"
@@ -312,6 +367,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
               </div>
               <RangeFieldRow
                 title="Bảng tổng hợp Kho Chính (TongHop)"
+                validationLabel="Kho Chính (TongHop)"
                 tabLabel="Tên tab TongHop Kho Chính"
                 fromLabel="Từ ô TongHop Kho Chính"
                 toLabel="Đến ô TongHop Kho Chính"
@@ -322,6 +378,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
               />
               <RangeFieldRow
                 title="Sổ nhập kho (NhapKho)"
+                validationLabel="Kho Chính (NhapKho)"
                 tabLabel="Tên tab NhapKho"
                 fromLabel="Từ ô NhapKho"
                 toLabel="Đến ô NhapKho"
@@ -332,6 +389,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
               />
               <RangeFieldRow
                 title="Sổ xuất kho (XuatKho)"
+                validationLabel="Kho Chính (XuatKho)"
                 tabLabel="Tên tab XuatKho"
                 fromLabel="Từ ô XuatKho"
                 toLabel="Đến ô XuatKho"
@@ -365,6 +423,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
               </div>
               <RangeFieldRow
                 title="Danh sách Gói thầu / Hợp đồng"
+                validationLabel="Thầu (Gói thầu)"
                 tabLabel="Tên tab Gói thầu"
                 fromLabel="Từ ô Gói thầu"
                 toLabel="Đến ô Gói thầu"
@@ -375,6 +434,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
               />
               <RangeFieldRow
                 title="Danh mục vật tư trúng thầu (VTTH)"
+                validationLabel="Thầu (VTTH)"
                 tabLabel="Tên tab VTTH"
                 fromLabel="Từ ô VTTH"
                 toLabel="Đến ô VTTH"
@@ -465,7 +525,7 @@ export default function SettingsPage() {
       <Card className="mx-auto w-full max-w-xl">
         <CardHeader>
           <CardTitle>Không thể tải cấu hình Sheet</CardTitle>
-          <CardDescription>
+          <CardDescription className="max-w-[65ch]">
             {error instanceof Error ? error.message : 'Lỗi kết nối med-api.'}
           </CardDescription>
         </CardHeader>

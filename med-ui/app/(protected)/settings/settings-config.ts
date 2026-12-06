@@ -3,6 +3,8 @@ import type {
   UpdateSheetSettingsPayload,
 } from '@/services/types';
 
+export type SettingsTabKey = 'retail' | 'main' | 'tenders';
+
 export interface RangeFieldParts {
   tab: string;
   fromCell: string;
@@ -26,12 +28,20 @@ export interface SettingsFormState {
 const FROM_CELL_PATTERN = /^A[1-9]\d*$/i;
 const TO_CELL_PATTERN = /^[A-Z]{1,3}(?:[1-9]\d*)?$/i;
 
-export function splitA1Range(range: string): RangeFieldParts {
-  const bangIdx = range.indexOf('!');
-  if (bangIdx === -1) {
-    return { tab: range.trim(), fromCell: 'A1', toCell: 'Z' };
+function unquoteTabName(rawTab: string): string {
+  const trimmed = rawTab.trim();
+  if (trimmed.startsWith("'") && trimmed.endsWith("'") && trimmed.length >= 2) {
+    return trimmed.slice(1, -1).replace(/''/g, "'").trim();
   }
-  const tab = range.slice(0, bangIdx).trim();
+  return trimmed;
+}
+
+export function splitA1Range(range: string): RangeFieldParts {
+  const bangIdx = range.lastIndexOf('!');
+  if (bangIdx === -1) {
+    return { tab: unquoteTabName(range), fromCell: 'A1', toCell: 'Z' };
+  }
+  const tab = unquoteTabName(range.slice(0, bangIdx));
   const cells = range.slice(bangIdx + 1).trim();
   const [fromCell = 'A1', toCell = 'Z'] = cells.split(':');
   return {
@@ -45,7 +55,7 @@ export function joinAndValidateA1Range(
   label: string,
   parts: RangeFieldParts,
 ): { ok: true; value: string } | { ok: false; error: string } {
-  const tab = parts.tab.trim();
+  const tab = unquoteTabName(parts.tab);
   const fromCell = parts.fromCell.trim().toUpperCase();
   const toCell = parts.toCell.trim().toUpperCase();
 
@@ -66,6 +76,14 @@ export function joinAndValidateA1Range(
   }
 
   return { ok: true, value: `${tab}!${fromCell}:${toCell}` };
+}
+
+export function getRangeValidationError(
+  label: string,
+  parts: RangeFieldParts,
+): string | null {
+  const result = joinAndValidateA1Range(label, parts);
+  return result.ok ? null : result.error;
 }
 
 export function buildFormStateFromResponse(
@@ -93,58 +111,50 @@ export function buildUpdatePayloadFromForm(
   form: SettingsFormState,
 ):
   | { ok: true; payload: UpdateSheetSettingsPayload }
-  | { ok: false; error: string } {
+  | { ok: false; error: string; tab?: SettingsTabKey } {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(form.summaryDate.trim())) {
     return { ok: false, error: 'Ngày tổng hợp phải đúng định dạng YYYY-MM-DD.' };
   }
-  if (!form.retailUrl.trim() || !form.mainUrl.trim() || !form.tendersUrl.trim()) {
-    return {
-      ok: false,
-      error: 'Link hoặc ID Google Sheet của cả 3 phân hệ không được để trống.',
-    };
+
+  const urlChecks: Array<{ value: string; label: string; tab: SettingsTabKey }> =
+    [
+      { value: form.retailUrl, label: 'Kho Lẻ', tab: 'retail' },
+      { value: form.mainUrl, label: 'Kho Chính', tab: 'main' },
+      { value: form.tendersUrl, label: 'Thầu & Tiếp Liệu', tab: 'tenders' },
+    ];
+  for (const check of urlChecks) {
+    if (!check.value.trim()) {
+      return {
+        ok: false,
+        error: `Link hoặc ID Google Sheet của ${check.label} không được để trống.`,
+        tab: check.tab,
+      };
+    }
   }
 
-  const retailSummary = joinAndValidateA1Range(
-    'Kho Lẻ (XNT_KHOLE)',
-    form.retailSummary,
-  );
-  if (!retailSummary.ok) return retailSummary;
+  const rangeSpecs = [
+    ['retailSummary', 'Kho Lẻ (XNT_KHOLE)', form.retailSummary, 'retail'],
+    [
+      'retailHistory',
+      'Kho Lẻ (nhap_su_dung kho le)',
+      form.retailHistory,
+      'retail',
+    ],
+    ['mainSummary', 'Kho Chính (TongHop)', form.mainSummary, 'main'],
+    ['mainInbound', 'Kho Chính (NhapKho)', form.mainInbound, 'main'],
+    ['mainOutbound', 'Kho Chính (XuatKho)', form.mainOutbound, 'main'],
+    ['tendersContracts', 'Thầu (Gói thầu)', form.tendersContracts, 'tenders'],
+    ['tendersItems', 'Thầu (VTTH)', form.tendersItems, 'tenders'],
+  ] as const;
 
-  const retailHistory = joinAndValidateA1Range(
-    'Kho Lẻ (nhap_su_dung kho le)',
-    form.retailHistory,
-  );
-  if (!retailHistory.ok) return retailHistory;
-
-  const mainSummary = joinAndValidateA1Range(
-    'Kho Chính (TongHop)',
-    form.mainSummary,
-  );
-  if (!mainSummary.ok) return mainSummary;
-
-  const mainInbound = joinAndValidateA1Range(
-    'Kho Chính (NhapKho)',
-    form.mainInbound,
-  );
-  if (!mainInbound.ok) return mainInbound;
-
-  const mainOutbound = joinAndValidateA1Range(
-    'Kho Chính (XuatKho)',
-    form.mainOutbound,
-  );
-  if (!mainOutbound.ok) return mainOutbound;
-
-  const tendersContracts = joinAndValidateA1Range(
-    'Thầu (Gói thầu)',
-    form.tendersContracts,
-  );
-  if (!tendersContracts.ok) return tendersContracts;
-
-  const tendersItems = joinAndValidateA1Range(
-    'Thầu (VTTH)',
-    form.tendersItems,
-  );
-  if (!tendersItems.ok) return tendersItems;
+  const normalized: Record<string, string> = {};
+  for (const [key, label, parts, tab] of rangeSpecs) {
+    const res = joinAndValidateA1Range(label, parts);
+    if (!res.ok) {
+      return { ok: false, error: res.error, tab };
+    }
+    normalized[key] = res.value;
+  }
 
   return {
     ok: true,
@@ -153,19 +163,19 @@ export function buildUpdatePayloadFromForm(
       sheets: {
         retailWarehouse: {
           spreadsheetLinkOrId: form.retailUrl.trim(),
-          summaryRange: retailSummary.value,
-          historyRange: retailHistory.value,
+          summaryRange: normalized.retailSummary,
+          historyRange: normalized.retailHistory,
         },
         mainWarehouse: {
           spreadsheetLinkOrId: form.mainUrl.trim(),
-          summaryRange: mainSummary.value,
-          inboundRange: mainInbound.value,
-          outboundRange: mainOutbound.value,
+          summaryRange: normalized.mainSummary,
+          inboundRange: normalized.mainInbound,
+          outboundRange: normalized.mainOutbound,
         },
         tenders: {
           spreadsheetLinkOrId: form.tendersUrl.trim(),
-          contractsRange: tendersContracts.value,
-          itemsRange: tendersItems.value,
+          contractsRange: normalized.tendersContracts,
+          itemsRange: normalized.tendersItems,
         },
       },
     },

@@ -104,7 +104,59 @@ describe('/settings dynamic sheet config page', () => {
     vi.unstubAllEnvs();
   });
 
-  it('displays loaded sheet URLs/ranges/constants, blocks non-A range on save, updates via PUT with SWR + auth refresh, and resets via DELETE', async () => {
+  it('shows immediate inline validation, switches to invalid hidden tab on submit, and displays updatedAt', async () => {
+    const fetchSpy = vi.fn<typeof fetch>(async () =>
+      new Response(JSON.stringify(defaultSettingsFixture), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    globalThis.fetch = fetchSpy;
+
+    const user = userEvent.setup();
+    renderSettingsPage();
+
+    await waitFor(() => {
+      expect(screen.getByText('Mặc định hệ thống')).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('Chưa có cập nhật KV')).toBeInTheDocument();
+    expect(screen.getByLabelText('Ngày tổng hợp')).toHaveValue('2026-12-06');
+    expect(
+      screen.getByLabelText('Link hoặc ID Google Sheet Kho Lẻ'),
+    ).toHaveValue('https://docs.google.com/spreadsheets/d/retail-default/edit');
+    expect(screen.getByText(/Tồn thấp <= 10/i)).toBeInTheDocument();
+
+    // Immediate inline feedback appears as soon as column A rule is violated
+    const retailFrom = screen.getByLabelText('Từ ô bảng tổng hợp Kho Lẻ');
+    await user.clear(retailFrom);
+    await user.type(retailFrom, 'B1');
+    expect(screen.getByRole('alert')).toHaveTextContent(/cột A/i);
+
+    await user.clear(retailFrom);
+    await user.type(retailFrom, 'A1');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    // Introduce invalid range on Kho Chính tab, switch back to Kho Lẻ, then click Save -> auto-switches to Kho Chính
+    await user.click(screen.getByRole('tab', { name: 'Kho Chính' }));
+    const mainFrom = screen.getByLabelText('Từ ô TongHop Kho Chính');
+    await user.clear(mainFrom);
+    await user.type(mainFrom, 'C2');
+
+    await user.click(screen.getByRole('tab', { name: 'Kho Lẻ' }));
+    await user.click(screen.getByRole('button', { name: /lưu cấu hình/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText('Từ ô TongHop Kho Chính'),
+      ).toBeInTheDocument();
+    });
+    expect(
+      fetchSpy.mock.calls.some(([, init]) => init?.method === 'PUT'),
+    ).toBe(false);
+  });
+
+  it('saves via PUT, shows KV badge + updatedAt, purges SWR cache, refreshes /auth/me, and resets via DELETE', async () => {
     const fetchSpy = vi.fn<typeof fetch>(async (input, init) => {
       const url = String(input);
       const method = init?.method ?? 'GET';
@@ -140,27 +192,7 @@ describe('/settings dynamic sheet config page', () => {
       expect(screen.getByText('Mặc định hệ thống')).toBeInTheDocument();
     });
 
-    expect(screen.getByLabelText('Ngày tổng hợp')).toHaveValue('2026-12-06');
-    expect(screen.getByLabelText('Link hoặc ID Google Sheet Kho Lẻ')).toHaveValue(
-      'https://docs.google.com/spreadsheets/d/retail-default/edit',
-    );
-    expect(screen.getByText(/Tồn thấp <= 10/i)).toBeInTheDocument();
-    expect(screen.getByText(/Cận date đỏ <= 90 ngày/i)).toBeInTheDocument();
-
-    // Inline validation blocks non-A start cell (e.g. B1) without calling PUT
     const fromCellInput = screen.getByLabelText('Từ ô bảng tổng hợp Kho Lẻ');
-    await user.clear(fromCellInput);
-    await user.type(fromCellInput, 'B1');
-    await user.click(screen.getByRole('button', { name: /lưu cấu hình/i }));
-
-    await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent(/cột A/i);
-    });
-    expect(
-      fetchSpy.mock.calls.some(([, init]) => init?.method === 'PUT'),
-    ).toBe(false);
-
-    // Fix range & update summaryDate + Google Sheet URL -> PUT & refresh auth/SWR
     await user.clear(fromCellInput);
     await user.type(fromCellInput, 'A3');
 
@@ -182,44 +214,84 @@ describe('/settings dynamic sheet config page', () => {
     await user.click(screen.getByRole('button', { name: /lưu cấu hình/i }));
 
     await waitFor(() => {
-      const putCall = fetchSpy.mock.calls.find(
-        ([, init]) => init?.method === 'PUT',
-      );
-      expect(putCall).toBeDefined();
-      const parsedBody = JSON.parse(String(putCall?.[1]?.body));
-      expect(parsedBody.summaryDate).toBe('2026-12-31');
-      expect(parsedBody.sheets.retailWarehouse).toEqual({
-        spreadsheetLinkOrId:
-          'https://docs.google.com/spreadsheets/d/retail-kv-99/edit',
-        summaryRange: 'XNT_KHOLE!A3:Z500',
-        historyRange: 'nhap_su_dung kho le!A1:O',
-      });
+      expect(screen.getByText('Đang dùng cấu hình KV')).toBeInTheDocument();
     });
 
-    await waitFor(() => {
-      expect(screen.getByText('Đang dùng cấu hình KV')).toBeInTheDocument();
-      expect(fetchSpy).toHaveBeenCalledWith(
-        'https://api.example.test/api/v1/auth/me?refresh=true',
-        expect.anything(),
-      );
+    const putCall = fetchSpy.mock.calls.find(
+      ([, init]) => init?.method === 'PUT',
+    );
+    expect(putCall).toBeDefined();
+    const parsedBody = JSON.parse(String(putCall?.[1]?.body));
+    expect(parsedBody.summaryDate).toBe('2026-12-31');
+    expect(parsedBody.sheets.retailWarehouse).toEqual({
+      spreadsheetLinkOrId:
+        'https://docs.google.com/spreadsheets/d/retail-kv-99/edit',
+      summaryRange: 'XNT_KHOLE!A3:Z500',
+      historyRange: 'nhap_su_dung kho le!A1:O',
     });
+    expect(screen.getByText(/Cập nhật:/i)).toBeInTheDocument();
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'https://api.example.test/api/v1/auth/me?refresh=true',
+      expect.anything(),
+    );
     expect(cacheMap.get('["retail-warehouse","sess",""]')?.data).toBeUndefined();
 
-    // Switch to Kho Chính tab -> verifies tab fields render cleanly
-    await user.click(screen.getByRole('tab', { name: 'Kho Chính' }));
-    expect(
-      screen.getByLabelText('Link hoặc ID Google Sheet Kho Chính'),
-    ).toHaveValue('https://docs.google.com/spreadsheets/d/main-default/edit');
-
-    // Reset to defaults via DELETE -> restores Mặc định hệ thống & refreshes permissions
     await user.click(
       screen.getByRole('button', { name: /khôi phục mặc định/i }),
     );
     await waitFor(() => {
-      expect(
-        fetchSpy.mock.calls.some(([, init]) => init?.method === 'DELETE'),
-      ).toBe(true);
       expect(screen.getByText('Mặc định hệ thống')).toBeInTheDocument();
+    });
+    expect(
+      fetchSpy.mock.calls.some(([, init]) => init?.method === 'DELETE'),
+    ).toBe(true);
+  });
+
+  it('recovers from initial GET error and surfaces PUT failure alert', async () => {
+    let settingsGetCount = 0;
+    const fetchSpy = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+      if (url.includes('/auth/me')) {
+        return new Response(JSON.stringify(authMeFixture), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/settings/sheets') && method === 'PUT') {
+        return new Response(JSON.stringify({ message: 'KV write rejected' }), {
+          status: 503,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      settingsGetCount += 1;
+      if (settingsGetCount === 1) {
+        throw new Error('Settings API unreachable');
+      }
+      return new Response(JSON.stringify(defaultSettingsFixture), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    globalThis.fetch = fetchSpy;
+
+    const user = userEvent.setup();
+    renderSettingsPage();
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Không thể tải cấu hình Sheet'),
+      ).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /thử lại/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Mặc định hệ thống')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /lưu cấu hình/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent('KV write rejected');
     });
   });
 });
