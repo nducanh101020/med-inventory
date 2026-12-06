@@ -14,6 +14,7 @@ import { AppConfig, appConfig, envValidationSchema } from './config';
 import { HealthModule } from './health/health.module';
 import { MainWarehouseModule } from './main-warehouse/main-warehouse.module';
 import { RetailWarehouseModule } from './retail-warehouse/retail-warehouse.module';
+import { SettingsModule } from './settings/settings.module';
 import { SheetsModule } from './sheets/sheets.module';
 import { TendersModule } from './tenders/tenders.module';
 
@@ -47,6 +48,7 @@ import { TendersModule } from './tenders/tenders.module';
       },
     }),
     SheetsModule,
+    SettingsModule,
     AuthModule,
     HealthModule,
     TendersModule,

@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { SettingsModule } from '../settings/settings.module';
 import { SheetsModule } from '../sheets/sheets.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
@@ -8,7 +9,7 @@ import { GOOGLE_TOKEN_VERIFIER } from './google-token-verifier.port';
 import { TokenSessionService } from './token-session.service';
 
 @Module({
-  imports: [SheetsModule],
+  imports: [SheetsModule, SettingsModule],
   controllers: [AuthController],
   providers: [
     AuthService,

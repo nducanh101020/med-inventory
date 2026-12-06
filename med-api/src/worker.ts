@@ -3,6 +3,9 @@ import { NestFactory } from '@nestjs/core';
 import helmet from 'helmet';
 import { configureApp } from './app.bootstrap';
 import { AppModule } from './app.module';
+import { workerEnvStorage } from './config/worker-env.context';
+
+export { workerEnvStorage };
 
 function syncStringEnvVars(env: Record<string, unknown>): void {
   for (const [key, value] of Object.entries(env)) {

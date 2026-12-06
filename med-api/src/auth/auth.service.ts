@@ -1,6 +1,7 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config';
+import { SheetConfigService } from '../settings/sheet-config.service';
 import {
   SHEET_CACHE_PORT,
   type SheetCachePort,
@@ -43,25 +44,39 @@ export class AuthService {
     @Inject(SHEET_CACHE_PORT)
     private readonly sheetCache: SheetCachePort,
     private readonly tokenSessions: TokenSessionService,
+    @Optional()
+    @Inject(SheetConfigService)
+    private readonly sheetConfig?: SheetConfigService,
   ) {}
 
   async getMe(
     user: AuthenticatedUser,
     refresh = false,
   ): Promise<AuthMeResponse> {
-    const config = this.configService.getOrThrow<AppConfig>('app');
+    const resolvedSettings = this.sheetConfig
+      ? await this.sheetConfig.getSettings()
+      : null;
+    const fallbackSpreadsheets =
+      this.configService.getOrThrow<AppConfig>('app').spreadsheets;
+
+    const tendersId =
+      resolvedSettings?.sheets.tenders.spreadsheetId ??
+      fallbackSpreadsheets.tendersId;
+    const retailId =
+      resolvedSettings?.sheets.retailWarehouse.spreadsheetId ??
+      fallbackSpreadsheets.retailId;
+    const mainId =
+      resolvedSettings?.sheets.mainWarehouse.spreadsheetId ??
+      fallbackSpreadsheets.mainId;
 
     const permissions = await this.sheetCache.getOrLoadForUser(
       user.sub,
-      'auth:permissions',
+      `auth:permissions:${tendersId}:${retailId}:${mainId}`,
       async () => {
         const [tenders, retailWarehouse, mainWarehouse] = await Promise.all([
-          this.probeSpreadsheet(
-            user.accessToken,
-            config.spreadsheets.tendersId,
-          ),
-          this.probeSpreadsheet(user.accessToken, config.spreadsheets.retailId),
-          this.probeSpreadsheet(user.accessToken, config.spreadsheets.mainId),
+          this.probeSpreadsheet(user.accessToken, tendersId),
+          this.probeSpreadsheet(user.accessToken, retailId),
+          this.probeSpreadsheet(user.accessToken, mainId),
         ]);
         return { tenders, retailWarehouse, mainWarehouse };
       },

@@ -5,7 +5,10 @@ import workerApp from './dist/worker.js';
 const createNestHttpServer =
   workerApp.createNestHttpServer ?? workerApp.default?.createNestHttpServer;
 
-export const workerContextStorage = new AsyncLocalStorage();
+export const workerContextStorage =
+  workerApp.workerEnvStorage ??
+  workerApp.default?.workerEnvStorage ??
+  new AsyncLocalStorage();
 
 let handlerPromise = null;
 

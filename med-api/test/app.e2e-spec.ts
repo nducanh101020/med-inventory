@@ -1204,4 +1204,128 @@ describe('Application (e2e)', () => {
 
     expect(blocked.headers['access-control-allow-origin']).toBeUndefined();
   });
+
+  it('GET/PUT/DELETE /api/v1/settings/sheets updates dynamic spreadsheet IDs, ranges, and MainWarehouse evaluationDate', async () => {
+    await request(app.getHttpServer())
+      .get('/api/v1/settings/sheets')
+      .expect(401);
+
+    const initialRes = await request(app.getHttpServer())
+      .get('/api/v1/settings/sheets')
+      .set('Authorization', 'Bearer token-bob')
+      .expect(200);
+
+    expect(initialRes.body).toMatchObject({
+      source: 'env-default',
+      sheets: {
+        mainWarehouse: {
+          spreadsheetId: 'main-sheet',
+          url: 'https://docs.google.com/spreadsheets/d/main-sheet/edit',
+          summaryRange: 'TongHop!A1:K',
+        },
+      },
+      constants: {
+        lowStockThreshold: 10,
+        criticalExpiryDays: 90,
+        warningExpiryDays: 180,
+      },
+    });
+
+    // Any authenticated user can PUT summaryDate and inspect its effect on MainWarehouse expiry
+    const datedRes = await request(app.getHttpServer())
+      .put('/api/v1/settings/sheets')
+      .set('Authorization', 'Bearer token-bob')
+      .send({
+        summaryDate: '2026-10-01',
+        sheets: {
+          retailWarehouse: {
+            spreadsheetLinkOrId: 'retail-sheet',
+            summaryRange: 'XNT_KHOLE!A1:Z',
+            historyRange: 'nhap_su_dung kho le!A1:O',
+          },
+          mainWarehouse: {
+            spreadsheetLinkOrId:
+              'https://docs.google.com/spreadsheets/d/main-sheet/edit#gid=0',
+            summaryRange: 'TongHop!A1:K',
+            inboundRange: 'NhapKho!A1:L',
+            outboundRange: 'XuatKho!A1:L',
+          },
+          tenders: {
+            spreadsheetLinkOrId: 'tenders-sheet',
+            contractsRange: 'Thông tin gói thầu!A1:S',
+            itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+          },
+        },
+      })
+      .expect(200);
+
+    expect(datedRes.body.source).toBe('kv');
+    expect(datedRes.body.summaryDate).toBe('2026-10-01');
+
+    const mainAfterDate = await request(app.getHttpServer())
+      .get('/api/v1/main-warehouse')
+      .set('Authorization', 'Bearer token-alice')
+      .expect(200);
+    expect(mainAfterDate.body.status).toBe('OK');
+
+    // Updating spreadsheetLinkOrId & summaryRange immediately routes fetches & /auth/me without stale cache
+    await request(app.getHttpServer())
+      .put('/api/v1/settings/sheets')
+      .set('Authorization', 'Bearer token-alice')
+      .send({
+        summaryDate: '2026-10-01',
+        sheets: {
+          retailWarehouse: {
+            spreadsheetLinkOrId: 'retail-sheet',
+            summaryRange: 'XNT_KHOLE!A1:Z',
+            historyRange: 'nhap_su_dung kho le!A1:O',
+          },
+          mainWarehouse: {
+            spreadsheetLinkOrId:
+              'https://docs.google.com/spreadsheets/d/main-sheet-custom/edit',
+            summaryRange: 'TongHop!A5:K200',
+            inboundRange: 'NhapKho!A1:L',
+            outboundRange: 'XuatKho!A1:L',
+          },
+          tenders: {
+            spreadsheetLinkOrId: 'tenders-sheet',
+            contractsRange: 'Thông tin gói thầu!A1:S',
+            itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+          },
+        },
+      })
+      .expect(200);
+
+    const customMainRes = await request(app.getHttpServer())
+      .get('/api/v1/main-warehouse')
+      .set('Authorization', 'Bearer token-alice')
+      .expect(200);
+    expect(customMainRes.body).toMatchObject({
+      status: 'PERMISSION_DENIED',
+      spreadsheetId: 'main-sheet-custom',
+    });
+
+    expect(
+      fetchRangesCalls.some(
+        (call) =>
+          call.spreadsheetId === 'main-sheet-custom' &&
+          call.ranges.includes('TongHop!A5:K200'),
+      ),
+    ).toBe(true);
+
+    const authMeRes = await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Authorization', 'Bearer token-alice')
+      .expect(200);
+    expect(authMeRes.body.permissions.mainWarehouse.spreadsheetId).toBe(
+      'main-sheet-custom',
+    );
+
+    const resetRes = await request(app.getHttpServer())
+      .delete('/api/v1/settings/sheets')
+      .set('Authorization', 'Bearer token-alice')
+      .expect(200);
+    expect(resetRes.body.source).toBe('env-default');
+    expect(resetRes.body.sheets.mainWarehouse.spreadsheetId).toBe('main-sheet');
+  });
 });

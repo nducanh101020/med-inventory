@@ -1,12 +1,18 @@
 import {
   Inject,
   Injectable,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AuthenticatedUser } from '../auth/authenticated-user.interface';
 import { TokenSessionService } from '../auth/token-session.service';
 import type { AppConfig } from '../config';
+import {
+  TENDERS_CONTRACTS_RANGE,
+  TENDERS_ITEMS_RANGE,
+} from '../settings/sheet-config.constants';
+import { SheetConfigService } from '../settings/sheet-config.service';
 import {
   SHEET_CACHE_PORT,
   type SheetCachePort,
@@ -18,8 +24,7 @@ import {
 import { buildTendersDataset } from './tenders.parser';
 import type { TendersResponse } from './tenders.types';
 
-export const TENDERS_CONTRACTS_RANGE = 'Thông tin gói thầu!A1:S';
-export const TENDERS_ITEMS_RANGE = 'Ban nhap thong tin VTTH!A1:N';
+export { TENDERS_CONTRACTS_RANGE, TENDERS_ITEMS_RANGE };
 
 @Injectable()
 export class TendersService {
@@ -30,14 +35,25 @@ export class TendersService {
     @Inject(SHEET_CACHE_PORT)
     private readonly sheetCache: SheetCachePort,
     private readonly tokenSessions: TokenSessionService,
+    @Optional()
+    @Inject(SheetConfigService)
+    private readonly sheetConfig?: SheetConfigService,
   ) {}
 
   async getTenders(
     user: AuthenticatedUser,
     refresh = false,
   ): Promise<TendersResponse> {
+    const settings = this.sheetConfig
+      ? await this.sheetConfig.getSettings()
+      : null;
     const spreadsheetId =
+      settings?.sheets.tenders.spreadsheetId ??
       this.configService.getOrThrow<AppConfig>('app').spreadsheets.tendersId;
+    const contractsRange =
+      settings?.sheets.tenders.contractsRange ?? TENDERS_CONTRACTS_RANGE;
+    const itemsRange =
+      settings?.sheets.tenders.itemsRange ?? TENDERS_ITEMS_RANGE;
 
     if (!spreadsheetId) {
       throw new ServiceUnavailableException(
@@ -45,7 +61,7 @@ export class TendersService {
       );
     }
 
-    const cacheKey = `tenders:${spreadsheetId}:${TENDERS_CONTRACTS_RANGE}|${TENDERS_ITEMS_RANGE}`;
+    const cacheKey = `tenders:${spreadsheetId}:${contractsRange}|${itemsRange}`;
     const cached = await this.sheetCache.getOrLoadForUser<
       Extract<TendersResponse, { status: 'OK' }> | null
     >(
@@ -55,7 +71,7 @@ export class TendersService {
         const result = await this.sheetFeed.fetchSheetRanges(
           user.accessToken,
           spreadsheetId,
-          [TENDERS_CONTRACTS_RANGE, TENDERS_ITEMS_RANGE],
+          [contractsRange, itemsRange],
         );
 
         if (result.status === 'UNAUTHENTICATED') {
@@ -67,8 +83,8 @@ export class TendersService {
         }
 
         const dataset = buildTendersDataset(
-          result.ranges[TENDERS_CONTRACTS_RANGE] ?? [],
-          result.ranges[TENDERS_ITEMS_RANGE] ?? [],
+          result.ranges[contractsRange] ?? [],
+          result.ranges[itemsRange] ?? [],
         );
 
         return {

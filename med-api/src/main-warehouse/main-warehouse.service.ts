@@ -1,12 +1,19 @@
 import {
   Inject,
   Injectable,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AuthenticatedUser } from '../auth/authenticated-user.interface';
 import { TokenSessionService } from '../auth/token-session.service';
 import type { AppConfig } from '../config';
+import {
+  MAIN_INBOUND_RANGE,
+  MAIN_OUTBOUND_RANGE,
+  MAIN_SUMMARY_RANGE,
+} from '../settings/sheet-config.constants';
+import { SheetConfigService } from '../settings/sheet-config.service';
 import {
   SHEET_CACHE_PORT,
   type SheetCachePort,
@@ -25,9 +32,7 @@ import type {
   MainWarehouseResponse,
 } from './main-warehouse.types';
 
-export const MAIN_SUMMARY_RANGE = 'TongHop!A1:K';
-export const MAIN_INBOUND_RANGE = 'NhapKho!A1:L';
-export const MAIN_OUTBOUND_RANGE = 'XuatKho!A1:L';
+export { MAIN_INBOUND_RANGE, MAIN_OUTBOUND_RANGE, MAIN_SUMMARY_RANGE };
 
 export interface MainWarehouseOptions {
   refresh?: boolean;
@@ -53,13 +58,16 @@ export class MainWarehouseService {
     @Inject(SHEET_CACHE_PORT)
     private readonly sheetCache: SheetCachePort,
     private readonly tokenSessions: TokenSessionService,
+    @Optional()
+    @Inject(SheetConfigService)
+    private readonly sheetConfig?: SheetConfigService,
   ) {}
 
   async getMainWarehouse(
     user: AuthenticatedUser,
     options: MainWarehouseOptions = {},
   ): Promise<MainWarehouseResponse> {
-    const { spreadsheetId, snapshot } = await this.loadRawSnapshot(
+    const { spreadsheetId, summaryDate, snapshot } = await this.loadRawSnapshot(
       user,
       options.refresh ?? false,
     );
@@ -71,6 +79,7 @@ export class MainWarehouseService {
     const dataset = buildMainWarehouseDataset(
       snapshot.tongHopGrid,
       snapshot.nhapKhoGrid,
+      summaryDate,
     );
 
     return {
@@ -88,7 +97,7 @@ export class MainWarehouseService {
     maVt: string,
     options: MainHistoryOptions = {},
   ): Promise<MainHistoryResponse> {
-    const { spreadsheetId, snapshot } = await this.loadRawSnapshot(
+    const { spreadsheetId, summaryDate, snapshot } = await this.loadRawSnapshot(
       user,
       options.refresh ?? false,
     );
@@ -107,7 +116,7 @@ export class MainWarehouseService {
       snapshot.nhapKhoGrid,
       snapshot.xuatKhoGrid,
       maVt,
-      undefined,
+      summaryDate,
       filter,
     );
 
@@ -128,9 +137,24 @@ export class MainWarehouseService {
   private async loadRawSnapshot(
     user: AuthenticatedUser,
     refresh: boolean,
-  ): Promise<{ spreadsheetId: string; snapshot: CachedMainSnapshot | null }> {
+  ): Promise<{
+    spreadsheetId: string;
+    summaryDate: string | undefined;
+    snapshot: CachedMainSnapshot | null;
+  }> {
+    const settings = this.sheetConfig
+      ? await this.sheetConfig.getSettings()
+      : null;
     const spreadsheetId =
+      settings?.sheets.mainWarehouse.spreadsheetId ??
       this.configService.getOrThrow<AppConfig>('app').spreadsheets.mainId;
+    const summaryRange =
+      settings?.sheets.mainWarehouse.summaryRange ?? MAIN_SUMMARY_RANGE;
+    const inboundRange =
+      settings?.sheets.mainWarehouse.inboundRange ?? MAIN_INBOUND_RANGE;
+    const outboundRange =
+      settings?.sheets.mainWarehouse.outboundRange ?? MAIN_OUTBOUND_RANGE;
+    const summaryDate = settings?.summaryDate;
 
     if (!spreadsheetId) {
       throw new ServiceUnavailableException(
@@ -138,7 +162,7 @@ export class MainWarehouseService {
       );
     }
 
-    const cacheKey = `main:${spreadsheetId}:${MAIN_SUMMARY_RANGE}|${MAIN_INBOUND_RANGE}|${MAIN_OUTBOUND_RANGE}`;
+    const cacheKey = `main:${spreadsheetId}:${summaryRange}|${inboundRange}|${outboundRange}`;
     const snapshot = await this.sheetCache.getOrLoadForUser<
       CachedMainSnapshot | null
     >(
@@ -148,7 +172,7 @@ export class MainWarehouseService {
         const result = await this.sheetFeed.fetchSheetRanges(
           user.accessToken,
           spreadsheetId,
-          [MAIN_SUMMARY_RANGE, MAIN_INBOUND_RANGE, MAIN_OUTBOUND_RANGE],
+          [summaryRange, inboundRange, outboundRange],
         );
 
         if (result.status === 'UNAUTHENTICATED') {
@@ -161,15 +185,15 @@ export class MainWarehouseService {
 
         return {
           cachedAt: new Date().toISOString(),
-          tongHopGrid: result.ranges[MAIN_SUMMARY_RANGE] ?? [],
-          nhapKhoGrid: result.ranges[MAIN_INBOUND_RANGE] ?? [],
-          xuatKhoGrid: result.ranges[MAIN_OUTBOUND_RANGE] ?? [],
+          tongHopGrid: result.ranges[summaryRange] ?? [],
+          nhapKhoGrid: result.ranges[inboundRange] ?? [],
+          xuatKhoGrid: result.ranges[outboundRange] ?? [],
         };
       },
       { bypassCache: refresh },
     );
 
-    return { spreadsheetId, snapshot };
+    return { spreadsheetId, summaryDate, snapshot };
   }
 
   private buildPermissionDenied(spreadsheetId: string): {

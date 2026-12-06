@@ -17,7 +17,7 @@ import type {
   RetailWarehouseKpis,
 } from './retail-warehouse.types';
 
-const DEFAULT_DEPARTMENT_HEADERS = [
+export const DEFAULT_DEPARTMENT_HEADERS = [
   'Khoa Khám bệnh',
   'Khoa Nội',
   'Khoa Ngoại',
@@ -38,6 +38,9 @@ const BADGE_MATCHERS: Array<{ badge: RetailNoteBadge; pattern: RegExp }> = [
   { badge: 'TMH', pattern: /\btmh\b|\btai\s*mui\s*hong\b/i },
   { badge: 'Tủ trực', pattern: /\btu\s*truc\b/i },
 ];
+
+export const RETAIL_NOTE_BADGES: readonly RetailNoteBadge[] =
+  BADGE_MATCHERS.map((entry) => entry.badge);
 
 function foldVietnamese(text: string): string {
   return text

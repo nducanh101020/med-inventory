@@ -7,6 +7,13 @@
   "observability": {
     "enabled": true,
   },
+  "kv_namespaces": [
+    {
+      "binding": "MED_CONFIG_KV",
+      // Replace with your production KV namespace ID from `npx wrangler kv namespace create MED_CONFIG_KV`
+      "id": "00000000000000000000000000000000"
+    }
+  ],
   "alias": {
     "@nestjs/microservices": "./worker-optional-stub.mjs",
     "@nestjs/microservices/microservices-module.js": "./worker-optional-stub.mjs",
