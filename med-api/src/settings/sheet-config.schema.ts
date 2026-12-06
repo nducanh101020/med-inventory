@@ -140,3 +140,26 @@ export const updateSheetSettingsSchema = z
 export type ValidatedUpdateSheetSettings = z.infer<
   typeof updateSheetSettingsSchema
 >;
+
+export const storedSheetConfigSchema = z.object({
+  summaryDate: isoDateSchema,
+  updatedAt: z.string().min(1),
+  sheets: z.object({
+    retailWarehouse: z.object({
+      spreadsheetId: z.string().min(1),
+      summaryRange: z.string().min(1),
+      historyRange: z.string().min(1),
+    }),
+    mainWarehouse: z.object({
+      spreadsheetId: z.string().min(1),
+      summaryRange: z.string().min(1),
+      inboundRange: z.string().min(1),
+      outboundRange: z.string().min(1),
+    }),
+    tenders: z.object({
+      spreadsheetId: z.string().min(1),
+      contractsRange: z.string().min(1),
+      itemsRange: z.string().min(1),
+    }),
+  }),
+});

@@ -1,4 +1,4 @@
-import type { RetailNoteBadge } from '../retail-warehouse/retail-warehouse.types';
+import type { RetailNoteBadge } from './sheet-config.constants';
 
 export interface StoredSheetConfig {
   summaryDate: string;
@@ -54,27 +54,5 @@ export interface SheetSettingsResponse {
     cacheTtlMs: number;
     defaultDepartments: readonly string[];
     noteBadges: readonly RetailNoteBadge[];
-  };
-}
-
-export interface UpdateSheetSettingsInput {
-  summaryDate: string;
-  sheets: {
-    retailWarehouse: {
-      spreadsheetLinkOrId: string;
-      summaryRange: string;
-      historyRange: string;
-    };
-    mainWarehouse: {
-      spreadsheetLinkOrId: string;
-      summaryRange: string;
-      inboundRange: string;
-      outboundRange: string;
-    };
-    tenders: {
-      spreadsheetLinkOrId: string;
-      contractsRange: string;
-      itemsRange: string;
-    };
   };
 }

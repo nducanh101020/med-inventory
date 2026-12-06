@@ -5,14 +5,18 @@ import { Test } from '@nestjs/testing';
 import type { Cache } from 'cache-manager';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { appConfig } from '../config';
-import type { KvNamespaceLike } from '../config/worker-env.context';
+import {
+  type KvNamespaceLike,
+  workerEnvStorage,
+} from '../config/worker-env.context';
 import { KvSheetConfigAdapter } from './kv-sheet-config.adapter';
 import {
   normalizeSheetRange,
   parseSpreadsheetInput,
+  updateSheetSettingsSchema,
 } from './sheet-config.schema';
 import { SHEET_CONFIG_PORT } from './sheet-config.port';
-import { SheetConfigService } from './sheet-config.service';
+import { CONFIG_CACHE_KEY, SheetConfigService } from './sheet-config.service';
 
 function createMemoryKv(): KvNamespaceLike & {
   store: Map<string, string>;
@@ -71,86 +75,132 @@ describe('SheetConfigService + KvSheetConfigAdapter', () => {
     process.env.SPREADSHEET_MAIN_ID = origEnv.main;
   });
 
-  it('loads env defaults, caches config in CACHE_MANAGER, updates via KV, and resets cleanly', async () => {
-    process.env.SPREADSHEET_TENDERS_ID = 'tenders-default';
-    process.env.SPREADSHEET_RETAIL_ID = 'retail-default';
-    process.env.SPREADSHEET_MAIN_ID = 'main-default';
-
-    const kv = createMemoryKv();
-    const getSpy = vi.spyOn(kv, 'get');
-    const adapter = new KvSheetConfigAdapter(() => kv);
-
+  async function buildTestingContext() {
     const moduleRef = await Test.createTestingModule({
       imports: [
         ConfigModule.forRoot({ isGlobal: true, load: [appConfig] }),
         CacheModule.register({ ttl: 60_000 }),
       ],
       providers: [
-        { provide: SHEET_CONFIG_PORT, useValue: adapter },
+        { provide: SHEET_CONFIG_PORT, useClass: KvSheetConfigAdapter },
         SheetConfigService,
       ],
     }).compile();
 
-    const service = moduleRef.get(SheetConfigService);
-    const cache = moduleRef.get<Cache>(CACHE_MANAGER);
+    return {
+      service: moduleRef.get(SheetConfigService),
+      cache: moduleRef.get<Cache>(CACHE_MANAGER),
+    };
+  }
+
+  it('loads env defaults, caches config in CACHE_MANAGER, updates via MED_CONFIG_KV, and resets cleanly', async () => {
+    process.env.SPREADSHEET_TENDERS_ID = 'tenders-default';
+    process.env.SPREADSHEET_RETAIL_ID = 'retail-default';
+    process.env.SPREADSHEET_MAIN_ID = 'main-default';
+
+    const kv = createMemoryKv();
+    const getSpy = vi.spyOn(kv, 'get');
+    const { service, cache } = await buildTestingContext();
     const cacheDelSpy = vi.spyOn(cache, 'del');
 
-    const initial = await service.getSettings();
-    expect(initial.source).toBe('env-default');
-    expect(initial.sheets.retailWarehouse.spreadsheetId).toBe('retail-default');
-    expect(initial.sheets.retailWarehouse.url).toBe(
-      'https://docs.google.com/spreadsheets/d/retail-default/edit',
-    );
-    expect(initial.constants.lowStockThreshold).toBe(10);
-    expect(initial.constants.criticalExpiryDays).toBe(90);
-    expect(initial.constants.warningExpiryDays).toBe(180);
-    expect(initial.constants.noteBadges).toEqual([
-      'Da liễu',
-      'RHM',
-      'TMH',
-      'Tủ trực',
-    ]);
+    await workerEnvStorage.run({ env: { MED_CONFIG_KV: kv } }, async () => {
+      const initial = await service.getSettings();
+      expect(initial.source).toBe('env-default');
+      expect(initial.sheets.retailWarehouse.spreadsheetId).toBe(
+        'retail-default',
+      );
+      expect(initial.sheets.retailWarehouse.url).toBe(
+        'https://docs.google.com/spreadsheets/d/retail-default/edit',
+      );
+      expect(initial.constants.lowStockThreshold).toBe(10);
+      expect(initial.constants.criticalExpiryDays).toBe(90);
+      expect(initial.constants.warningExpiryDays).toBe(180);
+      expect(initial.constants.noteBadges).toEqual([
+        'Da liễu',
+        'RHM',
+        'TMH',
+        'Tủ trực',
+      ]);
 
-    // Second read should hit Nest CACHE_MANAGER rather than KV
-    await service.getSettings();
-    expect(getSpy).toHaveBeenCalledTimes(1);
+      // Second read hits Nest CACHE_MANAGER rather than KV
+      await service.getSettings();
+      expect(getSpy).toHaveBeenCalledTimes(1);
 
-    const updated = await service.updateSettings({
-      summaryDate: '2026-12-31',
-      sheets: {
-        retailWarehouse: {
-          spreadsheetLinkOrId:
-            'https://docs.google.com/spreadsheets/d/retail-new-99/edit#gid=1',
-          summaryRange: 'XNT_KHOLE!A3:Z500',
-          historyRange: 'nhap_su_dung kho le!A2:O',
+      const validated = updateSheetSettingsSchema.parse({
+        summaryDate: '2026-12-31',
+        sheets: {
+          retailWarehouse: {
+            spreadsheetLinkOrId:
+              'https://docs.google.com/spreadsheets/d/retail-new-99/edit#gid=1',
+            summaryRange: 'XNT_KHOLE!a3:z500',
+            historyRange: 'nhap_su_dung kho le!A2:O',
+          },
+          mainWarehouse: {
+            spreadsheetLinkOrId: 'main-new-88',
+            summaryRange: 'TongHop!A2:K',
+            inboundRange: 'NhapKho!A1:L',
+            outboundRange: 'XuatKho!A1:L',
+          },
+          tenders: {
+            spreadsheetLinkOrId: 'tenders-new-77',
+            contractsRange: 'Thông tin gói thầu!A1:S',
+            itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+          },
         },
-        mainWarehouse: {
-          spreadsheetLinkOrId: 'main-new-88',
-          summaryRange: 'TongHop!A2:K',
-          inboundRange: 'NhapKho!A1:L',
-          outboundRange: 'XuatKho!A1:L',
-        },
-        tenders: {
-          spreadsheetLinkOrId: 'tenders-new-77',
-          contractsRange: 'Thông tin gói thầu!A1:S',
-          itemsRange: 'Ban nhap thong tin VTTH!A1:N',
-        },
-      },
+      });
+
+      const updated = await service.updateSettings(validated);
+      expect(cacheDelSpy).toHaveBeenCalledWith(CONFIG_CACHE_KEY);
+      expect(updated.source).toBe('kv');
+      expect(updated.summaryDate).toBe('2026-12-31');
+      expect(updated.sheets.retailWarehouse.spreadsheetId).toBe(
+        'retail-new-99',
+      );
+      expect(updated.sheets.retailWarehouse.summaryRange).toBe(
+        'XNT_KHOLE!A3:Z500',
+      );
+      expect(kv.store.has('settings:sheets:v1')).toBe(true);
+
+      const reset = await service.resetSettings();
+      expect(reset.source).toBe('env-default');
+      expect(reset.sheets.retailWarehouse.spreadsheetId).toBe(
+        'retail-default',
+      );
+      expect(kv.store.has('settings:sheets:v1')).toBe(false);
+    });
+  });
+
+  it('safely ignores corrupted KV JSON and transient KV read failures', async () => {
+    process.env.SPREADSHEET_TENDERS_ID = 't-id';
+    process.env.SPREADSHEET_RETAIL_ID = 'r-id';
+    process.env.SPREADSHEET_MAIN_ID = 'm-id';
+
+    const kv = createMemoryKv();
+    kv.store.set('settings:sheets:v1', '{invalid-json');
+    const { service, cache } = await buildTestingContext();
+
+    await workerEnvStorage.run({ env: { MED_CONFIG_KV: kv } }, async () => {
+      const fromCorruptJson = await service.getSettings();
+      expect(fromCorruptJson.source).toBe('env-default');
+      expect(fromCorruptJson.sheets.mainWarehouse.spreadsheetId).toBe('m-id');
     });
 
-    expect(cacheDelSpy).toHaveBeenCalledWith('config:sheets:v1');
-    expect(updated.source).toBe('kv');
-    expect(updated.summaryDate).toBe('2026-12-31');
-    expect(updated.sheets.retailWarehouse.spreadsheetId).toBe('retail-new-99');
-    expect(updated.sheets.retailWarehouse.summaryRange).toBe(
-      'XNT_KHOLE!A3:Z500',
-    );
-    expect(kv.store.has('settings:sheets:v1')).toBe(true);
+    await cache.del(CONFIG_CACHE_KEY);
+    const failingKv: KvNamespaceLike = {
+      get: async () => {
+        throw new Error('KV unavailable');
+      },
+      put: async () => undefined,
+      delete: async () => undefined,
+    };
 
-    const reset = await service.resetSettings();
-    expect(reset.source).toBe('env-default');
-    expect(reset.sheets.retailWarehouse.spreadsheetId).toBe('retail-default');
-    expect(kv.store.has('settings:sheets:v1')).toBe(false);
+    await workerEnvStorage.run(
+      { env: { MED_CONFIG_KV: failingKv } },
+      async () => {
+        const fromKvError = await service.getSettings();
+        expect(fromKvError.source).toBe('env-default');
+      },
+    );
   });
 
   it('falls back to isolated in-memory storage when KV binding is absent', async () => {
@@ -158,40 +208,30 @@ describe('SheetConfigService + KvSheetConfigAdapter', () => {
     process.env.SPREADSHEET_RETAIL_ID = 'r-id';
     process.env.SPREADSHEET_MAIN_ID = 'm-id';
 
-    const adapter = new KvSheetConfigAdapter(() => undefined);
-    const moduleRef = await Test.createTestingModule({
-      imports: [
-        ConfigModule.forRoot({ isGlobal: true, load: [appConfig] }),
-        CacheModule.register({ ttl: 60_000 }),
-      ],
-      providers: [
-        { provide: SHEET_CONFIG_PORT, useValue: adapter },
-        SheetConfigService,
-      ],
-    }).compile();
-
-    const service = moduleRef.get(SheetConfigService);
-    const updated = await service.updateSettings({
-      summaryDate: '2026-11-15',
-      sheets: {
-        retailWarehouse: {
-          spreadsheetLinkOrId: 'r-local',
-          summaryRange: 'XNT_KHOLE!A1:Z',
-          historyRange: 'nhap_su_dung kho le!A1:O',
+    const { service } = await buildTestingContext();
+    const updated = await service.updateSettings(
+      updateSheetSettingsSchema.parse({
+        summaryDate: '2026-11-15',
+        sheets: {
+          retailWarehouse: {
+            spreadsheetLinkOrId: 'r-local',
+            summaryRange: 'XNT_KHOLE!A1:Z',
+            historyRange: 'nhap_su_dung kho le!A1:O',
+          },
+          mainWarehouse: {
+            spreadsheetLinkOrId: 'm-local',
+            summaryRange: 'TongHop!A1:K',
+            inboundRange: 'NhapKho!A1:L',
+            outboundRange: 'XuatKho!A1:L',
+          },
+          tenders: {
+            spreadsheetLinkOrId: 't-local',
+            contractsRange: 'Thông tin gói thầu!A1:S',
+            itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+          },
         },
-        mainWarehouse: {
-          spreadsheetLinkOrId: 'm-local',
-          summaryRange: 'TongHop!A1:K',
-          inboundRange: 'NhapKho!A1:L',
-          outboundRange: 'XuatKho!A1:L',
-        },
-        tenders: {
-          spreadsheetLinkOrId: 't-local',
-          contractsRange: 'Thông tin gói thầu!A1:S',
-          itemsRange: 'Ban nhap thong tin VTTH!A1:N',
-        },
-      },
-    });
+      }),
+    );
 
     expect(updated.source).toBe('kv');
     expect(updated.sheets.mainWarehouse.spreadsheetId).toBe('m-local');

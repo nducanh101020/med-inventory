@@ -1,13 +1,10 @@
 import {
   Inject,
   Injectable,
-  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import type { AuthenticatedUser } from '../auth/authenticated-user.interface';
 import { TokenSessionService } from '../auth/token-session.service';
-import type { AppConfig } from '../config';
 import {
   MAIN_INBOUND_RANGE,
   MAIN_OUTBOUND_RANGE,
@@ -52,15 +49,12 @@ interface CachedMainSnapshot {
 @Injectable()
 export class MainWarehouseService {
   constructor(
-    private readonly configService: ConfigService,
     @Inject(SHEET_FEED_PORT)
     private readonly sheetFeed: SheetFeedPort,
     @Inject(SHEET_CACHE_PORT)
     private readonly sheetCache: SheetCachePort,
     private readonly tokenSessions: TokenSessionService,
-    @Optional()
-    @Inject(SheetConfigService)
-    private readonly sheetConfig?: SheetConfigService,
+    private readonly sheetConfig: SheetConfigService,
   ) {}
 
   async getMainWarehouse(
@@ -139,22 +133,13 @@ export class MainWarehouseService {
     refresh: boolean,
   ): Promise<{
     spreadsheetId: string;
-    summaryDate: string | undefined;
+    summaryDate: string;
     snapshot: CachedMainSnapshot | null;
   }> {
-    const settings = this.sheetConfig
-      ? await this.sheetConfig.getSettings()
-      : null;
-    const spreadsheetId =
-      settings?.sheets.mainWarehouse.spreadsheetId ??
-      this.configService.getOrThrow<AppConfig>('app').spreadsheets.mainId;
-    const summaryRange =
-      settings?.sheets.mainWarehouse.summaryRange ?? MAIN_SUMMARY_RANGE;
-    const inboundRange =
-      settings?.sheets.mainWarehouse.inboundRange ?? MAIN_INBOUND_RANGE;
-    const outboundRange =
-      settings?.sheets.mainWarehouse.outboundRange ?? MAIN_OUTBOUND_RANGE;
-    const summaryDate = settings?.summaryDate;
+    const settings = await this.sheetConfig.getSettings();
+    const { spreadsheetId, summaryRange, inboundRange, outboundRange } =
+      settings.sheets.mainWarehouse;
+    const summaryDate = settings.summaryDate;
 
     if (!spreadsheetId) {
       throw new ServiceUnavailableException(
@@ -162,7 +147,7 @@ export class MainWarehouseService {
       );
     }
 
-    const cacheKey = `main:${spreadsheetId}:${summaryRange}|${inboundRange}|${outboundRange}`;
+    const cacheKey = `main:${spreadsheetId}:${summaryRange}|${inboundRange}|${outboundRange}:${summaryDate}`;
     const snapshot = await this.sheetCache.getOrLoadForUser<
       CachedMainSnapshot | null
     >(

@@ -1,4 +1,10 @@
 import {
+  CRITICAL_EXPIRY_DAYS,
+  DEFAULT_LOW_STOCK_THRESHOLD,
+  getTodayVnIsoDate,
+  WARNING_EXPIRY_DAYS,
+} from '../settings/sheet-config.constants';
+import {
   normalizeCodeKey,
   parseIsoOrVnDate,
   parseVnNumber,
@@ -17,15 +23,7 @@ import type {
   MainWarehouseKpis,
 } from './main-warehouse.types';
 
-export const DEFAULT_LOW_STOCK_THRESHOLD = 10;
-export const CRITICAL_EXPIRY_DAYS = 90;
-export const WARNING_EXPIRY_DAYS = 180;
 const MS_PER_DAY = 86_400_000;
-const VN_UTC_OFFSET_MS = 7 * 3_600_000;
-
-export function getTodayVnIsoDate(): string {
-  return new Date(Date.now() + VN_UTC_OFFSET_MS).toISOString().slice(0, 10);
-}
 
 function isWithinDateRange(
   isoDate: string | null,

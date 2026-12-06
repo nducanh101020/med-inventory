@@ -1,13 +1,10 @@
 import {
   Inject,
   Injectable,
-  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import type { AuthenticatedUser } from '../auth/authenticated-user.interface';
 import { TokenSessionService } from '../auth/token-session.service';
-import type { AppConfig } from '../config';
 import {
   TENDERS_CONTRACTS_RANGE,
   TENDERS_ITEMS_RANGE,
@@ -29,31 +26,23 @@ export { TENDERS_CONTRACTS_RANGE, TENDERS_ITEMS_RANGE };
 @Injectable()
 export class TendersService {
   constructor(
-    private readonly configService: ConfigService,
     @Inject(SHEET_FEED_PORT)
     private readonly sheetFeed: SheetFeedPort,
     @Inject(SHEET_CACHE_PORT)
     private readonly sheetCache: SheetCachePort,
     private readonly tokenSessions: TokenSessionService,
-    @Optional()
-    @Inject(SheetConfigService)
-    private readonly sheetConfig?: SheetConfigService,
+    private readonly sheetConfig: SheetConfigService,
   ) {}
 
   async getTenders(
     user: AuthenticatedUser,
     refresh = false,
   ): Promise<TendersResponse> {
-    const settings = this.sheetConfig
-      ? await this.sheetConfig.getSettings()
-      : null;
-    const spreadsheetId =
-      settings?.sheets.tenders.spreadsheetId ??
-      this.configService.getOrThrow<AppConfig>('app').spreadsheets.tendersId;
-    const contractsRange =
-      settings?.sheets.tenders.contractsRange ?? TENDERS_CONTRACTS_RANGE;
-    const itemsRange =
-      settings?.sheets.tenders.itemsRange ?? TENDERS_ITEMS_RANGE;
+    const {
+      spreadsheetId,
+      contractsRange,
+      itemsRange,
+    } = (await this.sheetConfig.getSettings()).sheets.tenders;
 
     if (!spreadsheetId) {
       throw new ServiceUnavailableException(

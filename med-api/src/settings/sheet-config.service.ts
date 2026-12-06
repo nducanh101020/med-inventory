@@ -5,29 +5,27 @@ import type { Cache } from 'cache-manager';
 import type { AppConfig } from '../config';
 import {
   CRITICAL_EXPIRY_DAYS,
+  DEFAULT_DEPARTMENT_HEADERS,
   DEFAULT_LOW_STOCK_THRESHOLD,
   getTodayVnIsoDate,
-  WARNING_EXPIRY_DAYS,
-} from '../main-warehouse/main-warehouse.parser';
-import {
   MAIN_INBOUND_RANGE,
   MAIN_OUTBOUND_RANGE,
   MAIN_SUMMARY_RANGE,
   RETAIL_HISTORY_RANGE,
+  RETAIL_NOTE_BADGES,
   RETAIL_SUMMARY_RANGE,
   TENDERS_CONTRACTS_RANGE,
   TENDERS_ITEMS_RANGE,
+  WARNING_EXPIRY_DAYS,
 } from './sheet-config.constants';
-import {
-  DEFAULT_DEPARTMENT_HEADERS,
-  RETAIL_NOTE_BADGES,
-} from '../retail-warehouse/retail-warehouse.parser';
-import { buildSpreadsheetUrl, normalizeSheetRange, parseSpreadsheetInput } from './sheet-config.schema';
 import { SHEET_CONFIG_PORT, type SheetConfigPort } from './sheet-config.port';
+import {
+  buildSpreadsheetUrl,
+  type ValidatedUpdateSheetSettings,
+} from './sheet-config.schema';
 import type {
   SheetSettingsResponse,
   StoredSheetConfig,
-  UpdateSheetSettingsInput,
 } from './sheet-config.types';
 
 export const CONFIG_CACHE_KEY = 'config:sheets:v1';
@@ -49,46 +47,28 @@ export class SheetConfigService {
   }
 
   async updateSettings(
-    input: UpdateSheetSettingsInput,
+    input: ValidatedUpdateSheetSettings,
   ): Promise<SheetSettingsResponse> {
     const appCfg = this.configService.getOrThrow<AppConfig>('app');
     const nextStored: StoredSheetConfig = {
-      summaryDate: input.summaryDate.trim(),
+      summaryDate: input.summaryDate,
       updatedAt: new Date().toISOString(),
       sheets: {
         retailWarehouse: {
-          spreadsheetId: parseSpreadsheetInput(
-            input.sheets.retailWarehouse.spreadsheetLinkOrId,
-          ),
-          summaryRange: normalizeSheetRange(
-            input.sheets.retailWarehouse.summaryRange,
-          ),
-          historyRange: normalizeSheetRange(
-            input.sheets.retailWarehouse.historyRange,
-          ),
+          spreadsheetId: input.sheets.retailWarehouse.spreadsheetLinkOrId,
+          summaryRange: input.sheets.retailWarehouse.summaryRange,
+          historyRange: input.sheets.retailWarehouse.historyRange,
         },
         mainWarehouse: {
-          spreadsheetId: parseSpreadsheetInput(
-            input.sheets.mainWarehouse.spreadsheetLinkOrId,
-          ),
-          summaryRange: normalizeSheetRange(
-            input.sheets.mainWarehouse.summaryRange,
-          ),
-          inboundRange: normalizeSheetRange(
-            input.sheets.mainWarehouse.inboundRange,
-          ),
-          outboundRange: normalizeSheetRange(
-            input.sheets.mainWarehouse.outboundRange,
-          ),
+          spreadsheetId: input.sheets.mainWarehouse.spreadsheetLinkOrId,
+          summaryRange: input.sheets.mainWarehouse.summaryRange,
+          inboundRange: input.sheets.mainWarehouse.inboundRange,
+          outboundRange: input.sheets.mainWarehouse.outboundRange,
         },
         tenders: {
-          spreadsheetId: parseSpreadsheetInput(
-            input.sheets.tenders.spreadsheetLinkOrId,
-          ),
-          contractsRange: normalizeSheetRange(
-            input.sheets.tenders.contractsRange,
-          ),
-          itemsRange: normalizeSheetRange(input.sheets.tenders.itemsRange),
+          spreadsheetId: input.sheets.tenders.spreadsheetLinkOrId,
+          contractsRange: input.sheets.tenders.contractsRange,
+          itemsRange: input.sheets.tenders.itemsRange,
         },
       },
     };
@@ -124,9 +104,13 @@ export class SheetConfigService {
     stored: StoredSheetConfig | null,
     appCfg: AppConfig,
   ): SheetSettingsResponse {
-    const retailId = stored?.sheets.retailWarehouse.spreadsheetId ?? appCfg.spreadsheets.retailId;
-    const mainId = stored?.sheets.mainWarehouse.spreadsheetId ?? appCfg.spreadsheets.mainId;
-    const tendersId = stored?.sheets.tenders.spreadsheetId ?? appCfg.spreadsheets.tendersId;
+    const retailId =
+      stored?.sheets.retailWarehouse.spreadsheetId ??
+      appCfg.spreadsheets.retailId;
+    const mainId =
+      stored?.sheets.mainWarehouse.spreadsheetId ?? appCfg.spreadsheets.mainId;
+    const tendersId =
+      stored?.sheets.tenders.spreadsheetId ?? appCfg.spreadsheets.tendersId;
 
     return {
       source: stored ? 'kv' : 'env-default',

@@ -1,13 +1,10 @@
 import {
   Inject,
   Injectable,
-  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import type { AuthenticatedUser } from '../auth/authenticated-user.interface';
 import { TokenSessionService } from '../auth/token-session.service';
-import type { AppConfig } from '../config';
 import {
   RETAIL_HISTORY_RANGE,
   RETAIL_SUMMARY_RANGE,
@@ -51,15 +48,12 @@ interface CachedRetailSnapshot {
 @Injectable()
 export class RetailWarehouseService {
   constructor(
-    private readonly configService: ConfigService,
     @Inject(SHEET_FEED_PORT)
     private readonly sheetFeed: SheetFeedPort,
     @Inject(SHEET_CACHE_PORT)
     private readonly sheetCache: SheetCachePort,
     private readonly tokenSessions: TokenSessionService,
-    @Optional()
-    @Inject(SheetConfigService)
-    private readonly sheetConfig?: SheetConfigService,
+    private readonly sheetConfig: SheetConfigService,
   ) {}
 
   async getRetailWarehouse(
@@ -127,16 +121,9 @@ export class RetailWarehouseService {
     user: AuthenticatedUser,
     refresh: boolean,
   ): Promise<{ spreadsheetId: string; snapshot: CachedRetailSnapshot | null }> {
-    const settings = this.sheetConfig
-      ? await this.sheetConfig.getSettings()
-      : null;
-    const spreadsheetId =
-      settings?.sheets.retailWarehouse.spreadsheetId ??
-      this.configService.getOrThrow<AppConfig>('app').spreadsheets.retailId;
-    const summaryRange =
-      settings?.sheets.retailWarehouse.summaryRange ?? RETAIL_SUMMARY_RANGE;
-    const historyRange =
-      settings?.sheets.retailWarehouse.historyRange ?? RETAIL_HISTORY_RANGE;
+    const { spreadsheetId, summaryRange, historyRange } = (
+      await this.sheetConfig.getSettings()
+    ).sheets.retailWarehouse;
 
     if (!spreadsheetId) {
       throw new ServiceUnavailableException(

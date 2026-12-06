@@ -1,6 +1,4 @@
-import { Inject, Injectable, Optional } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import type { AppConfig } from '../config';
+import { Inject, Injectable } from '@nestjs/common';
 import { SheetConfigService } from '../settings/sheet-config.service';
 import {
   SHEET_CACHE_PORT,
@@ -38,36 +36,22 @@ export interface AuthMeResponse {
 @Injectable()
 export class AuthService {
   constructor(
-    private readonly configService: ConfigService,
     @Inject(SHEET_FEED_PORT)
     private readonly sheetFeed: SheetFeedPort,
     @Inject(SHEET_CACHE_PORT)
     private readonly sheetCache: SheetCachePort,
     private readonly tokenSessions: TokenSessionService,
-    @Optional()
-    @Inject(SheetConfigService)
-    private readonly sheetConfig?: SheetConfigService,
+    private readonly sheetConfig: SheetConfigService,
   ) {}
 
   async getMe(
     user: AuthenticatedUser,
     refresh = false,
   ): Promise<AuthMeResponse> {
-    const resolvedSettings = this.sheetConfig
-      ? await this.sheetConfig.getSettings()
-      : null;
-    const fallbackSpreadsheets =
-      this.configService.getOrThrow<AppConfig>('app').spreadsheets;
-
-    const tendersId =
-      resolvedSettings?.sheets.tenders.spreadsheetId ??
-      fallbackSpreadsheets.tendersId;
-    const retailId =
-      resolvedSettings?.sheets.retailWarehouse.spreadsheetId ??
-      fallbackSpreadsheets.retailId;
-    const mainId =
-      resolvedSettings?.sheets.mainWarehouse.spreadsheetId ??
-      fallbackSpreadsheets.mainId;
+    const resolvedSettings = await this.sheetConfig.getSettings();
+    const tendersId = resolvedSettings.sheets.tenders.spreadsheetId;
+    const retailId = resolvedSettings.sheets.retailWarehouse.spreadsheetId;
+    const mainId = resolvedSettings.sheets.mainWarehouse.spreadsheetId;
 
     const permissions = await this.sheetCache.getOrLoadForUser(
       user.sub,
