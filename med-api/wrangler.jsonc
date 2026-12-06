@@ -21,7 +21,8 @@
     "NODE_ENV": "production",
     "API_PREFIX": "api",
     // Local wrangler dev defaults; override CORS_ORIGINS with your Cloudflare med-ui production URL for deployment
-    "CORS_ORIGINS": "https://med-ui.nducanh1010.workers.dev",
+    // "CORS_ORIGINS": "https://med-ui.nducanh1010.workers.dev",
+    "CORS_ORIGINS": "https://med-ui.pages.dev",
     "LOG_LEVEL": "log",
     "THROTTLE_TTL_MS": "60000",
     "THROTTLE_LIMIT": "100",
