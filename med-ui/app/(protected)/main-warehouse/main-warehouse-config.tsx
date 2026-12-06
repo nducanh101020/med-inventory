@@ -89,7 +89,7 @@ export function createMainWarehouseColumns(
         <button
           type="button"
           onClick={() => onOpenHistory(row.original)}
-          className="max-w-xs text-left font-medium text-primary hover:underline"
+          className="min-w-52 max-w-xs text-left font-medium whitespace-normal break-words text-primary hover:underline"
         >
           {row.original.tenDungChung}
         </button>
@@ -99,15 +99,19 @@ export function createMainWarehouseColumns(
       accessorKey: 'tenThuongMai',
       header: 'Tên thương mại',
       cell: ({ row }) => (
-        <span className="text-muted-foreground">
+        <div className="min-w-36 max-w-56 whitespace-normal break-words text-muted-foreground">
           {row.original.tenThuongMai || '-'}
-        </span>
+        </div>
       ),
     },
     {
       accessorKey: 'specification',
       header: 'Quy cách',
-      cell: ({ row }) => row.original.specification || '-',
+      cell: ({ row }) => (
+        <div className="min-w-28 max-w-48 whitespace-normal break-words">
+          {row.original.specification || '-'}
+        </div>
+      ),
     },
     {
       accessorKey: 'unit',

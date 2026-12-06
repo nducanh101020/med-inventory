@@ -32,7 +32,7 @@ export function createRetailWarehouseColumns(
         <button
           type="button"
           onClick={() => onOpenHistory(row.original)}
-          className="max-w-xs text-left font-medium text-primary hover:underline"
+          className="min-w-52 max-w-xs text-left font-medium whitespace-normal break-words text-primary hover:underline"
         >
           {row.original.name || row.original.idVt || '-'}
         </button>

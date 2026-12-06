@@ -1,12 +1,20 @@
 'use client';
 
-import { DownloadIcon, RefreshCwIcon } from 'lucide-react';
+import {
+  BriefcaseIcon,
+  DownloadIcon,
+  FileSpreadsheetIcon,
+  RefreshCwIcon,
+  WalletIcon,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
   InventoryDataTable,
   SELECT_CONTROL_CLASS,
 } from '@/components/shared/inventory-data-table';
+import { KpiStatCard } from '@/components/shared/kpi-stat-card';
+import { TendersCharts } from '@/components/tenders/tenders-charts';
 import { PermissionDeniedCard } from '@/components/shared/permission-denied-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -201,31 +209,30 @@ export default function TendersPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Tổng số Phần gói thầu</CardDescription>
-            <CardTitle className="text-2xl font-semibold tabular-nums">
-              {formatVnNumber(data.kpis.totalPackages)} phần
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Tổng giá trị hợp đồng</CardDescription>
-            <CardTitle className="text-2xl font-semibold tabular-nums">
-              {formatVnCurrency(data.kpis.totalContractValueVnd)}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Tổng danh mục VTTH theo dõi</CardDescription>
-            <CardTitle className="text-2xl font-semibold tabular-nums">
-              {formatVnNumber(data.kpis.totalItems)} mã
-            </CardTitle>
-          </CardHeader>
-        </Card>
+        <KpiStatCard
+          title="Tổng số Phần gói thầu"
+          value={`${formatVnNumber(data.kpis.totalPackages)} phần`}
+          subtitle={`${formatVnNumber(data.kpis.suppliers.length)} nhà cung cấp tham gia`}
+          icon={<BriefcaseIcon className="size-4" />}
+          tone="primary"
+        />
+        <KpiStatCard
+          title="Tổng giá trị hợp đồng"
+          value={formatVnCurrency(data.kpis.totalContractValueVnd)}
+          subtitle="Tổng giá trị các hợp đồng đã ký"
+          icon={<WalletIcon className="size-4" />}
+          tone="ok"
+        />
+        <KpiStatCard
+          title="Tổng danh mục VTTH theo dõi"
+          value={`${formatVnNumber(data.kpis.totalItems)} mã`}
+          subtitle="Theo dõi tỷ lệ thực hiện từng mã vật tư"
+          icon={<FileSpreadsheetIcon className="size-4" />}
+          tone="default"
+        />
       </div>
+
+      <TendersCharts contracts={data.contracts} items={data.items} />
 
       {data.contracts.length > 0 ? (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">

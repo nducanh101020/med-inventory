@@ -63,7 +63,7 @@ export const TENDER_COLUMNS: InventoryColumnDef<TenderItem>[] = [
     accessorKey: 'description',
     header: 'Danh mục & Đơn vị cung cấp',
     cell: ({ row }) => (
-      <div className="max-w-md space-y-0.5">
+      <div className="flex min-w-64 max-w-md flex-col gap-0.5 whitespace-normal break-words">
         <p className="font-medium text-foreground">{row.original.description}</p>
         <p className="text-xs text-muted-foreground">
           {row.original.supplier}

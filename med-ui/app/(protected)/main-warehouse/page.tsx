@@ -1,13 +1,22 @@
 'use client';
 
-import { DownloadIcon, RefreshCwIcon } from 'lucide-react';
+import {
+  AlertTriangleIcon,
+  DownloadIcon,
+  PackageIcon,
+  PackageXIcon,
+  RefreshCwIcon,
+  WalletIcon,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { MainHistoryDrawer } from '@/components/main-warehouse/main-history-drawer';
+import { MainWarehouseCharts } from '@/components/main-warehouse/main-warehouse-charts';
 import {
   InventoryDataTable,
   SELECT_CONTROL_CLASS,
 } from '@/components/shared/inventory-data-table';
+import { KpiStatCard } from '@/components/shared/kpi-stat-card';
 import { PermissionDeniedCard } from '@/components/shared/permission-denied-card';
 import { Button } from '@/components/ui/button';
 import {
@@ -186,50 +195,67 @@ export default function MainWarehousePage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Tổng mặt hàng (TongHop)</CardDescription>
-            <CardTitle className="text-2xl font-semibold tabular-nums">
-              {formatVnNumber(data.kpis.totalItems)} mã
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Tổng giá trị tồn kho</CardDescription>
-            <CardTitle className="text-2xl font-semibold tabular-nums">
-              {formatVnCurrency(data.kpis.totalClosingValueVnd)}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Hết hạn / Cận date &le; 3 tháng</CardDescription>
-            <CardTitle className="text-2xl font-semibold text-destructive tabular-nums">
-              {formatVnNumber(
-                data.kpis.expiredCount + data.kpis.critical3mCount,
-              )}{' '}
-              mặt hàng
-            </CardTitle>
-            <CardDescription className="text-xs tabular-nums">
-              Hết hạn: {formatVnNumber(data.kpis.expiredCount)} · Cận &le; 3T:{' '}
-              {formatVnNumber(data.kpis.critical3mCount)} · 3–6T:{' '}
-              {formatVnNumber(data.kpis.warning6mCount)}
-            </CardDescription>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Hết hàng (Tồn cuối = 0)</CardDescription>
-            <CardTitle className="text-2xl font-semibold tabular-nums">
-              {formatVnNumber(data.kpis.outOfStockCount)} mặt hàng
-            </CardTitle>
-            <CardDescription className="text-xs tabular-nums">
-              Tồn thấp: {formatVnNumber(data.kpis.lowStockCount)}
-            </CardDescription>
-          </CardHeader>
-        </Card>
+        <KpiStatCard
+          title="Tổng mặt hàng (TongHop)"
+          value={`${formatVnNumber(data.kpis.totalItems)} mã`}
+          subtitle="Bấm thẻ cảnh báo để lọc nhanh bảng bên dưới"
+          icon={<PackageIcon className="size-4" />}
+          tone="primary"
+        />
+        <KpiStatCard
+          title="Tổng giá trị tồn kho"
+          value={formatVnCurrency(data.kpis.totalClosingValueVnd)}
+          subtitle="Tổng giá trị tồn cuối kỳ hiện tại"
+          icon={<WalletIcon className="size-4" />}
+          tone="default"
+        />
+        <KpiStatCard
+          title="Hết hạn / Cận date ≤ 3 tháng"
+          value={`${formatVnNumber(
+            data.kpis.expiredCount + data.kpis.critical3mCount,
+          )} mặt hàng`}
+          subtitle={`Hết hạn: ${formatVnNumber(data.kpis.expiredCount)} · Cận ≤ 3T: ${formatVnNumber(data.kpis.critical3mCount)} · 3–6T: ${formatVnNumber(data.kpis.warning6mCount)}`}
+          icon={<AlertTriangleIcon className="size-4" />}
+          tone={
+            data.kpis.expiredCount + data.kpis.critical3mCount > 0
+              ? 'critical'
+              : 'ok'
+          }
+          progressPercent={
+            data.kpis.totalItems > 0
+              ? ((data.kpis.expiredCount + data.kpis.critical3mCount) /
+                  data.kpis.totalItems) *
+                100
+              : 0
+          }
+          active={selectedExpiry === 'CRITICAL_3M'}
+          onClick={() =>
+            setSelectedExpiry((prev) =>
+              prev === 'CRITICAL_3M' ? 'ALL' : 'CRITICAL_3M',
+            )
+          }
+        />
+        <KpiStatCard
+          title="Hết hàng (Tồn cuối = 0)"
+          value={`${formatVnNumber(data.kpis.outOfStockCount)} mặt hàng`}
+          subtitle={`Tồn thấp: ${formatVnNumber(data.kpis.lowStockCount)} mã`}
+          icon={<PackageXIcon className="size-4" />}
+          tone={data.kpis.outOfStockCount > 0 ? 'warning' : 'ok'}
+          progressPercent={
+            data.kpis.totalItems > 0
+              ? (data.kpis.outOfStockCount / data.kpis.totalItems) * 100
+              : 0
+          }
+          active={selectedStock === 'OUT_OF_STOCK'}
+          onClick={() =>
+            setSelectedStock((prev) =>
+              prev === 'OUT_OF_STOCK' ? 'ALL' : 'OUT_OF_STOCK',
+            )
+          }
+        />
       </div>
+
+      <MainWarehouseCharts items={data.items} kpis={data.kpis} />
 
       <InventoryDataTable
         data={filteredItems}

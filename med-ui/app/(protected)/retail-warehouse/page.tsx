@@ -1,13 +1,22 @@
 'use client';
 
-import { DownloadIcon, RefreshCwIcon } from 'lucide-react';
+import {
+  ActivityIcon,
+  DownloadIcon,
+  LayersIcon,
+  RefreshCwIcon,
+  TrendingUpIcon,
+  WalletIcon,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { RetailHistoryDrawer } from '@/components/retail-warehouse/retail-history-drawer';
+import { RetailWarehouseCharts } from '@/components/retail-warehouse/retail-warehouse-charts';
 import {
   InventoryDataTable,
   SELECT_CONTROL_CLASS,
 } from '@/components/shared/inventory-data-table';
+import { KpiStatCard } from '@/components/shared/kpi-stat-card';
 import { PermissionDeniedCard } from '@/components/shared/permission-denied-card';
 import { Button } from '@/components/ui/button';
 import {
@@ -239,39 +248,40 @@ export default function RetailWarehousePage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Tổng danh mục</CardDescription>
-            <CardTitle className="text-2xl font-semibold tabular-nums">
-              {formatVnNumber(data.kpis.totalItems)} mục
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Tổng số lượng xuất</CardDescription>
-            <CardTitle className="text-2xl font-semibold tabular-nums">
-              {formatVnNumber(data.kpis.totalUsageQty)}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Tổng giá trị sử dụng (VNĐ)</CardDescription>
-            <CardTitle className="text-2xl font-semibold tabular-nums">
-              {formatVnCurrency(data.kpis.totalUsageValueVnd)}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardDescription>Tổng giá trị tồn cuối</CardDescription>
-            <CardTitle className="text-2xl font-semibold tabular-nums">
-              {formatVnCurrency(data.kpis.totalClosingValueVnd)}
-            </CardTitle>
-          </CardHeader>
-        </Card>
+        <KpiStatCard
+          title="Tổng danh mục"
+          value={`${formatVnNumber(data.kpis.totalItems)} mục`}
+          subtitle={`${formatVnNumber(data.kpis.categories.length)} nhóm hàng · ${formatVnNumber(data.kpis.departments.length)} khoa/phòng`}
+          icon={<LayersIcon className="size-4" />}
+          tone="primary"
+        />
+        <KpiStatCard
+          title="Tổng số lượng xuất"
+          value={formatVnNumber(data.kpis.totalUsageQty)}
+          subtitle="Tổng đơn vị xuất sử dụng tại kho lẻ"
+          icon={<ActivityIcon className="size-4" />}
+          tone="default"
+        />
+        <KpiStatCard
+          title="Tổng giá trị sử dụng (VNĐ)"
+          value={formatVnCurrency(data.kpis.totalUsageValueVnd)}
+          subtitle="Giá trị tiêu hao theo kỳ đang lọc"
+          icon={<TrendingUpIcon className="size-4" />}
+          tone="warning"
+        />
+        <KpiStatCard
+          title="Tổng giá trị tồn cuối"
+          value={formatVnCurrency(data.kpis.totalClosingValueVnd)}
+          subtitle="Giá trị tồn kho lẻ hiện tại"
+          icon={<WalletIcon className="size-4" />}
+          tone="ok"
+        />
       </div>
+
+      <RetailWarehouseCharts
+        items={data.items}
+        departments={data.kpis.departments}
+      />
 
       <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-3">
         <label className="flex flex-col gap-1 text-xs">

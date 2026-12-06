@@ -1,12 +1,20 @@
 'use client';
 
 import Link from 'next/link';
+import { useMemo } from 'react';
 import {
+  AlertTriangleIcon,
   ArrowRightIcon,
+  BriefcaseIcon,
   CheckCircle2Icon,
   LockIcon,
   RefreshCwIcon,
+  TrendingUpIcon,
+  WarehouseIcon,
 } from 'lucide-react';
+import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
+import useSWR from 'swr';
+import { KpiStatCard } from '@/components/shared/kpi-stat-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,9 +25,27 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from '@/components/ui/chart';
 import { useAuthMe } from '@/hooks/use-auth-me';
+import { formatVnCurrency, formatVnNumber } from '@/lib/formatters/vn-format';
 import { BUSINESS_MODULE_SCREENS } from '@/lib/nav/screens';
-import type { ScreenPermission } from '@/services/types';
+import type {
+  MainWarehouseResponse,
+  RetailWarehouseResponse,
+  ScreenPermission,
+  TendersResponse,
+} from '@/services/types';
+
+const OVERVIEW_CHART_CONFIG = {
+  value: {
+    label: 'Giá trị (VNĐ)',
+  },
+} satisfies ChartConfig;
 
 function renderPermissionBadge(permission: ScreenPermission | undefined) {
   if (!permission) {
@@ -28,7 +54,7 @@ function renderPermissionBadge(permission: ScreenPermission | undefined) {
   if (permission.status === 'granted') {
     return (
       <Badge variant="secondary" className="gap-1">
-        <CheckCircle2Icon className="size-3.5 text-primary" />
+        <CheckCircle2Icon className="size-3.5 text-status-ok" />
         Đã cấp quyền
       </Badge>
     );
@@ -43,6 +69,50 @@ function renderPermissionBadge(permission: ScreenPermission | undefined) {
 
 export default function DashboardPage() {
   const { authMe, isValidating, refreshPermissions } = useAuthMe();
+  // Subscribe only to already-cached module responses so /dashboard never fires
+  // unrequested spreadsheet fetches on initial mount.
+  const mainQuery = useSWR<MainWarehouseResponse>('/main-warehouse', null);
+  const retailQuery = useSWR<RetailWarehouseResponse>(
+    '/retail-warehouse',
+    null,
+  );
+  const tendersQuery = useSWR<TendersResponse>('/tenders', null);
+
+  const mainKpis =
+    mainQuery.data?.status === 'OK' ? mainQuery.data.kpis : null;
+  const retailKpis =
+    retailQuery.data?.status === 'OK' ? retailQuery.data.kpis : null;
+  const tenderKpis =
+    tendersQuery.data?.status === 'OK' ? tendersQuery.data.kpis : null;
+
+  const comparisonData = useMemo(() => {
+    return [
+      {
+        module: 'Tồn Kho Chính',
+        value: mainKpis?.totalClosingValueVnd ?? 0,
+        fill: 'var(--chart-1)',
+      },
+      {
+        module: 'Tồn Kho Lẻ',
+        value: retailKpis?.totalClosingValueVnd ?? 0,
+        fill: 'var(--chart-2)',
+      },
+      {
+        module: 'Sử dụng Kho Lẻ',
+        value: retailKpis?.totalUsageValueVnd ?? 0,
+        fill: 'var(--chart-3)',
+      },
+      {
+        module: 'Hợp đồng Thầu',
+        value: tenderKpis?.totalContractValueVnd ?? 0,
+        fill: 'var(--chart-4)',
+      },
+    ];
+  }, [mainKpis, retailKpis, tenderKpis]);
+
+  const criticalExpiryCount = mainKpis
+    ? mainKpis.expiredCount + mainKpis.critical3mCount
+    : 0;
 
   return (
     <div className="flex flex-col gap-6">
@@ -52,7 +122,8 @@ export default function DashboardPage() {
             Xin chào, {authMe?.user.name || authMe?.user.email || 'Nhân viên kho'}
           </h2>
           <p className="max-w-[65ch] text-sm text-muted-foreground">
-            Trạng thái quyền xem Google Spreadsheets theo tài khoản Google hiện tại.
+            Tổng quan số liệu tồn kho liên tuyến, tiến độ gói thầu và trạng thái
+            quyền truy cập Google Spreadsheets.
           </p>
         </div>
 
@@ -67,11 +138,134 @@ export default function DashboardPage() {
         </Button>
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiStatCard
+          title="Tồn kho chính"
+          value={
+            mainKpis
+              ? formatVnCurrency(mainKpis.totalClosingValueVnd)
+              : '—'
+          }
+          subtitle={
+            mainKpis
+              ? `${formatVnNumber(mainKpis.totalItems)} mã vật tư đang theo dõi`
+              : 'Đang tải hoặc chưa cấp quyền Kho Chính'
+          }
+          icon={<WarehouseIcon className="size-4" />}
+          tone="primary"
+        />
+        <KpiStatCard
+          title="Cảnh báo date Kho Chính"
+          value={
+            mainKpis ? `${formatVnNumber(criticalExpiryCount)} mặt hàng` : '—'
+          }
+          subtitle={
+            mainKpis
+              ? `Hết hạn: ${formatVnNumber(mainKpis.expiredCount)} · ≤ 3T: ${formatVnNumber(mainKpis.critical3mCount)} · Hết hàng: ${formatVnNumber(mainKpis.outOfStockCount)}`
+              : 'Theo dõi lô hết hạn và cận date ≤ 3 tháng'
+          }
+          icon={<AlertTriangleIcon className="size-4" />}
+          tone={criticalExpiryCount > 0 ? 'critical' : 'ok'}
+          progressPercent={
+            mainKpis && mainKpis.totalItems > 0
+              ? (criticalExpiryCount / mainKpis.totalItems) * 100
+              : undefined
+          }
+        />
+        <KpiStatCard
+          title="Tiêu thụ Kho Lẻ"
+          value={
+            retailKpis
+              ? formatVnCurrency(retailKpis.totalUsageValueVnd)
+              : '—'
+          }
+          subtitle={
+            retailKpis
+              ? `Tồn cuối: ${formatVnCurrency(retailKpis.totalClosingValueVnd)}`
+              : 'Đang tải hoặc chưa cấp quyền Kho Lẻ'
+          }
+          icon={<TrendingUpIcon className="size-4" />}
+          tone="warning"
+        />
+        <KpiStatCard
+          title="Tổng giá trị Gói thầu"
+          value={
+            tenderKpis
+              ? formatVnCurrency(tenderKpis.totalContractValueVnd)
+              : '—'
+          }
+          subtitle={
+            tenderKpis
+              ? `${formatVnNumber(tenderKpis.totalPackages)} phần · ${formatVnNumber(tenderKpis.totalItems)} mã VTTH`
+              : 'Đang tải hoặc chưa cấp quyền Thầu'
+          }
+          icon={<BriefcaseIcon className="size-4" />}
+          tone="ok"
+        />
+      </div>
+
+      <Card className="shadow-xs">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base">
+            So sánh quy mô giá trị các phân hệ (VNĐ)
+          </CardTitle>
+          <CardDescription>
+            Tổng hợp giá trị tồn kho chính, kho lẻ, mức tiêu thụ và hợp đồng
+            gói thầu
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ChartContainer
+            config={OVERVIEW_CHART_CONFIG}
+            className="h-[220px] w-full"
+          >
+            <BarChart
+              data={comparisonData}
+              margin={{ top: 8, right: 16, left: 0, bottom: 0 }}
+            >
+              <CartesianGrid vertical={false} strokeDasharray="3 3" />
+              <XAxis
+                dataKey="module"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+              />
+              <YAxis
+                tickLine={false}
+                axisLine={false}
+                tickFormatter={(val) =>
+                  Number(val) >= 1_000_000_000
+                    ? `${(Number(val) / 1_000_000_000).toFixed(1)}B`
+                    : Number(val) >= 1_000_000
+                      ? `${Math.round(Number(val) / 1_000_000)}M`
+                      : formatVnNumber(Number(val))
+                }
+              />
+              <ChartTooltip
+                content={
+                  <ChartTooltipContent
+                    formatter={(val) => formatVnCurrency(Number(val))}
+                  />
+                }
+              />
+              <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={64}>
+                {comparisonData.map((entry) => (
+                  <Cell key={entry.module} fill={entry.fill} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ChartContainer>
+        </CardContent>
+      </Card>
+
       <div className="grid gap-4 md:grid-cols-3">
         {BUSINESS_MODULE_SCREENS.map((card) => {
           const permission = authMe?.permissions[card.permissionKey];
           return (
-            <Card key={card.id} className="flex flex-col justify-between">
+            <Card
+              key={card.id}
+              className="flex flex-col justify-between shadow-xs"
+            >
               <CardHeader className="space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <CardTitle className="text-base">{card.headerTitle}</CardTitle>
@@ -106,16 +300,6 @@ export default function DashboardPage() {
           );
         })}
       </div>
-
-      <Card className="border-dashed">
-        <CardHeader>
-          <CardTitle className="text-base">Khung KPI Tổng Quan (Màn hình 1)</CardTitle>
-          <CardDescription className="max-w-[65ch]">
-            Khu vực tổng hợp KPI tồn kho, biến động giá trị và cảnh báo liên kho đang
-            chờ cập nhật đặc tả nghiệp vụ chi tiết trước khi kết nối API riêng.
-          </CardDescription>
-        </CardHeader>
-      </Card>
     </div>
   );
 }

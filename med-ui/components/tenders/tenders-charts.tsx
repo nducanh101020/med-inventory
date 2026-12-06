@@ -1,0 +1,203 @@
+'use client';
+
+import { useMemo } from 'react';
+import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from '@/components/ui/chart';
+import { formatVnCurrency, formatVnNumber } from '@/lib/formatters/vn-format';
+import type { TenderContract, TenderItem } from '@/services/types';
+
+const CONTRACT_CHART_CONFIG = {
+  contractValue: {
+    label: 'Giá trị HĐ',
+    color: 'var(--chart-1)',
+  },
+  acceptedValue: {
+    label: 'Đã nghiệm thu',
+    color: 'var(--chart-4)',
+  },
+} satisfies ChartConfig;
+
+const PROGRESS_CHART_CONFIG = {
+  count: {
+    label: 'Số mã VTTH',
+  },
+} satisfies ChartConfig;
+
+export function TendersCharts({
+  contracts,
+  items,
+}: {
+  contracts: TenderContract[];
+  items: TenderItem[];
+}) {
+  const contractChartData = useMemo(() => {
+    return contracts.slice(0, 8).map((c) => ({
+      partCode: c.partCode,
+      contractValue: c.contractValueVnd ?? 0,
+      acceptedValue: c.acceptedValueVnd ?? 0,
+    }));
+  }, [contracts]);
+
+  const progressDistribution = useMemo(() => {
+    let zero = 0;
+    let under50 = 0;
+    let mid50to80 = 0;
+    let over80 = 0;
+    let unknown = 0;
+
+    for (const item of items) {
+      if (item.executedPercent === null || Number.isNaN(item.executedPercent)) {
+        unknown += 1;
+      } else if (item.executedPercent <= 0) {
+        zero += 1;
+      } else if (item.executedPercent < 50) {
+        under50 += 1;
+      } else if (item.executedPercent < 80) {
+        mid50to80 += 1;
+      } else {
+        over80 += 1;
+      }
+    }
+
+    return [
+      { bucket: 'Chưa TH (0%)', count: zero, fill: 'var(--muted-foreground)' },
+      { bucket: '< 50%', count: under50, fill: 'var(--chart-2)' },
+      { bucket: '50–79%', count: mid50to80, fill: 'var(--chart-3)' },
+      { bucket: '≥ 80%', count: over80, fill: 'var(--chart-5)' },
+      ...(unknown > 0
+        ? [{ bucket: 'Chưa rõ', count: unknown, fill: 'var(--border)' }]
+        : []),
+    ];
+  }, [items]);
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Card className="shadow-xs">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base">
+            Giá trị hợp đồng vs Nghiệm thu theo Phần
+          </CardTitle>
+          <CardDescription>
+            So sánh quy mô gói thầu và giá trị đã nghiệm thu (VNĐ)
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {contractChartData.length === 0 ? (
+            <div className="flex h-[220px] items-center justify-center text-sm text-muted-foreground">
+              Chưa có dữ liệu hợp đồng gói thầu.
+            </div>
+          ) : (
+            <ChartContainer
+              config={CONTRACT_CHART_CONFIG}
+              className="h-[220px] w-full"
+            >
+              <BarChart
+                data={contractChartData}
+                margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+              >
+                <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                <XAxis
+                  dataKey="partCode"
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={8}
+                />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(val) =>
+                    Number(val) >= 1_000_000_000
+                      ? `${(Number(val) / 1_000_000_000).toFixed(1)}B`
+                      : Number(val) >= 1_000_000
+                        ? `${Math.round(Number(val) / 1_000_000)}M`
+                        : formatVnNumber(Number(val))
+                  }
+                />
+                <ChartTooltip
+                  content={
+                    <ChartTooltipContent
+                      formatter={(val) => formatVnCurrency(Number(val))}
+                    />
+                  }
+                />
+                <Bar
+                  dataKey="contractValue"
+                  fill="var(--chart-1)"
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={28}
+                />
+                <Bar
+                  dataKey="acceptedValue"
+                  fill="var(--chart-4)"
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={28}
+                />
+              </BarChart>
+            </ChartContainer>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="shadow-xs">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-base">
+            Phân bổ tiến độ thực hiện VTTH
+          </CardTitle>
+          <CardDescription>
+            Số mã vật tư theo mức % đã thực hiện (nhóm ≥ 80% cần chú ý sắp hết
+            hạn mức)
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ChartContainer
+            config={PROGRESS_CHART_CONFIG}
+            className="h-[220px] w-full"
+          >
+            <BarChart
+              data={progressDistribution}
+              margin={{ top: 8, right: 12, left: -12, bottom: 0 }}
+            >
+              <CartesianGrid vertical={false} strokeDasharray="3 3" />
+              <XAxis
+                dataKey="bucket"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={8}
+              />
+              <YAxis
+                tickLine={false}
+                axisLine={false}
+                allowDecimals={false}
+                tickFormatter={(val) => formatVnNumber(Number(val))}
+              />
+              <ChartTooltip
+                content={
+                  <ChartTooltipContent
+                    formatter={(val) => `${formatVnNumber(Number(val))} mã`}
+                  />
+                }
+              />
+              <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={52}>
+                {progressDistribution.map((entry) => (
+                  <Cell key={entry.bucket} fill={entry.fill} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ChartContainer>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

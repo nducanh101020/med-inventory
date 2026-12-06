@@ -73,12 +73,18 @@ export default function LoginPage() {
       : null);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-4 py-12">
-      <Card className="w-full max-w-md border-border/70 shadow-sm">
-        <CardHeader className="space-y-2">
+    <main className="relative flex min-h-screen items-center justify-center bg-background px-4 py-12">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_top,color-mix(in_srgb,var(--primary)_8%,transparent),transparent_60%)]"
+      />
+      <Card className="relative w-full max-w-md border-border shadow-sm">
+        <CardHeader className="flex flex-col gap-2">
           <div className="flex items-center gap-2 text-primary">
-            <ShieldCheckIcon className="size-5" />
-            <span className="text-xs font-medium uppercase tracking-wider">
+            <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10">
+              <ShieldCheckIcon className="size-4" />
+            </div>
+            <span className="text-xs font-semibold tracking-wider uppercase">
               Med Inventory
             </span>
           </div>
@@ -90,7 +96,7 @@ export default function LoginPage() {
           </CardDescription>
         </CardHeader>
 
-        <CardContent className="space-y-4">
+        <CardContent className="flex flex-col gap-4">
           {activeAlert ? (
             <div
               role="alert"

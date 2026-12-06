@@ -75,7 +75,7 @@ function RangeFieldRow({
   const inlineError = getRangeValidationError(validationLabel, value);
 
   return (
-    <div className="space-y-2 rounded-lg border bg-background/60 p-3">
+    <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3">
       <div className="grid gap-3 sm:grid-cols-12">
         <div className="sm:col-span-6">
           <Label htmlFor={tabId} className="text-xs text-muted-foreground">

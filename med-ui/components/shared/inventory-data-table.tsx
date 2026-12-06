@@ -155,12 +155,12 @@ export function InventoryDataTable<TData extends RowData>({
 
       <div
         className={cn(
-          'overflow-x-auto rounded-lg border border-border bg-card transition-opacity duration-150',
+          'overflow-x-auto rounded-lg border border-border bg-card shadow-xs transition-opacity duration-150',
           isSearchPending ? 'opacity-70' : 'opacity-100',
         )}
       >
         <Table>
-          <TableHeader className="sticky top-0 z-10 bg-secondary shadow-[0_1px_0_oklch(0%_0_0/0.04)]">
+          <TableHeader className="sticky top-0 z-10 bg-muted/90 backdrop-blur-xs">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
