@@ -2,6 +2,7 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import Script from 'next/script';
 
 import './globals.css';
+import { SmoothScrollProvider } from '@/components/smooth-scroll-provider';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -31,8 +32,10 @@ export default function RootLayout({
       <body>
         <ThemeProvider>
           <AuthProvider>
-            <TooltipProvider>{children}</TooltipProvider>
-            <Toaster />
+            <SmoothScrollProvider>
+              <TooltipProvider>{children}</TooltipProvider>
+              <Toaster />
+            </SmoothScrollProvider>
           </AuthProvider>
         </ThemeProvider>
         <Script
