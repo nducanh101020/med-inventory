@@ -14,7 +14,10 @@ interface BatchGetResponse {
 
 @Injectable()
 export class GoogleSheetsFeedAdapter implements SheetFeedPort {
-  constructor(private readonly fetchFn: typeof fetch = globalThis.fetch) {}
+  constructor(
+    private readonly fetchFn: typeof fetch = (...args) =>
+      globalThis.fetch(...args),
+  ) {}
 
   async fetchSheetRanges(
     accessToken: string,
@@ -89,8 +92,9 @@ export class GoogleSheetsFeedAdapter implements SheetFeedPort {
     accessToken: string,
     operation: string,
   ): Promise<Response> {
+    const doFetch = this.fetchFn;
     try {
-      return await this.fetchFn(url, {
+      return await doFetch(url, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
     } catch (error) {

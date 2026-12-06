@@ -12,12 +12,16 @@ interface GoogleUserInfoPayload {
 
 @Injectable()
 export class GoogleTokenVerifierAdapter implements GoogleTokenVerifierPort {
-  constructor(private readonly fetchFn: typeof fetch = globalThis.fetch) {}
+  constructor(
+    private readonly fetchFn: typeof fetch = (...args) =>
+      globalThis.fetch(...args),
+  ) {}
 
   async verify(accessToken: string): Promise<VerifiedGoogleUser | null> {
     let response: Response;
+    const doFetch = this.fetchFn;
     try {
-      response = await this.fetchFn(
+      response = await doFetch(
         'https://www.googleapis.com/oauth2/v3/userinfo',
         {
           headers: { Authorization: `Bearer ${accessToken}` },
