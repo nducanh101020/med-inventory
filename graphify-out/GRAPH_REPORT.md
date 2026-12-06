@@ -1,7 +1,7 @@
 # Graph Report - bold-wolverine  (2026-12-06)
 
 ## Corpus Check
-- 366 files · ~148,276 words
+- 366 files · ~148,378 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 17 file(s) not represented in the graph (top: (none) 11, .css 2, .example 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a306da59`
+- Built from commit: `d2e002d2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -270,10 +270,10 @@
   GUIDANCE.md → med-api/src/sheets/sheet-feed.port.ts
 - `Further Notes` --references--> `createNestHttpServer()`  [INFERRED]
   .scratch/med-api-core/spec.md → med-api/src/worker.ts
+- `Implementation Decisions` --references--> `GoogleSheetsFeedAdapter`  [INFERRED]
+  .scratch/med-api-core/spec.md → med-api/src/sheets/google-sheets-feed.adapter.ts
 - `01: SheetConfigService trên Cloudflare KV + Nest Cache & API `/settings/sheets`` --references--> `SheetConfigService`  [INFERRED]
   .scratch/sheet-settings/issues/01-sheet-config-kv-and-api.md → med-api/src/settings/sheet-config.service.ts
-- `Architecture & Backend Plan (`med-api`)` --references--> `SheetConfigService`  [INFERRED]
-  .scratch/sheet-settings/spec.md → med-api/src/settings/sheet-config.service.ts
 
 ## Import Cycles
 - None detected.
@@ -747,10 +747,10 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `Màn Hình 2: Quản Lý Kho Lẻ` be split into smaller, more focused modules?**
   _Cohesion score 0.11462450592885376 - nodes in this community are weakly interconnected._
 - **Why does `Step 5: Map Component Recipes to Variants` connect `Design Systems from DESIGN.md` to `main-history-drawer.tsx`, `react`, `settings/page.tsx`?**
-  _High betweenness centrality (0.093) - this node is a cross-community bridge._
+  _High betweenness centrality (0.094) - this node is a cross-community bridge._
 - **Should `app.module.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.14736842105263157 - nodes in this community are weakly interconnected._
 - **Why does `@nestjs/common` connect `app.module.ts` to `sheet-config.service.spec.ts`, `app.module.ts`, `@nestjs/common`, `retail-warehouse.controller.ts`, `dependencies`, `sheet-config.service.ts`, `GoogleSheetsFeedAdapter`, `app.module.ts`, `med-api/package.json`, `sheet-config.service.spec.ts`, `main-warehouse.controller.ts`, `@nestjs/common`?**
-  _High betweenness centrality (0.078) - this node is a cross-community bridge._
+  _High betweenness centrality (0.070) - this node is a cross-community bridge._
 - **Should `main-warehouse/page.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.14482758620689656 - nodes in this community are weakly interconnected._
