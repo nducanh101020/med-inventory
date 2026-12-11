@@ -9,7 +9,6 @@ import {
   LayoutDashboardIcon,
   PackageIcon,
   SettingsIcon,
-  ShieldCheckIcon,
   WarehouseIcon,
 } from 'lucide-react';
 import { NavMain, type NavMainItem } from '@/components/nav-main';
@@ -99,11 +98,16 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
-              className="data-[slot=sidebar-menu-button]:p-1.5!"
+              className="h-auto! data-[slot=sidebar-menu-button]:p-1!"
               render={<Link href="/dashboard" />}
             >
-              <ShieldCheckIcon className="size-5! text-primary" />
-              <span className="text-base font-semibold">Med Inventory</span>
+              <div className="flex w-full items-center justify-center rounded-lg border border-border/60 bg-white px-2 py-1.5">
+                <img
+                  src="/med-logo.png"
+                  alt="Med Inventory - Bệnh viện Đa khoa Y học Cổ truyền Hà Nội"
+                  className="h-8 w-auto max-w-full object-contain"
+                />
+              </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
