@@ -9,12 +9,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
@@ -148,21 +148,24 @@ function RetailHistoryDrawerBody({
 
   return (
     <>
-      <SheetHeader className="border-b pb-4">
+      <DialogHeader className="border-b px-6 py-4">
         <div className="flex flex-wrap items-center gap-2 pr-8">
           <span className="font-mono text-xs text-muted-foreground tabular-nums">
             ID VT: {displayItem.idVt}
           </span>
           <Badge variant="outline">{displayItem.category}</Badge>
         </div>
-        <SheetTitle className="text-lg">{displayItem.name}</SheetTitle>
-        <SheetDescription className="max-w-[65ch] tabular-nums">
+        <DialogTitle className="text-lg">{displayItem.name}</DialogTitle>
+        <DialogDescription className="max-w-[65ch] tabular-nums">
           ĐVT: {displayItem.unit || '-'} · Đơn giá:{' '}
           {formatVnCurrency(displayItem.unitPriceVnd)}
-        </SheetDescription>
-      </SheetHeader>
+        </DialogDescription>
+      </DialogHeader>
 
-      <div className="flex flex-col gap-5 p-4">
+      <div
+        className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-4"
+        data-lenis-prevent
+      >
         <div className="grid grid-cols-2 gap-2 rounded-lg border bg-secondary/40 p-3 text-xs tabular-nums sm:grid-cols-4">
           <div>
             <p className="text-muted-foreground">Tồn đầu kỳ</p>
@@ -253,6 +256,7 @@ function RetailHistoryDrawerBody({
             onClick={() => void refreshHistory()}
           >
             <RefreshCwIcon
+              data-icon="inline-start"
               className={isValidating ? 'animate-spin' : undefined}
             />
             Làm mới
@@ -283,7 +287,7 @@ function RetailHistoryDrawerBody({
           />
         ) : data?.status === 'OK' ? (
           <div className="flex flex-col gap-6">
-            <section className="space-y-3">
+            <section className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-semibold">
@@ -303,7 +307,7 @@ function RetailHistoryDrawerBody({
                   disabled={isExporting || visibleTransactions.length === 0}
                   onClick={() => void handleExportHistory()}
                 >
-                  <DownloadIcon />
+                  <DownloadIcon data-icon="inline-start" />
                   Xuất lịch sử chi tiết
                 </Button>
               </div>
@@ -393,7 +397,7 @@ function RetailHistoryDrawerBody({
               </div>
             </section>
 
-            <section className="space-y-3">
+            <section className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold">
                   Phân bổ theo Khoa / Phòng (XNT_KHOLE)
@@ -463,7 +467,7 @@ export function RetailHistoryDrawer({
   onClose,
 }: RetailHistoryDrawerProps) {
   return (
-    <Sheet
+    <Dialog
       open={Boolean(selectedItem)}
       onOpenChange={(open) => {
         if (!open) {
@@ -471,9 +475,8 @@ export function RetailHistoryDrawer({
         }
       }}
     >
-      <SheetContent
-        side="right"
-        className="w-full overflow-y-auto sm:max-w-3xl"
+      <DialogContent
+        className="flex max-h-[88vh] w-[95vw] flex-col gap-0 overflow-hidden p-0 sm:max-w-6xl"
         data-lenis-prevent
       >
         {selectedItem ? (
@@ -483,7 +486,7 @@ export function RetailHistoryDrawer({
             departments={departments}
           />
         ) : null}
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }

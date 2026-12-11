@@ -277,6 +277,10 @@ describe('/retail-warehouse Screen 2 end-to-end behavior', () => {
         'https://api.example.test/api/v1/retail-warehouse/DMC%20013/history',
         expect.anything(),
       );
+      expect(screen.getByRole('dialog')).toHaveAttribute(
+        'data-slot',
+        'dialog-content',
+      );
       expect(
         screen.getByText('Tủ trực RHM và TMH phòng khám Ngũ Quan'),
       ).toBeInTheDocument();
@@ -304,6 +308,10 @@ describe('/retail-warehouse Screen 2 end-to-end behavior', () => {
       'RHM',
     );
     await waitFor(() => {
+      expect(screen.getByRole('dialog')).toHaveAttribute(
+        'data-slot',
+        'dialog-content',
+      );
       expect(
         screen.getByText('Tủ trực RHM và TMH phòng khám Ngũ Quan'),
       ).toBeInTheDocument();

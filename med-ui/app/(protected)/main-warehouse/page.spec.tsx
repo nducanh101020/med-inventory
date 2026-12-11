@@ -235,6 +235,10 @@ describe('/main-warehouse Screen 3 end-to-end behavior', () => {
         'https://api.example.test/api/v1/main-warehouse/B%E1%BB%98%20001/history',
         expect.anything(),
       );
+      expect(screen.getByRole('dialog')).toHaveAttribute(
+        'data-slot',
+        'dialog-content',
+      );
       expect(screen.getByText('0098-A')).toBeInTheDocument();
     });
 

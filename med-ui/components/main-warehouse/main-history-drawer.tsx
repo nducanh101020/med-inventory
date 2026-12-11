@@ -8,12 +8,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
@@ -97,7 +97,7 @@ function HistorySummaryToolbar({
         disabled={disabled}
         onClick={onExport}
       >
-        <DownloadIcon />
+        <DownloadIcon data-icon="inline-start" />
         {exportLabel}
       </Button>
     </div>
@@ -170,7 +170,7 @@ function MainHistoryDrawerBody({
 
   return (
     <>
-      <SheetHeader className="border-b pb-4">
+      <DialogHeader className="border-b px-6 py-4">
         <div className="flex flex-wrap items-center gap-2 pr-8">
           <span className="font-mono text-xs text-muted-foreground tabular-nums">
             Mã VT: {displayItem.maVt || '-'}
@@ -181,16 +181,19 @@ function MainHistoryDrawerBody({
             {formatExpiryBadgeText(displayItem)}
           </Badge>
         </div>
-        <SheetTitle className="text-lg">{displayItem.tenDungChung}</SheetTitle>
-        <SheetDescription className="max-w-[65ch]">
+        <DialogTitle className="text-lg">{displayItem.tenDungChung}</DialogTitle>
+        <DialogDescription className="max-w-[65ch]">
           {displayItem.tenThuongMai
             ? `Tên thương mại: ${displayItem.tenThuongMai} · ĐVT: ${displayItem.unit || '-'}`
             : `ĐVT: ${displayItem.unit || '-'}`}
-        </SheetDescription>
-      </SheetHeader>
+        </DialogDescription>
+      </DialogHeader>
 
-      <div className="flex flex-col gap-4 p-4">
-        <div className="grid grid-cols-2 gap-2 rounded-lg border bg-secondary/40 p-3 text-xs tabular-nums sm:grid-cols-4">
+      <div
+        className="flex flex-1 flex-col gap-4 overflow-y-auto px-6 py-4"
+        data-lenis-prevent
+      >
+        <div className="grid grid-cols-2 gap-3 rounded-lg border bg-secondary/40 p-3 text-xs tabular-nums sm:grid-cols-4">
           <div>
             <p className="text-muted-foreground">Tồn đầu</p>
             <p className="font-mono font-semibold">
@@ -256,6 +259,7 @@ function MainHistoryDrawerBody({
             onClick={() => void refreshHistory()}
           >
             <RefreshCwIcon
+              data-icon="inline-start"
               className={isValidating ? 'animate-spin' : undefined}
             />
             Làm mới
@@ -295,7 +299,7 @@ function MainHistoryDrawerBody({
             </TabsList>
 
             <Activity mode={activeTab === 'inbound' ? 'visible' : 'hidden'}>
-              <div className="mt-3 space-y-3" role="tabpanel">
+              <div className="mt-3 flex flex-col gap-3" role="tabpanel">
                 <HistorySummaryToolbar
                   countLabel="Số lần nhập"
                   qtyLabel="Tổng SL nhập"
@@ -375,7 +379,7 @@ function MainHistoryDrawerBody({
             </Activity>
 
             <Activity mode={activeTab === 'outbound' ? 'visible' : 'hidden'}>
-              <div className="mt-3 space-y-3" role="tabpanel">
+              <div className="mt-3 flex flex-col gap-3" role="tabpanel">
                 <HistorySummaryToolbar
                   countLabel="Số lần xuất"
                   qtyLabel="Tổng SL xuất"
@@ -455,7 +459,7 @@ export function MainHistoryDrawer({
   onClose,
 }: MainHistoryDrawerProps) {
   return (
-    <Sheet
+    <Dialog
       open={Boolean(selectedItem)}
       onOpenChange={(open) => {
         if (!open) {
@@ -463,9 +467,8 @@ export function MainHistoryDrawer({
         }
       }}
     >
-      <SheetContent
-        side="right"
-        className="w-full overflow-y-auto sm:max-w-3xl"
+      <DialogContent
+        className="flex max-h-[88vh] w-[95vw] flex-col gap-0 overflow-hidden p-0 sm:max-w-6xl"
         data-lenis-prevent
       >
         {selectedItem ? (
@@ -474,7 +477,7 @@ export function MainHistoryDrawer({
             selectedItem={selectedItem}
           />
         ) : null}
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }
