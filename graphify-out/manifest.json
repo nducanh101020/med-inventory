@@ -1284,9 +1284,9 @@
     "semantic_hash": ""
   },
   "med-ui/package.json": {
-    "mtime": 1796607714.3594682,
-    "seen": 1796979545.5362785,
-    "ast_hash": "ae96548d807ca83c71f0777005cede6c",
+    "mtime": 1796981369.8639884,
+    "seen": 1796981477.5857785,
+    "ast_hash": "6c17160a6fe0c3f6fc2b5656966239d9",
     "semantic_hash": ""
   },
   "med-ui/postcss.config.mjs": {
@@ -2010,9 +2010,9 @@
     "semantic_hash": ""
   },
   "med-ui/app/(protected)/main-warehouse/page.spec.tsx": {
-    "mtime": 1796607714.3073072,
-    "seen": 1796979545.5359354,
-    "ast_hash": "7988fd51ecb0e92b584de4e7c41c6aa3",
+    "mtime": 1796980497.0004807,
+    "seen": 1796981477.5857785,
+    "ast_hash": "e5857e0bc6f242847fa18406665cd66e",
     "semantic_hash": ""
   },
   "med-ui/app/(protected)/main-warehouse/page.tsx": {
@@ -2028,9 +2028,9 @@
     "semantic_hash": ""
   },
   "med-ui/components/main-warehouse/main-history-drawer.tsx": {
-    "mtime": 1796607714.3189352,
-    "seen": 1796979545.5359354,
-    "ast_hash": "d2e1a579bd67ccc7a4d55150f70c5835",
+    "mtime": 1796980521.85391,
+    "seen": 1796981477.5857785,
+    "ast_hash": "1f390176b6f301f4860e87b5bf10fbd1",
     "semantic_hash": ""
   },
   "med-ui/components/shared/numeric-cell.tsx": {
@@ -2052,9 +2052,9 @@
     "semantic_hash": ""
   },
   "med-ui/app/(protected)/retail-warehouse/page.spec.tsx": {
-    "mtime": 1796974558.891338,
-    "seen": 1796979545.5359354,
-    "ast_hash": "47fb01178c54c404b503f1acac03894f",
+    "mtime": 1796980736.2408814,
+    "seen": 1796981477.5857785,
+    "ast_hash": "cc803b542b3b88bfb91d4b152e911062",
     "semantic_hash": ""
   },
   "med-ui/app/(protected)/retail-warehouse/page.tsx": {
@@ -2076,9 +2076,9 @@
     "semantic_hash": ""
   },
   "med-ui/components/retail-warehouse/retail-history-drawer.tsx": {
-    "mtime": 1796607714.3213656,
-    "seen": 1796979545.5359354,
-    "ast_hash": "e210dc4ab3c0ad26a9ef203f85c52b97",
+    "mtime": 1796980831.0022273,
+    "seen": 1796981477.5857785,
+    "ast_hash": "a928d59c2af510ebb3eace31da174211",
     "semantic_hash": ""
   },
   "med-ui/hooks/use-retail-warehouse.ts": {
@@ -2313,6 +2313,12 @@
     "mtime": 1796607714.1661196,
     "seen": 1796979545.5362785,
     "ast_hash": "b701110b2bd01aba4b322c538135d536",
+    "semantic_hash": ""
+  },
+  "med-ui/components/ui/dialog.tsx": {
+    "mtime": 1796980474.7485366,
+    "seen": 1796981477.5857785,
+    "ast_hash": "140a6a27b4baf69a6ce2cb1f626ab43e",
     "semantic_hash": ""
   },
   "med-api/package-lock.json": {
