@@ -24,7 +24,7 @@ import {
 } from '@/components/ui/sidebar';
 import { useAuthMe } from '@/hooks/use-auth-me';
 import { useAuth } from '@/lib/auth/auth-context';
-import { APP_SCREENS, type AppScreenDefinition } from '@/lib/nav/screens';
+import { SIDEBAR_SCREENS, type AppScreenDefinition } from '@/lib/nav/screens';
 
 const SCREEN_ICONS: Record<AppScreenDefinition['id'], React.ReactNode> = {
   dashboard: <LayoutDashboardIcon />,
@@ -43,7 +43,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   const navItems = React.useMemo<NavMainItem[]>(
     () =>
-      APP_SCREENS.map((screen) => ({
+      SIDEBAR_SCREENS.map((screen) => ({
         title: screen.title,
         url: screen.href,
         icon: SCREEN_ICONS[screen.id],

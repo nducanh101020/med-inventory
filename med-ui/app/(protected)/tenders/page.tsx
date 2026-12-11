@@ -7,7 +7,7 @@ import {
   RefreshCwIcon,
   WalletIcon,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
   InventoryDataTable,
@@ -39,12 +39,17 @@ import {
 } from '@/lib/formatters/vn-format';
 import type { TenderItem } from '@/services/types';
 import {
+  clampProposedQty,
   FULL_TENDERS_EXCEL_COLUMNS,
   getTenderSearchableText,
   matchesPercentFilter,
   type PercentOperator,
+  PROPOSED_TENDERS_EXCEL_COLUMNS,
+  type ProposedTenderExportRow,
   SLIM_CATALOG_EXCEL_COLUMNS,
-  TENDER_COLUMNS,
+  TENDER_CHECKLIST_COLUMNS,
+  type TenderSelectableItem,
+  TenderSelectionContext,
 } from './tenders-config';
 
 export default function TendersPage() {
@@ -58,13 +63,27 @@ export default function TendersPage() {
   );
   const [percentOperator, setPercentOperator] = useState<PercentOperator>('>=');
   const [percentThreshold, setPercentThreshold] = useState('');
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set());
+  const [proposedQtyByKey, setProposedQtyByKey] = useState<
+    Record<string, number | ''>
+  >({});
+  const [clampedWarningByKey, setClampedWarningByKey] = useState<
+    Record<string, boolean>
+  >({});
   const [isExporting, setIsExporting] = useState(false);
 
-  const filteredItems = useMemo(() => {
+  const selectableItems = useMemo<TenderSelectableItem[]>(() => {
     if (!data || data.status !== 'OK') {
       return [];
     }
-    return data.items.filter((item) => {
+    return data.items.map((item, index) => ({
+      ...item,
+      rowKey: `${item.partCode}::${item.code}::${index}`,
+    }));
+  }, [data]);
+
+  const filteredItems = useMemo(() => {
+    return selectableItems.filter((item) => {
       if (selectedPart !== 'ALL' && item.partCode !== selectedPart) {
         return false;
       }
@@ -84,13 +103,110 @@ export default function TendersPage() {
       );
     });
   }, [
-    data,
+    selectableItems,
     selectedPart,
     selectedSupplier,
     selectedAlert,
     percentOperator,
     percentThreshold,
   ]);
+
+  const allVisibleSelected =
+    filteredItems.length > 0 &&
+    filteredItems.every((item) => selectedKeys.has(item.rowKey));
+
+  const handleToggleAllVisible = useCallback(
+    (checked: boolean) => {
+      setSelectedKeys((prev) => {
+        const next = new Set(prev);
+        for (const item of filteredItems) {
+          if (checked) {
+            next.add(item.rowKey);
+          } else {
+            next.delete(item.rowKey);
+          }
+        }
+        return next;
+      });
+    },
+    [filteredItems],
+  );
+
+  const handleToggleRow = useCallback((rowKey: string, checked: boolean) => {
+    setSelectedKeys((prev) => {
+      const next = new Set(prev);
+      if (checked) {
+        next.add(rowKey);
+      } else {
+        next.delete(rowKey);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleProposedQtyChange = useCallback(
+    (row: TenderSelectableItem, rawValue: string) => {
+      const result = clampProposedQty(rawValue, row.remainingQty);
+      setProposedQtyByKey((prev) => ({
+        ...prev,
+        [row.rowKey]: result.value,
+      }));
+      setClampedWarningByKey((prev) => ({
+        ...prev,
+        [row.rowKey]: result.clamped,
+      }));
+      if (typeof result.value === 'number' && result.value > 0) {
+        setSelectedKeys((prev) => {
+          if (prev.has(row.rowKey)) {
+            return prev;
+          }
+          const next = new Set(prev);
+          next.add(row.rowKey);
+          return next;
+        });
+      }
+    },
+    [],
+  );
+
+  const selectionContextValue = useMemo(
+    () => ({
+      selectedKeys,
+      proposedQtyByKey,
+      clampedWarningByKey,
+      allVisibleSelected,
+      onToggleAllVisible: handleToggleAllVisible,
+      onToggleRow: handleToggleRow,
+      onProposedQtyChange: handleProposedQtyChange,
+    }),
+    [
+      selectedKeys,
+      proposedQtyByKey,
+      clampedWarningByKey,
+      allVisibleSelected,
+      handleToggleAllVisible,
+      handleToggleRow,
+      handleProposedQtyChange,
+    ],
+  );
+
+  const selectedExportRows = useMemo<ProposedTenderExportRow[]>(() => {
+    return selectableItems
+      .filter((item) => selectedKeys.has(item.rowKey))
+      .map((item) => {
+        const rawQty = proposedQtyByKey[item.rowKey];
+        const maxRemaining =
+          item.remainingQty !== null && item.remainingQty > 0
+            ? item.remainingQty
+            : 0;
+        const proposedQty =
+          typeof rawQty === 'number' ? Math.min(rawQty, maxRemaining) : 0;
+        return {
+          ...item,
+          proposedQty,
+        };
+      });
+  }, [selectableItems, selectedKeys, proposedQtyByKey]);
 
   if (isLoading && !data) {
     return (
@@ -155,6 +271,28 @@ export default function TendersPage() {
     setSelectedAlert('UNLINKED');
     setPercentThreshold('');
     setSearchValue('');
+  };
+
+  const handleExportProposed = async () => {
+    if (selectedExportRows.length === 0) {
+      return;
+    }
+    setIsExporting(true);
+    try {
+      const dateStamp = buildExportDateStamp();
+      await exportRowsToXlsx({
+        fileName: `De_xuat_goi_thau_VTTH_${dateStamp}.xlsx`,
+        sheetName: 'DeXuatThau',
+        columns: PROPOSED_TENDERS_EXCEL_COLUMNS,
+        rows: selectedExportRows,
+      });
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Xuất file Excel thất bại.',
+      );
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const handleExport = async (
@@ -303,16 +441,27 @@ export default function TendersPage() {
         </div>
       ) : null}
 
-      <InventoryDataTable
-        data={filteredItems}
-        columns={TENDER_COLUMNS}
-        getRowId={(row, index) => `${row.partCode}-${row.code}-${index}`}
+      <TenderSelectionContext.Provider value={selectionContextValue}>
+        <InventoryDataTable
+          data={filteredItems}
+          columns={TENDER_CHECKLIST_COLUMNS}
+          getRowId={(row) => row.rowKey}
         searchValue={searchValue}
         onSearchChange={setSearchValue}
         searchPlaceholder="Tìm theo Mã, danh mục, nhà cung cấp..."
         getSearchableText={getTenderSearchableText}
         renderExportActions={(visibleFilteredRows) => (
           <>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={isExporting || selectedExportRows.length === 0}
+              onClick={() => void handleExportProposed()}
+            >
+              <FileSpreadsheetIcon />
+              Xuất đề xuất đã chọn ({selectedExportRows.length})
+            </Button>
             <Button
               type="button"
               variant="outline"
@@ -415,6 +564,7 @@ export default function TendersPage() {
           </>
         }
       />
+      </TenderSelectionContext.Provider>
     </div>
   );
 }

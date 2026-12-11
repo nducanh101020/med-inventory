@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+import {
+  APP_SCREENS,
+  BUSINESS_MODULE_SCREENS,
+  getScreenTitleByPathname,
+  SIDEBAR_SCREENS,
+} from './screens';
+
+describe('navigation screens config', () => {
+  it('hides settings from SIDEBAR_SCREENS while keeping business screens and title resolution', () => {
+    expect(SIDEBAR_SCREENS.map((screen) => screen.id)).toEqual([
+      'dashboard',
+      'retailWarehouse',
+      'mainWarehouse',
+      'tenders',
+    ]);
+    expect(SIDEBAR_SCREENS.some((screen) => screen.id === 'settings')).toBe(
+      false,
+    );
+    expect(BUSINESS_MODULE_SCREENS.map((screen) => screen.id)).toEqual([
+      'retailWarehouse',
+      'mainWarehouse',
+      'tenders',
+    ]);
+    expect(APP_SCREENS.some((screen) => screen.id === 'settings')).toBe(true);
+    expect(getScreenTitleByPathname('/settings')).toBe(
+      'Cấu hình Nguồn Dữ Liệu',
+    );
+  });
+});

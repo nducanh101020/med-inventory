@@ -26,7 +26,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useRetailWarehouse } from '@/hooks/use-retail-warehouse';
 import {
@@ -56,8 +55,6 @@ const RETAIL_LOADING_SKELETON = (
 );
 
 export default function RetailWarehousePage() {
-  const [fromDate, setFromDate] = useState('');
-  const [toDate, setToDate] = useState('');
   const [searchValue, setSearchValue] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [selectedDepartment, setSelectedDepartment] = useState('ALL');
@@ -70,11 +67,10 @@ export default function RetailWarehousePage() {
   const {
     data,
     error,
-    isInvalidRange,
     isLoading,
     isValidating,
     refreshRetailWarehouse,
-  } = useRetailWarehouse({ from: fromDate, to: toDate });
+  } = useRetailWarehouse({});
 
   const columns = useMemo(
     () => createRetailWarehouseColumns((item) => setSelectedItem(item)),
@@ -129,38 +125,7 @@ export default function RetailWarehousePage() {
   }
 
   if (!data) {
-    if (!isInvalidRange) {
-      return null;
-    }
-    return (
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-3">
-          <label className="flex flex-col gap-1 text-xs">
-            <span className="text-muted-foreground">Từ ngày</span>
-            <Input
-              type="date"
-              aria-label="Từ ngày"
-              value={fromDate}
-              onChange={(event) => setFromDate(event.target.value)}
-              className="h-8 w-36 text-xs"
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-xs">
-            <span className="text-muted-foreground">Đến ngày</span>
-            <Input
-              type="date"
-              aria-label="Đến ngày"
-              value={toDate}
-              onChange={(event) => setToDate(event.target.value)}
-              className="h-8 w-36 text-xs"
-            />
-          </label>
-          <p role="alert" className="text-xs text-destructive">
-            Từ ngày phải nhỏ hơn hoặc bằng Đến ngày.
-          </p>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   if (data.status === 'PERMISSION_DENIED') {
@@ -176,16 +141,12 @@ export default function RetailWarehousePage() {
   }
 
   const hasFilters =
-    fromDate !== '' ||
-    toDate !== '' ||
     selectedCategory !== 'ALL' ||
     selectedDepartment !== 'ALL' ||
     hideZeroUsage ||
     searchValue.trim() !== '';
 
   const resetFilters = () => {
-    setFromDate('');
-    setToDate('');
     setSelectedCategory('ALL');
     setSelectedDepartment('ALL');
     setHideZeroUsage(false);
@@ -239,7 +200,7 @@ export default function RetailWarehousePage() {
         <Button
           type="button"
           variant="outline"
-          disabled={isValidating || isInvalidRange}
+          disabled={isValidating}
           onClick={() => void refreshRetailWarehouse()}
         >
           <RefreshCwIcon className={isValidating ? 'animate-spin' : undefined} />
@@ -285,34 +246,6 @@ export default function RetailWarehousePage() {
         items={data.items}
         departments={data.kpis.departments}
       />
-
-      <div className="flex flex-wrap items-end gap-3 rounded-lg border bg-card p-3">
-        <label className="flex flex-col gap-1 text-xs">
-          <span className="text-muted-foreground">Từ ngày</span>
-          <Input
-            type="date"
-            aria-label="Từ ngày"
-            value={fromDate}
-            onChange={(event) => setFromDate(event.target.value)}
-            className="h-8 w-36 text-xs"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-xs">
-          <span className="text-muted-foreground">Đến ngày</span>
-          <Input
-            type="date"
-            aria-label="Đến ngày"
-            value={toDate}
-            onChange={(event) => setToDate(event.target.value)}
-            className="h-8 w-36 text-xs"
-          />
-        </label>
-        {isInvalidRange ? (
-          <p role="alert" className="text-xs text-destructive">
-            Từ ngày phải nhỏ hơn hoặc bằng Đến ngày.
-          </p>
-        ) : null}
-      </div>
 
       <InventoryDataTable
         data={filteredItems}

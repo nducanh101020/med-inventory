@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useMemo } from 'react';
 import {
-  AlertTriangleIcon,
   ArrowRightIcon,
   BriefcaseIcon,
   CheckCircle2Icon,
@@ -110,10 +109,6 @@ export default function DashboardPage() {
     ];
   }, [mainKpis, retailKpis, tenderKpis]);
 
-  const criticalExpiryCount = mainKpis
-    ? mainKpis.expiredCount + mainKpis.critical3mCount
-    : 0;
-
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -140,7 +135,7 @@ export default function DashboardPage() {
 
       <div
         data-feedback-region="Thẻ KPI Tổng Quan"
-        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
       >
         <KpiStatCard
           title="Tồn kho chính"
@@ -156,24 +151,6 @@ export default function DashboardPage() {
           }
           icon={<WarehouseIcon className="size-4" />}
           tone="primary"
-        />
-        <KpiStatCard
-          title="Cảnh báo date Kho Chính"
-          value={
-            mainKpis ? `${formatVnNumber(criticalExpiryCount)} mặt hàng` : '—'
-          }
-          subtitle={
-            mainKpis
-              ? `Hết hạn: ${formatVnNumber(mainKpis.expiredCount)} · ≤ 3T: ${formatVnNumber(mainKpis.critical3mCount)} · Hết hàng: ${formatVnNumber(mainKpis.outOfStockCount)}`
-              : 'Theo dõi lô hết hạn và cận date ≤ 3 tháng'
-          }
-          icon={<AlertTriangleIcon className="size-4" />}
-          tone={criticalExpiryCount > 0 ? 'critical' : 'ok'}
-          progressPercent={
-            mainKpis && mainKpis.totalItems > 0
-              ? (criticalExpiryCount / mainKpis.totalItems) * 100
-              : undefined
-          }
         />
         <KpiStatCard
           title="Tiêu thụ Kho Lẻ"

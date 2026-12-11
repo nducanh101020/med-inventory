@@ -195,30 +195,9 @@ describe('/retail-warehouse Screen 2 end-to-end behavior', () => {
     });
     await user.clear(searchInput);
 
-    // Invalid date range keeps controls visible with alert and does not fire invalid fetch
-    await user.type(screen.getByLabelText('Từ ngày'), '2026-12-10');
-    await user.type(screen.getByLabelText('Đến ngày'), '2026-11-01');
-    await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent(
-        'Từ ngày phải nhỏ hơn hoặc bằng Đến ngày.',
-      );
-      expect(screen.getByText('Bơm tiêm 5ml loại A')).toBeInTheDocument();
-    });
-    expect(fetchSpy).not.toHaveBeenCalledWith(
-      expect.stringContaining('to=2026-11-01'),
-      expect.anything(),
-    );
-
-    // Fix date range -> refetches GET /retail-warehouse?from=2026-11-01
-    await user.clear(screen.getByLabelText('Đến ngày'));
-    await user.clear(screen.getByLabelText('Từ ngày'));
-    await user.type(screen.getByLabelText('Từ ngày'), '2026-11-01');
-    await waitFor(() => {
-      expect(fetchSpy).toHaveBeenCalledWith(
-        'https://api.example.test/api/v1/retail-warehouse?from=2026-11-01',
-        expect.anything(),
-      );
-    });
+    // Date range inputs (Từ ngày / Đến ngày) are hidden from UI
+    expect(screen.queryByLabelText('Từ ngày')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Đến ngày')).not.toBeInTheDocument();
 
     // Zero-usage toggle + category + department > 0 filters combine
     await user.click(

@@ -1,6 +1,8 @@
+import { createContext, useContext } from 'react';
 import type { InventoryColumnDef } from '@/components/shared/inventory-data-table';
 import { RightAlignedMonoCell } from '@/components/shared/numeric-cell';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import type { ExcelColumn } from '@/lib/excel/export-xlsx';
 import {
   formatVnCurrency,
@@ -11,6 +13,114 @@ import {
 import type { TenderItem } from '@/services/types';
 
 export type PercentOperator = '>=' | '<=' | '>' | '<' | '=';
+
+export type TenderSelectableItem = TenderItem & {
+  rowKey: string;
+};
+
+export type ProposedTenderExportRow = TenderSelectableItem & {
+  proposedQty: number;
+};
+
+export function clampProposedQty(
+  rawValue: string,
+  remainingQty: number | null,
+): { value: number | ''; clamped: boolean; maxRemaining: number } {
+  const maxRemaining =
+    remainingQty !== null && remainingQty > 0 ? remainingQty : 0;
+  const trimmed = rawValue.trim();
+  if (!trimmed) {
+    return { value: '', clamped: false, maxRemaining };
+  }
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return { value: 0, clamped: true, maxRemaining };
+  }
+  if (parsed > maxRemaining) {
+    return { value: maxRemaining, clamped: true, maxRemaining };
+  }
+  return { value: parsed, clamped: false, maxRemaining };
+}
+
+export interface TenderSelectionContextValue {
+  selectedKeys: ReadonlySet<string>;
+  proposedQtyByKey: Readonly<Record<string, number | ''>>;
+  clampedWarningByKey: Readonly<Record<string, boolean>>;
+  allVisibleSelected: boolean;
+  onToggleAllVisible: (checked: boolean) => void;
+  onToggleRow: (rowKey: string, checked: boolean) => void;
+  onProposedQtyChange: (row: TenderSelectableItem, rawValue: string) => void;
+}
+
+export const TenderSelectionContext =
+  createContext<TenderSelectionContextValue>({
+    selectedKeys: new Set(),
+    proposedQtyByKey: {},
+    clampedWarningByKey: {},
+    allVisibleSelected: false,
+    onToggleAllVisible: () => {},
+    onToggleRow: () => {},
+    onProposedQtyChange: () => {},
+  });
+
+function SelectAllHeader() {
+  const { allVisibleSelected, onToggleAllVisible } = useContext(
+    TenderSelectionContext,
+  );
+  return (
+    <input
+      type="checkbox"
+      aria-label="Chọn tất cả danh mục hiển thị"
+      checked={allVisibleSelected}
+      onChange={(event) => onToggleAllVisible(event.target.checked)}
+      className="size-4 cursor-pointer accent-primary"
+    />
+  );
+}
+
+function SelectRowCell({ row }: { row: TenderSelectableItem }) {
+  const { selectedKeys, onToggleRow } = useContext(TenderSelectionContext);
+  return (
+    <input
+      type="checkbox"
+      aria-label={`Chọn ${row.code}`}
+      checked={selectedKeys.has(row.rowKey)}
+      onChange={(event) => onToggleRow(row.rowKey, event.target.checked)}
+      className="size-4 cursor-pointer accent-primary"
+    />
+  );
+}
+
+function ProposedQtyCell({ row }: { row: TenderSelectableItem }) {
+  const { proposedQtyByKey, clampedWarningByKey, onProposedQtyChange } =
+    useContext(TenderSelectionContext);
+  const maxRemaining =
+    row.remainingQty !== null && row.remainingQty > 0 ? row.remainingQty : 0;
+  const currentValue = proposedQtyByKey[row.rowKey] ?? '';
+  const isClamped = Boolean(clampedWarningByKey[row.rowKey]);
+
+  return (
+    <div className="flex flex-col items-end gap-0.5">
+      <Input
+        type="number"
+        min={0}
+        max={maxRemaining}
+        step="any"
+        disabled={maxRemaining <= 0}
+        aria-label={`Số lượng đề xuất ${row.code}`}
+        placeholder={maxRemaining <= 0 ? 'Hết' : '0'}
+        value={currentValue}
+        onChange={(event) => onProposedQtyChange(row, event.target.value)}
+        className="h-7 w-24 text-right font-mono text-xs tabular-nums"
+      />
+      {isClamped ? (
+        <span className="text-[11px] text-destructive">
+          Tối đa {formatVnNumber(maxRemaining)}
+        </span>
+      ) : null}
+    </div>
+  );
+}
 
 export function getTenderSearchableText(item: TenderItem): string {
   return `${item.code} ${item.partCode} ${item.description} ${item.supplier} ${item.contractNumber}`;
@@ -39,7 +149,7 @@ export function matchesPercentFilter(
   return percent < threshold;
 }
 
-export const TENDER_COLUMNS: InventoryColumnDef<TenderItem>[] = [
+export const TENDER_COLUMNS: InventoryColumnDef<TenderSelectableItem>[] = [
   {
     accessorKey: 'code',
     header: 'Mã',
@@ -158,6 +268,20 @@ export const TENDER_COLUMNS: InventoryColumnDef<TenderItem>[] = [
   },
 ];
 
+export const TENDER_CHECKLIST_COLUMNS: InventoryColumnDef<TenderSelectableItem>[] = [
+  {
+    id: 'select',
+    header: () => <SelectAllHeader />,
+    cell: ({ row }) => <SelectRowCell row={row.original} />,
+  },
+  ...TENDER_COLUMNS,
+  {
+    id: 'proposedQty',
+    header: 'SL đề xuất',
+    cell: ({ row }) => <ProposedQtyCell row={row.original} />,
+  },
+];
+
 export const SLIM_CATALOG_EXCEL_COLUMNS: readonly ExcelColumn<TenderItem>[] = [
   { header: 'STT', kind: 'integer', getValue: (_row, idx) => idx + 1, minWidth: 6 },
   { header: 'Mã', kind: 'text', getValue: (row) => row.code, minWidth: 12 },
@@ -194,3 +318,53 @@ export const FULL_TENDERS_EXCEL_COLUMNS: readonly ExcelColumn<TenderItem>[] = [
     getValue: () => 'Chưa liên kết (UNLINKED)',
   },
 ];
+
+export const PROPOSED_TENDERS_EXCEL_COLUMNS: readonly ExcelColumn<ProposedTenderExportRow>[] =
+  [
+    {
+      header: 'STT',
+      kind: 'integer',
+      getValue: (_row, idx) => idx + 1,
+      minWidth: 6,
+    },
+    { header: 'Mã', kind: 'text', getValue: (row) => row.code, minWidth: 12 },
+    {
+      header: 'Phần',
+      kind: 'text',
+      getValue: (row) => row.partCode,
+      minWidth: 10,
+    },
+    {
+      header: 'Đơn vị tính',
+      kind: 'text',
+      getValue: (row) => row.unit,
+      minWidth: 14,
+    },
+    {
+      header: 'Danh mục và đơn vị cung cấp',
+      kind: 'text',
+      getValue: (row) =>
+        row.supplier ? `${row.description} - ${row.supplier}` : row.description,
+      minWidth: 32,
+    },
+    {
+      header: 'Đơn giá',
+      kind: 'integer',
+      getValue: (row) => row.unitPriceVnd,
+    },
+    {
+      header: 'Còn lại thầu',
+      kind: 'integer',
+      getValue: (row) => row.remainingQty,
+    },
+    {
+      header: 'Số lượng đề xuất',
+      kind: 'integer',
+      getValue: (row) => row.proposedQty,
+    },
+    {
+      header: 'Thành tiền đề xuất',
+      kind: 'integer',
+      getValue: (row) => (row.unitPriceVnd ?? 0) * row.proposedQty,
+    },
+  ];

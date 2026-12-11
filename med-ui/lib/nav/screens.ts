@@ -7,6 +7,7 @@ export interface AppScreenDefinition {
   subtitle: string;
   href: string;
   permissionKey?: ScreenPermissionKey;
+  hidden?: boolean;
 }
 
 export const APP_SCREENS: readonly AppScreenDefinition[] = [
@@ -47,8 +48,11 @@ export const APP_SCREENS: readonly AppScreenDefinition[] = [
     headerTitle: 'Cấu hình Nguồn Dữ Liệu',
     subtitle: 'Quản lý Link Google Sheets, vùng từ ô đến ô và Ngày tổng hợp',
     href: '/settings',
+    hidden: true,
   },
 ];
+
+export const SIDEBAR_SCREENS = APP_SCREENS.filter((screen) => !screen.hidden);
 
 export const BUSINESS_MODULE_SCREENS = APP_SCREENS.filter(
   (screen): screen is AppScreenDefinition & { permissionKey: ScreenPermissionKey } =>

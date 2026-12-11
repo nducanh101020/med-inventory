@@ -289,4 +289,86 @@ describe('/tenders Screen 4 end-to-end behavior', () => {
       expect(screen.getByText('Dây dẫn nội soi can thiệp')).toBeInTheDocument();
     });
   });
+
+  it('allows selecting items via checklist, clamping proposed quantities to remainingQty, and exporting selected items', async () => {
+    globalThis.fetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        new Response(JSON.stringify(tendersOkFixture), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+
+    const user = userEvent.setup();
+    renderTendersScreen();
+
+    await waitFor(() => {
+      expect(screen.getByText('Dây dẫn nội soi can thiệp')).toBeInTheDocument();
+    });
+
+    const exportSelectedBtn = screen.getByRole('button', {
+      name: /xuất đề xuất đã chọn/i,
+    });
+    expect(exportSelectedBtn).toBeDisabled();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Chọn 0042' }));
+    await user.type(screen.getByLabelText('Số lượng đề xuất 0042'), '10');
+
+    // BK26-9 has remainingQty = 1500; entering 9999 clamps to 1500 and auto-checks row
+    const bkInput = screen.getByLabelText('Số lượng đề xuất BK26-9');
+    await user.type(bkInput, '9999');
+
+    await waitFor(() => {
+      expect(bkInput).toHaveValue(1500);
+      expect(screen.getByText(/tối đa 1\.500/i)).toBeInTheDocument();
+      expect(
+        screen.getByRole('checkbox', { name: 'Chọn BK26-9' }),
+      ).toBeChecked();
+      expect(
+        screen.getByRole('button', { name: /xuất đề xuất đã chọn \(2\)/i }),
+      ).toBeEnabled();
+    });
+
+    await user.click(
+      screen.getByRole('button', { name: /xuất đề xuất đã chọn \(2\)/i }),
+    );
+
+    await waitFor(() => {
+      expect(writeXlsxMock).toHaveBeenCalledTimes(1);
+    });
+
+    const [proposedSheetData] = writeXlsxMock.mock.calls[0] as unknown as [
+      unknown[][],
+    ];
+    expect(proposedSheetData).toHaveLength(3);
+    expect(proposedSheetData[1]).toEqual([
+      { type: Number, value: 1, format: '#,##0' },
+      { type: String, value: '0042' },
+      { type: String, value: 'NS26' },
+      { type: String, value: 'Bộ' },
+      {
+        type: String,
+        value: 'Dây dẫn nội soi can thiệp - CÔNG TY TNHH VIỆT ĐÔNG',
+      },
+      { type: Number, value: 150000, format: '#,##0' },
+      { type: Number, value: 1204, format: '#,##0' },
+      { type: Number, value: 10, format: '#,##0' },
+      { type: Number, value: 1500000, format: '#,##0' },
+    ]);
+    expect(proposedSheetData[2]).toEqual([
+      { type: Number, value: 2, format: '#,##0' },
+      { type: String, value: 'BK26-9' },
+      { type: String, value: 'BK26' },
+      { type: String, value: '01 Hộp' },
+      {
+        type: String,
+        value: 'Bơm tiêm vô khuẩn 5ml - CÔNG TY TNHH LÊ LỢI',
+      },
+      { type: Number, value: 45000, format: '#,##0' },
+      { type: Number, value: 1500, format: '#,##0' },
+      { type: Number, value: 1500, format: '#,##0' },
+      { type: Number, value: 67500000, format: '#,##0' },
+    ]);
+  });
 });
