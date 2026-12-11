@@ -38,6 +38,7 @@ const authMeFixture: AuthMeResponse = {
       reason: 'FORBIDDEN',
     },
     tenders: { status: 'granted', spreadsheetId: 'sheet-tenders-3' },
+    chemicalTenders: { status: 'granted', spreadsheetId: 'sheet-hcxn-4' },
   },
 };
 
@@ -125,6 +126,12 @@ describe('AuthGate, protected sidebar navigation, and /dashboard shell', () => {
       'href',
       '/tenders',
     );
+    expect(
+      screen.getByRole('link', { name: /vật tư tiêu hao \(vtth\)/i }),
+    ).toHaveAttribute('href', '/tenders');
+    expect(
+      screen.getByRole('link', { name: /hóa chất xét nghiệm \(hcxn\)/i }),
+    ).toHaveAttribute('href', '/tenders/chemicals');
     expect(screen.getAllByLabelText(/chưa có quyền/i).length).toBeGreaterThanOrEqual(1);
 
     // Silent token refresh keeps authMe mounted with zero extra /auth/me call

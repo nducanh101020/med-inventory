@@ -31,6 +31,12 @@ const defaultSettingsFixture: SheetSettingsResponse = {
       contractsRange: 'Thông tin gói thầu!A1:S',
       itemsRange: 'Ban nhap thong tin VTTH!A1:N',
     },
+    chemicalTenders: {
+      spreadsheetId: 'hcxn-default',
+      url: 'https://docs.google.com/spreadsheets/d/hcxn-default/edit',
+      contractsRange: 'Thông tin gói thầu!A1:T',
+      itemsRange: 'Ban nhap thong tin HCXN!A1:U',
+    },
   },
   constants: {
     lowStockThreshold: 10,
@@ -126,6 +132,16 @@ describe('/settings dynamic sheet config page', () => {
       screen.getByLabelText('Link hoặc ID Google Sheet Kho Lẻ'),
     ).toHaveValue('https://docs.google.com/spreadsheets/d/retail-default/edit');
     expect(screen.getByText(/Tồn thấp <= 10/i)).toBeInTheDocument();
+
+    // Tab Hóa chất XN (HCXN) renders and lets user inspect HCXN ranges
+    await user.click(screen.getByRole('tab', { name: /hóa chất xn \(hcxn\)/i }));
+    expect(
+      screen.getByLabelText('Link hoặc ID Google Sheet Hóa chất XN'),
+    ).toHaveValue('https://docs.google.com/spreadsheets/d/hcxn-default/edit');
+    expect(screen.getByLabelText('Tên tab HCXN')).toHaveValue(
+      'Ban nhap thong tin HCXN',
+    );
+    await user.click(screen.getByRole('tab', { name: 'Kho Lẻ' }));
 
     // Immediate inline feedback appears as soon as column A rule is violated
     const retailFrom = screen.getByLabelText('Từ ô bảng tổng hợp Kho Lẻ');

@@ -6,6 +6,8 @@ import {
 import type { AuthenticatedUser } from '../auth/authenticated-user.interface';
 import { TokenSessionService } from '../auth/token-session.service';
 import {
+  CHEMICAL_TENDERS_CONTRACTS_RANGE,
+  CHEMICAL_TENDERS_ITEMS_RANGE,
   TENDERS_CONTRACTS_RANGE,
   TENDERS_ITEMS_RANGE,
 } from '../settings/sheet-config.constants';
@@ -18,10 +20,16 @@ import {
   SHEET_FEED_PORT,
   type SheetFeedPort,
 } from '../sheets/sheet-feed.port';
+import { buildChemicalTendersDataset } from './chemical-tenders.parser';
 import { buildTendersDataset } from './tenders.parser';
 import type { TendersResponse } from './tenders.types';
 
-export { TENDERS_CONTRACTS_RANGE, TENDERS_ITEMS_RANGE };
+export {
+  CHEMICAL_TENDERS_CONTRACTS_RANGE,
+  CHEMICAL_TENDERS_ITEMS_RANGE,
+  TENDERS_CONTRACTS_RANGE,
+  TENDERS_ITEMS_RANGE,
+};
 
 @Injectable()
 export class TendersService {
@@ -38,62 +46,110 @@ export class TendersService {
     user: AuthenticatedUser,
     refresh = false,
   ): Promise<TendersResponse> {
-    const {
+    const { spreadsheetId, contractsRange, itemsRange } = (
+      await this.sheetConfig.getSettings()
+    ).sheets.tenders;
+
+    return this.loadTendersModule({
+      user,
+      refresh,
+      screen: 'tenders',
+      cachePrefix: 'tenders',
       spreadsheetId,
       contractsRange,
       itemsRange,
-    } = (await this.sheetConfig.getSettings()).sheets.tenders;
+      missingEnvMessage: 'SPREADSHEET_TENDERS_ID is not configured',
+      deniedMessage:
+        'Bạn chưa được cấp quyền xem Google Sheet Thầu & Tiếp Liệu.',
+      buildDataset: buildTendersDataset,
+    });
+  }
 
-    if (!spreadsheetId) {
-      throw new ServiceUnavailableException(
-        'SPREADSHEET_TENDERS_ID is not configured',
-      );
+  async getChemicalTenders(
+    user: AuthenticatedUser,
+    refresh = false,
+  ): Promise<TendersResponse> {
+    const { spreadsheetId, contractsRange, itemsRange } = (
+      await this.sheetConfig.getSettings()
+    ).sheets.chemicalTenders;
+
+    return this.loadTendersModule({
+      user,
+      refresh,
+      screen: 'chemical-tenders',
+      cachePrefix: 'chemical-tenders',
+      spreadsheetId,
+      contractsRange,
+      itemsRange,
+      missingEnvMessage: 'SPREADSHEET_CHEMICAL_TENDERS_ID is not configured',
+      deniedMessage:
+        'Bạn chưa được cấp quyền xem Google Sheet Hóa chất xét nghiệm (HCXN).',
+      buildDataset: buildChemicalTendersDataset,
+    });
+  }
+
+  private async loadTendersModule(options: {
+    user: AuthenticatedUser;
+    refresh: boolean;
+    screen: 'tenders' | 'chemical-tenders';
+    cachePrefix: string;
+    spreadsheetId: string;
+    contractsRange: string;
+    itemsRange: string;
+    missingEnvMessage: string;
+    deniedMessage: string;
+    buildDataset: typeof buildTendersDataset;
+  }): Promise<TendersResponse> {
+    if (!options.spreadsheetId) {
+      throw new ServiceUnavailableException(options.missingEnvMessage);
     }
 
-    const cacheKey = `tenders:${spreadsheetId}:${contractsRange}|${itemsRange}`;
+    const cacheKey = `${options.cachePrefix}:${options.spreadsheetId}:${options.contractsRange}|${options.itemsRange}`;
     const cached = await this.sheetCache.getOrLoadForUser<
       Extract<TendersResponse, { status: 'OK' }> | null
     >(
-      user.sub,
+      options.user.sub,
       cacheKey,
       async () => {
         const result = await this.sheetFeed.fetchSheetRanges(
-          user.accessToken,
-          spreadsheetId,
-          [contractsRange, itemsRange],
+          options.user.accessToken,
+          options.spreadsheetId,
+          [options.contractsRange, options.itemsRange],
         );
 
         if (result.status === 'UNAUTHENTICATED') {
-          return this.tokenSessions.invalidateAndThrow(user.accessToken);
+          return this.tokenSessions.invalidateAndThrow(
+            options.user.accessToken,
+          );
         }
 
         if (result.status === 'PERMISSION_DENIED') {
           return null;
         }
 
-        const dataset = buildTendersDataset(
-          result.ranges[contractsRange] ?? [],
-          result.ranges[itemsRange] ?? [],
+        const dataset = options.buildDataset(
+          result.ranges[options.contractsRange] ?? [],
+          result.ranges[options.itemsRange] ?? [],
         );
 
         return {
           status: 'OK',
           ...dataset,
           meta: {
-            spreadsheetId,
+            spreadsheetId: options.spreadsheetId,
             cachedAt: new Date().toISOString(),
           },
         };
       },
-      { bypassCache: refresh },
+      { bypassCache: options.refresh },
     );
 
     if (cached === null) {
       return {
         status: 'PERMISSION_DENIED',
-        spreadsheetId,
-        screen: 'tenders',
-        message: 'Bạn chưa được cấp quyền xem Google Sheet Thầu & Tiếp Liệu.',
+        spreadsheetId: options.spreadsheetId,
+        screen: options.screen,
+        message: options.deniedMessage,
       };
     }
 

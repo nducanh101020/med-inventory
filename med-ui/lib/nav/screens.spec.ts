@@ -21,8 +21,12 @@ describe('navigation screens config', () => {
       'retailWarehouse',
       'mainWarehouse',
       'tenders',
+      'chemicalTenders',
     ]);
     expect(APP_SCREENS.some((screen) => screen.id === 'settings')).toBe(true);
+    expect(getScreenTitleByPathname('/tenders/chemicals')).toBe(
+      'Quản Lý Hóa Chất Xét Nghiệm',
+    );
     expect(getScreenTitleByPathname('/settings')).toBe(
       'Cấu hình Nguồn Dữ Liệu',
     );

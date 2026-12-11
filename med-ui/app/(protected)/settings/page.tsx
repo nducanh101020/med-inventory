@@ -293,10 +293,11 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
             value={activeTab}
             onValueChange={(next) => setActiveTab(next as SettingsTabKey)}
           >
-            <TabsList>
+            <TabsList className="flex-wrap">
               <TabsTrigger value="retail">Kho Lẻ</TabsTrigger>
               <TabsTrigger value="main">Kho Chính</TabsTrigger>
               <TabsTrigger value="tenders">Thầu &amp; Tiếp Liệu</TabsTrigger>
+              <TabsTrigger value="chemicalTenders">Hóa chất XN (HCXN)</TabsTrigger>
             </TabsList>
 
             <TabsContent value="retail" className="mt-4 space-y-4">
@@ -441,6 +442,52 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
                 value={form.tendersItems}
                 onChange={(tendersItems) =>
                   setForm((prev) => ({ ...prev, tendersItems }))
+                }
+              />
+            </TabsContent>
+
+            <TabsContent value="chemicalTenders" className="mt-4 space-y-4">
+              <div>
+                <Label
+                  htmlFor="chemical-tenders-url"
+                  className="mb-1.5 block text-xs text-muted-foreground"
+                >
+                  Link hoặc ID Google Sheet Hóa chất XN
+                </Label>
+                <Input
+                  id="chemical-tenders-url"
+                  aria-label="Link hoặc ID Google Sheet Hóa chất XN"
+                  value={form.chemicalTendersUrl}
+                  placeholder="https://docs.google.com/spreadsheets/d/..."
+                  onChange={(event) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      chemicalTendersUrl: event.target.value,
+                    }))
+                  }
+                  className="font-mono text-xs"
+                />
+              </div>
+              <RangeFieldRow
+                title="Danh sách Gói thầu / Hợp đồng (HCXN)"
+                validationLabel="Hóa chất XN (Gói thầu)"
+                tabLabel="Tên tab Gói thầu HCXN"
+                fromLabel="Từ ô Gói thầu HCXN"
+                toLabel="Đến ô Gói thầu HCXN"
+                value={form.chemicalTendersContracts}
+                onChange={(chemicalTendersContracts) =>
+                  setForm((prev) => ({ ...prev, chemicalTendersContracts }))
+                }
+              />
+              <RangeFieldRow
+                title="Danh mục Hóa chất xét nghiệm (Ban nhap thong tin HCXN)"
+                validationLabel="Hóa chất XN (HCXN)"
+                tabLabel="Tên tab HCXN"
+                fromLabel="Từ ô HCXN"
+                toLabel="Đến ô HCXN"
+                value={form.chemicalTendersItems}
+                onChange={(chemicalTendersItems) =>
+                  setForm((prev) => ({ ...prev, chemicalTendersItems }))
                 }
               />
             </TabsContent>

@@ -28,6 +28,7 @@ export interface TenderItem {
   unit: string;
   requestingDepartments: string;
   description: string;
+  tradeName?: string;
   unitPriceVnd: number | null;
   awardedQty: number | null;
   extraOptionQty: number | null;
@@ -35,8 +36,6 @@ export interface TenderItem {
   executedQty: number | null;
   remainingQty: number | null;
   executedPercent: number | null;
-  exhaustionAlertQty: null;
-  exhaustionAlertStatus: 'UNLINKED';
 }
 
 export interface TenderKpis {
@@ -61,6 +60,6 @@ export type TendersResponse =
   | {
       status: 'PERMISSION_DENIED';
       spreadsheetId: string;
-      screen: 'tenders';
+      screen: 'tenders' | 'chemical-tenders';
       message: string;
     };

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import * as React from 'react';
 import {
   FileSpreadsheetIcon,
+  FlaskConicalIcon,
   LayoutDashboardIcon,
   PackageIcon,
   SettingsIcon,
@@ -24,13 +25,18 @@ import {
 } from '@/components/ui/sidebar';
 import { useAuthMe } from '@/hooks/use-auth-me';
 import { useAuth } from '@/lib/auth/auth-context';
-import { SIDEBAR_SCREENS, type AppScreenDefinition } from '@/lib/nav/screens';
+import {
+  APP_SCREENS,
+  SIDEBAR_SCREENS,
+  type AppScreenDefinition,
+} from '@/lib/nav/screens';
 
 const SCREEN_ICONS: Record<AppScreenDefinition['id'], React.ReactNode> = {
   dashboard: <LayoutDashboardIcon />,
   retailWarehouse: <PackageIcon />,
   mainWarehouse: <WarehouseIcon />,
   tenders: <FileSpreadsheetIcon />,
+  chemicalTenders: <FlaskConicalIcon />,
   settings: <SettingsIcon />,
 };
 
@@ -43,14 +49,31 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
   const navItems = React.useMemo<NavMainItem[]>(
     () =>
-      SIDEBAR_SCREENS.map((screen) => ({
-        title: screen.title,
-        url: screen.href,
-        icon: SCREEN_ICONS[screen.id],
-        locked: screen.permissionKey
-          ? permissions?.[screen.permissionKey].status === 'denied'
-          : false,
-      })),
+      SIDEBAR_SCREENS.map((screen) => {
+        const subScreens = APP_SCREENS.filter(
+          (candidate) => candidate.parentId === screen.id && !candidate.hidden,
+        );
+        const children =
+          subScreens.length > 0
+            ? [screen, ...subScreens].map((sub) => ({
+                title: sub.navTitle ?? sub.title,
+                url: sub.href,
+                locked: sub.permissionKey
+                  ? permissions?.[sub.permissionKey]?.status === 'denied'
+                  : false,
+              }))
+            : undefined;
+
+        return {
+          title: screen.title,
+          url: screen.href,
+          icon: SCREEN_ICONS[screen.id],
+          locked: screen.permissionKey
+            ? permissions?.[screen.permissionKey]?.status === 'denied'
+            : false,
+          children,
+        };
+      }),
     [permissions],
   );
 

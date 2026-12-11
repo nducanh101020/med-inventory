@@ -4,6 +4,8 @@ import { ConfigService } from '@nestjs/config';
 import type { Cache } from 'cache-manager';
 import type { AppConfig } from '../config';
 import {
+  CHEMICAL_TENDERS_CONTRACTS_RANGE,
+  CHEMICAL_TENDERS_ITEMS_RANGE,
   CRITICAL_EXPIRY_DAYS,
   DEFAULT_DEPARTMENT_HEADERS,
   DEFAULT_LOW_STOCK_THRESHOLD,
@@ -70,6 +72,16 @@ export class SheetConfigService {
           contractsRange: input.sheets.tenders.contractsRange,
           itemsRange: input.sheets.tenders.itemsRange,
         },
+        ...(input.sheets.chemicalTenders
+          ? {
+              chemicalTenders: {
+                spreadsheetId:
+                  input.sheets.chemicalTenders.spreadsheetLinkOrId,
+                contractsRange: input.sheets.chemicalTenders.contractsRange,
+                itemsRange: input.sheets.chemicalTenders.itemsRange,
+              },
+            }
+          : {}),
       },
     };
 
@@ -111,6 +123,9 @@ export class SheetConfigService {
       stored?.sheets.mainWarehouse.spreadsheetId ?? appCfg.spreadsheets.mainId;
     const tendersId =
       stored?.sheets.tenders.spreadsheetId ?? appCfg.spreadsheets.tendersId;
+    const chemicalTendersId =
+      stored?.sheets.chemicalTenders?.spreadsheetId ??
+      appCfg.spreadsheets.chemicalTendersId;
 
     return {
       source: stored ? 'kv' : 'env-default',
@@ -142,6 +157,16 @@ export class SheetConfigService {
             stored?.sheets.tenders.contractsRange ?? TENDERS_CONTRACTS_RANGE,
           itemsRange:
             stored?.sheets.tenders.itemsRange ?? TENDERS_ITEMS_RANGE,
+        },
+        chemicalTenders: {
+          spreadsheetId: chemicalTendersId,
+          url: buildSpreadsheetUrl(chemicalTendersId),
+          contractsRange:
+            stored?.sheets.chemicalTenders?.contractsRange ??
+            CHEMICAL_TENDERS_CONTRACTS_RANGE,
+          itemsRange:
+            stored?.sheets.chemicalTenders?.itemsRange ??
+            CHEMICAL_TENDERS_ITEMS_RANGE,
         },
       },
       constants: {

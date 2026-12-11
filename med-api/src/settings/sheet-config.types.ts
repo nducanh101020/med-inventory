@@ -20,6 +20,11 @@ export interface StoredSheetConfig {
       contractsRange: string;
       itemsRange: string;
     };
+    chemicalTenders?: {
+      spreadsheetId: string;
+      contractsRange: string;
+      itemsRange: string;
+    };
   };
 }
 
@@ -43,6 +48,10 @@ export interface SheetSettingsResponse {
       outboundRange: string;
     };
     tenders: SheetSettingsModuleInfo & {
+      contractsRange: string;
+      itemsRange: string;
+    };
+    chemicalTenders: SheetSettingsModuleInfo & {
       contractsRange: string;
       itemsRange: string;
     };

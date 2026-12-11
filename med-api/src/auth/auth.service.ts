@@ -28,6 +28,7 @@ export interface AuthMeResponse {
   };
   permissions: {
     tenders: ScreenPermission;
+    chemicalTenders: ScreenPermission;
     retailWarehouse: ScreenPermission;
     mainWarehouse: ScreenPermission;
   };
@@ -50,19 +51,23 @@ export class AuthService {
   ): Promise<AuthMeResponse> {
     const resolvedSettings = await this.sheetConfig.getSettings();
     const tendersId = resolvedSettings.sheets.tenders.spreadsheetId;
+    const chemicalTendersId =
+      resolvedSettings.sheets.chemicalTenders.spreadsheetId;
     const retailId = resolvedSettings.sheets.retailWarehouse.spreadsheetId;
     const mainId = resolvedSettings.sheets.mainWarehouse.spreadsheetId;
 
     const permissions = await this.sheetCache.getOrLoadForUser(
       user.sub,
-      `auth:permissions:${tendersId}:${retailId}:${mainId}`,
+      `auth:permissions:${tendersId}:${chemicalTendersId}:${retailId}:${mainId}`,
       async () => {
-        const [tenders, retailWarehouse, mainWarehouse] = await Promise.all([
-          this.probeSpreadsheet(user.accessToken, tendersId),
-          this.probeSpreadsheet(user.accessToken, retailId),
-          this.probeSpreadsheet(user.accessToken, mainId),
-        ]);
-        return { tenders, retailWarehouse, mainWarehouse };
+        const [tenders, chemicalTenders, retailWarehouse, mainWarehouse] =
+          await Promise.all([
+            this.probeSpreadsheet(user.accessToken, tendersId),
+            this.probeSpreadsheet(user.accessToken, chemicalTendersId),
+            this.probeSpreadsheet(user.accessToken, retailId),
+            this.probeSpreadsheet(user.accessToken, mainId),
+          ]);
+        return { tenders, chemicalTenders, retailWarehouse, mainWarehouse };
       },
       { bypassCache: refresh },
     );

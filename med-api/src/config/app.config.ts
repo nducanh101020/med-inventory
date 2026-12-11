@@ -3,6 +3,7 @@ import { DEFAULT_CORS_ORIGINS } from './env.validation';
 
 export interface SpreadsheetConfig {
   tendersId: string;
+  chemicalTendersId: string;
   retailId: string;
   mainId: string;
 }
@@ -36,6 +37,9 @@ export const appConfig = registerAs(
     throttleLimit: Number.parseInt(process.env.THROTTLE_LIMIT ?? '100', 10),
     spreadsheets: {
       tendersId: (process.env.SPREADSHEET_TENDERS_ID ?? '').trim(),
+      chemicalTendersId: (
+        process.env.SPREADSHEET_CHEMICAL_TENDERS_ID ?? ''
+      ).trim(),
       retailId: (process.env.SPREADSHEET_RETAIL_ID ?? '').trim(),
       mainId: (process.env.SPREADSHEET_MAIN_ID ?? '').trim(),
     },

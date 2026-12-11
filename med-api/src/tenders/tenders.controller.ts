@@ -18,4 +18,12 @@ export class TendersController {
   ): Promise<TendersResponse> {
     return this.tendersService.getTenders(request.user, query.refresh);
   }
+
+  @Get('chemicals')
+  getChemicalTenders(
+    @Req() request: AuthenticatedRequest,
+    @Query({ schema: refreshQuerySchema }) query: RefreshQuery,
+  ): Promise<TendersResponse> {
+    return this.tendersService.getChemicalTenders(request.user, query.refresh);
+  }
 }

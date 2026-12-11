@@ -76,6 +76,10 @@ export default function DashboardPage() {
     null,
   );
   const tendersQuery = useSWR<TendersResponse>('/tenders', null);
+  const chemicalTendersQuery = useSWR<TendersResponse>(
+    '/tenders/chemicals',
+    null,
+  );
 
   const mainKpis =
     mainQuery.data?.status === 'OK' ? mainQuery.data.kpis : null;
@@ -83,6 +87,10 @@ export default function DashboardPage() {
     retailQuery.data?.status === 'OK' ? retailQuery.data.kpis : null;
   const tenderKpis =
     tendersQuery.data?.status === 'OK' ? tendersQuery.data.kpis : null;
+  const chemicalKpis =
+    chemicalTendersQuery.data?.status === 'OK'
+      ? chemicalTendersQuery.data.kpis
+      : null;
 
   const comparisonData = useMemo(() => {
     return [
@@ -102,12 +110,17 @@ export default function DashboardPage() {
         fill: 'var(--chart-3)',
       },
       {
-        module: 'Hợp đồng Thầu',
+        module: 'Hợp đồng VTTH',
         value: tenderKpis?.totalContractValueVnd ?? 0,
         fill: 'var(--chart-4)',
       },
+      {
+        module: 'Hợp đồng HCXN',
+        value: chemicalKpis?.totalContractValueVnd ?? 0,
+        fill: 'var(--chart-5)',
+      },
     ];
-  }, [mainKpis, retailKpis, tenderKpis]);
+  }, [mainKpis, retailKpis, tenderKpis, chemicalKpis]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -135,7 +148,7 @@ export default function DashboardPage() {
 
       <div
         data-feedback-region="Thẻ KPI Tổng Quan"
-        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
         <KpiStatCard
           title="Tồn kho chính"
@@ -181,6 +194,21 @@ export default function DashboardPage() {
           }
           icon={<BriefcaseIcon className="size-4" />}
           tone="ok"
+        />
+        <KpiStatCard
+          title="Gói thầu Hóa chất XN"
+          value={
+            chemicalKpis
+              ? formatVnCurrency(chemicalKpis.totalContractValueVnd)
+              : '—'
+          }
+          subtitle={
+            chemicalKpis
+              ? `${formatVnNumber(chemicalKpis.totalPackages)} gói · ${formatVnNumber(chemicalKpis.totalItems)} mã HCXN`
+              : 'Đang tải hoặc chưa cấp quyền HCXN'
+          }
+          icon={<BriefcaseIcon className="size-4" />}
+          tone="primary"
         />
       </div>
 
@@ -238,7 +266,7 @@ export default function DashboardPage() {
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {BUSINESS_MODULE_SCREENS.map((card) => {
           const permission = authMe?.permissions[card.permissionKey];
           return (

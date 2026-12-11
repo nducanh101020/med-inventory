@@ -24,8 +24,13 @@ describe('TendersService', () => {
     accessToken: 'token-alice',
   };
 
-  async function buildService(sheetFeed: SheetFeedPort, tendersId = 't-id') {
+  async function buildService(
+    sheetFeed: SheetFeedPort,
+    tendersId = 't-id',
+    chemicalTendersId = 'hc-id',
+  ) {
     process.env.SPREADSHEET_TENDERS_ID = tendersId;
+    process.env.SPREADSHEET_CHEMICAL_TENDERS_ID = chemicalTendersId;
 
     const moduleRef: TestingModule = await Test.createTestingModule({
       imports: [
@@ -108,6 +113,43 @@ describe('TendersService', () => {
     const second = await service.getTenders(user);
     expect(second.status).toBe('OK');
     expect(fetchSheetRanges).toHaveBeenCalledTimes(2);
+
+    await moduleRef.close();
+  });
+
+  it('throws ServiceUnavailableException when SPREADSHEET_CHEMICAL_TENDERS_ID is not configured', async () => {
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges: vi.fn(),
+      checkAccess: vi.fn(),
+    };
+    const { moduleRef, service } = await buildService(sheetFeed, 't-id', '');
+
+    await expect(service.getChemicalTenders(user)).rejects.toThrow(
+      ServiceUnavailableException,
+    );
+    await moduleRef.close();
+  });
+
+  it('fetches and parses HCXN ranges via getChemicalTenders', async () => {
+    const fetchSheetRanges = vi.fn().mockResolvedValue({
+      status: 'OK',
+      ranges: {
+        'Thông tin gói thầu!A1:T': [],
+        'Ban nhap thong tin HCXN!A1:U': [],
+      },
+    });
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges,
+      checkAccess: vi.fn(),
+    };
+    const { moduleRef, service } = await buildService(sheetFeed);
+
+    const result = await service.getChemicalTenders(user);
+    expect(result.status).toBe('OK');
+    expect(fetchSheetRanges).toHaveBeenCalledWith('token-alice', 'hc-id', [
+      'Thông tin gói thầu!A1:T',
+      'Ban nhap thong tin HCXN!A1:U',
+    ]);
 
     await moduleRef.close();
   });

@@ -79,8 +79,6 @@ const tendersOkFixture: Extract<TendersResponse, { status: 'OK' }> = {
       executedQty: 320,
       remainingQty: 1204,
       executedPercent: 21,
-      exhaustionAlertQty: null,
-      exhaustionAlertStatus: 'UNLINKED',
     },
     {
       supplier: 'CÔNG TY TNHH LÊ LỢI',
@@ -97,8 +95,6 @@ const tendersOkFixture: Extract<TendersResponse, { status: 'OK' }> = {
       executedQty: 8500,
       remainingQty: 1500,
       executedPercent: 85,
-      exhaustionAlertQty: null,
-      exhaustionAlertStatus: 'UNLINKED',
     },
     {
       supplier: 'CÔNG TY TNHH LÊ LỢI',
@@ -115,8 +111,6 @@ const tendersOkFixture: Extract<TendersResponse, { status: 'OK' }> = {
       executedQty: null,
       remainingQty: null,
       executedPercent: null,
-      exhaustionAlertQty: null,
-      exhaustionAlertStatus: 'UNLINKED',
     },
   ],
   kpis: {
@@ -175,10 +169,14 @@ describe('/tenders Screen 4 end-to-end behavior', () => {
       expect(screen.getByText('Dây dẫn nội soi can thiệp')).toBeInTheDocument();
     });
 
-    // Alert filter defaults to UNLINKED; contracts, extraOptionQty, and null-formula warning render
-    expect(screen.getByLabelText('Lọc theo Cảnh báo hết thầu')).toHaveValue(
-      'UNLINKED',
-    );
+    // Exhaustion alert column/filter are removed; contracts, extraOptionQty, and null-formula warning render
+    expect(
+      screen.queryByLabelText('Lọc theo Cảnh báo hết thầu'),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Cảnh báo hết thầu/i)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Chưa liên kết \(UNLINKED\)/i),
+    ).not.toBeInTheDocument();
     expect(screen.getByText('2.147.141.950 đ')).toBeInTheDocument();
     expect(screen.getByText(/0500391288/)).toBeInTheDocument();
     expect(screen.getByText('1.524')).toBeInTheDocument();
@@ -214,7 +212,6 @@ describe('/tenders Screen 4 end-to-end behavior', () => {
       { type: Number, value: 10000, format: '#,##0' },
       { type: Number, value: 0.85, format: '0.0%' },
       { type: Number, value: 1500, format: '#,##0' },
-      { type: String, value: 'Chưa liên kết (UNLINKED)' },
     ]);
 
     // Reset filters, search by accent-insensitive text ("day dan noi soi"), and export slim catalog

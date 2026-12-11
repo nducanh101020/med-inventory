@@ -7,4 +7,9 @@ export const tendersService = {
       query: refresh ? { refresh: true } : undefined,
     });
   },
+  getChemicalTenders(refresh = false): Promise<TendersResponse> {
+    return apiRequest<TendersResponse>('/tenders/chemicals', {
+      query: refresh ? { refresh: true } : undefined,
+    });
+  },
 };

@@ -4,23 +4,23 @@ Hệ thống theo dõi **Gói thầu** vật tư tiêu hao, tồn kho **Kho Chí
 
 ## Language
 
-### Nhóm Thầu & Tiếp Liệu (Screen 4)
+### Nhóm Thầu & Tiếp Liệu (Screen 4: VTTH & HCXN)
 
 **Gói thầu**:
-Hồ sơ đấu thầu mua sắm vật tư tiêu hao theo năm (ví dụ `Thông tin gói thầu`), bao gồm nhiều **Phần** và hợp đồng với nhà cung cấp.
+Hồ sơ đấu thầu mua sắm vật tư tiêu hao (**VTTH**) hoặc **Hóa chất xét nghiệm (HCXN)** theo năm (ví dụ `Thông tin gói thầu`), bao gồm nhiều **Phần** và hợp đồng với nhà cung cấp.
 _Avoid_: Đợt nhập, Đơn hàng
 
 **Phần**:
-Phân nhóm kỹ thuật con thuộc một **Gói thầu** (như `NS26`, `BG26`, `BK26`, `OD26`, `VT26`, `KK26`, `HC26`), gắn với một hợp đồng và đơn vị cung cấp cụ thể.
+Phân nhóm kỹ thuật con thuộc một **Gói thầu** (như `NS26`, `BG26`, `BK26` bên VTTH hoặc `XN26`, `CA26`, `BA26`, `SP26`, `AS26` bên HCXN), gắn với một hợp đồng và đơn vị cung cấp cụ thể.
 _Avoid_: Kho, Khoa phòng
 
 **Mã**:
-Định danh duy nhất của một mặt hàng vật tư trong **Phần** thầu ở sheet `Ban nhap thong tin VTTH` (cột `C`, ví dụ `NS26-1`).
+Định danh duy nhất của một mặt hàng trong **Phần** thầu ở sheet `Ban nhap thong tin VTTH` (cột `C`, ví dụ `NS26-1`) hoặc `Ban nhap thong tin HCXN` (cột `D`, ví dụ `XN26-1`).
 _Avoid_: Mã VT, ID VT, Mã DMC
 
-**Cảnh báo hết thầu**:
-Trạng thái cảnh báo mức độ sắp hết số lượng trúng thầu của một **Mã** mặt hàng, nối với nguồn cảnh báo ngoài hoặc giữ trạng thái chưa liên kết (`UNLINKED`).
-_Avoid_: Cảnh báo date
+**Hóa chất xét nghiệm (HCXN)**:
+Phân hệ con thuộc nhóm **Thầu & Tiếp Liệu** (`/tenders/chemicals`), đọc từ Spreadsheet riêng (`Quan ly xuat nhap- HC - 2026`, gồm `Thông tin gói thầu` và `Ban nhap thong tin HCXN`) để theo dõi tiến độ thực hiện hóa chất, tách riêng cột **Tên thương mại** và bổ sung cột trống `Lot / Date` khi xuất Excel.
+_Avoid_: VTTH, Kho Chính
 
 ### Nhóm Kho Lẻ (Screen 2)
 
@@ -59,7 +59,7 @@ Tên gọi chuẩn hóa dùng chung cho nhiều mặt hàng tương đương tro
 _Avoid_: Tên thương mại, Tên danh mục dùng chung
 
 **Tên thương mại**:
-Tên gọi thương mại cụ thể theo hãng/nhà sản xuất của một **Mã VT** trong **Kho Chính** (`TongHop` cột `C`).
+Tên gọi thương mại cụ thể theo hãng/nhà sản xuất của một **Mã VT** trong **Kho Chính** (`TongHop` cột `C`) hoặc của một **Mã** hóa chất trong **HCXN** (`Ban nhap thong tin HCXN` cột `F`).
 _Avoid_: Tên dùng chung
 
 **Lô date**:

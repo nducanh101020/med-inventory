@@ -14,6 +14,7 @@ export interface AuthUserProfile {
 
 export interface ScreenPermissionMatrix {
   tenders: ScreenPermission;
+  chemicalTenders?: ScreenPermission;
   retailWarehouse: ScreenPermission;
   mainWarehouse: ScreenPermission;
 }
@@ -53,6 +54,7 @@ export interface TenderItem {
   unit: string;
   requestingDepartments: string;
   description: string;
+  tradeName?: string;
   unitPriceVnd: number | null;
   awardedQty: number | null;
   extraOptionQty: number | null;
@@ -60,8 +62,6 @@ export interface TenderItem {
   executedQty: number | null;
   remainingQty: number | null;
   executedPercent: number | null;
-  exhaustionAlertQty: null;
-  exhaustionAlertStatus: 'UNLINKED';
 }
 
 export interface TenderKpis {
@@ -86,7 +86,7 @@ export type TendersResponse =
   | {
       status: 'PERMISSION_DENIED';
       spreadsheetId: string;
-      screen: 'tenders';
+      screen: 'tenders' | 'chemical-tenders';
       message: string;
     };
 
@@ -358,6 +358,10 @@ export interface SheetSettingsResponse {
       contractsRange: string;
       itemsRange: string;
     };
+    chemicalTenders?: SheetSettingsModuleInfo & {
+      contractsRange: string;
+      itemsRange: string;
+    };
   };
   constants: {
     lowStockThreshold: number;
@@ -384,6 +388,11 @@ export interface UpdateSheetSettingsPayload {
       outboundRange: string;
     };
     tenders: {
+      spreadsheetLinkOrId: string;
+      contractsRange: string;
+      itemsRange: string;
+    };
+    chemicalTenders?: {
       spreadsheetLinkOrId: string;
       contractsRange: string;
       itemsRange: string;

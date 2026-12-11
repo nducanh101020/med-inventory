@@ -3,7 +3,7 @@ import type {
   UpdateSheetSettingsPayload,
 } from '@/services/types';
 
-export type SettingsTabKey = 'retail' | 'main' | 'tenders';
+export type SettingsTabKey = 'retail' | 'main' | 'tenders' | 'chemicalTenders';
 
 export interface RangeFieldParts {
   tab: string;
@@ -23,6 +23,9 @@ export interface SettingsFormState {
   tendersUrl: string;
   tendersContracts: RangeFieldParts;
   tendersItems: RangeFieldParts;
+  chemicalTendersUrl: string;
+  chemicalTendersContracts: RangeFieldParts;
+  chemicalTendersItems: RangeFieldParts;
 }
 
 const FROM_CELL_PATTERN = /^A[1-9]\d*$/i;
@@ -104,6 +107,18 @@ export function buildFormStateFromResponse(
     tendersUrl: data.sheets.tenders.url || data.sheets.tenders.spreadsheetId,
     tendersContracts: splitA1Range(data.sheets.tenders.contractsRange),
     tendersItems: splitA1Range(data.sheets.tenders.itemsRange),
+    chemicalTendersUrl:
+      data.sheets.chemicalTenders?.url ||
+      data.sheets.chemicalTenders?.spreadsheetId ||
+      '',
+    chemicalTendersContracts: splitA1Range(
+      data.sheets.chemicalTenders?.contractsRange ??
+        'Thông tin gói thầu!A1:T',
+    ),
+    chemicalTendersItems: splitA1Range(
+      data.sheets.chemicalTenders?.itemsRange ??
+        'Ban nhap thong tin HCXN!A1:U',
+    ),
   };
 }
 
@@ -145,6 +160,18 @@ export function buildUpdatePayloadFromForm(
     ['mainOutbound', 'Kho Chính (XuatKho)', form.mainOutbound, 'main'],
     ['tendersContracts', 'Thầu (Gói thầu)', form.tendersContracts, 'tenders'],
     ['tendersItems', 'Thầu (VTTH)', form.tendersItems, 'tenders'],
+    [
+      'chemicalTendersContracts',
+      'Hóa chất XN (Gói thầu)',
+      form.chemicalTendersContracts,
+      'chemicalTenders',
+    ],
+    [
+      'chemicalTendersItems',
+      'Hóa chất XN (HCXN)',
+      form.chemicalTendersItems,
+      'chemicalTenders',
+    ],
   ] as const;
 
   const normalized: Record<string, string> = {};
@@ -176,6 +203,11 @@ export function buildUpdatePayloadFromForm(
           spreadsheetLinkOrId: form.tendersUrl.trim(),
           contractsRange: normalized.tendersContracts,
           itemsRange: normalized.tendersItems,
+        },
+        chemicalTenders: {
+          spreadsheetLinkOrId: form.chemicalTendersUrl.trim(),
+          contractsRange: normalized.chemicalTendersContracts,
+          itemsRange: normalized.chemicalTendersItems,
         },
       },
     },

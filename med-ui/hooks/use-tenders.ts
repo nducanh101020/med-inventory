@@ -6,36 +6,52 @@ import { useAuth } from '@/lib/auth/auth-context';
 import { tendersService } from '@/services/tenders.service';
 import type { TendersResponse } from '@/services/types';
 
-export function useTenders() {
+function useTendersModule(
+  keyPrefix: 'tenders' | 'chemical-tenders',
+  fetcher: (refresh: boolean) => Promise<TendersResponse>,
+  enabled = true,
+) {
   const { status, sessionId } = useAuth();
-  const shouldFetch = status === 'authenticated' && Boolean(sessionId);
+  const shouldFetch = enabled && status === 'authenticated' && Boolean(sessionId);
 
   const swrKey = useMemo(
-    () => (shouldFetch ? (['tenders', sessionId] as const) : null),
-    [shouldFetch, sessionId],
+    () => (shouldFetch ? ([keyPrefix, sessionId] as const) : null),
+    [keyPrefix, shouldFetch, sessionId],
   );
 
   const { data, error, isLoading, isValidating, mutate } =
-    useSWR<TendersResponse>(swrKey, () => tendersService.getTenders(false), {
+    useSWR<TendersResponse>(swrKey, () => fetcher(false), {
       revalidateOnFocus: false,
       dedupingInterval: 30_000,
       shouldRetryOnError: false,
     });
 
-  const refreshTenders = useCallback(async () => {
+  const refresh = useCallback(async () => {
     if (!swrKey) {
       return undefined;
     }
-    return mutate(() => tendersService.getTenders(true), {
+    return mutate(() => fetcher(true), {
       revalidate: false,
     });
-  }, [mutate, swrKey]);
+  }, [fetcher, mutate, swrKey]);
 
   return {
     data,
     error,
     isLoading: shouldFetch ? isLoading : false,
     isValidating,
-    refreshTenders,
+    refreshTenders: refresh,
   };
+}
+
+export function useTenders(enabled = true) {
+  return useTendersModule('tenders', tendersService.getTenders, enabled);
+}
+
+export function useChemicalTenders(enabled = true) {
+  return useTendersModule(
+    'chemical-tenders',
+    tendersService.getChemicalTenders,
+    enabled,
+  );
 }

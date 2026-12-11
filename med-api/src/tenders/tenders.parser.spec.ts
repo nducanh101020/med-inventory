@@ -101,9 +101,9 @@ describe('tenders.parser', () => {
     expect(result.items[0]).toMatchObject({
       code: 'NS26-1',
       executedPercent: 0,
-      exhaustionAlertQty: null,
-      exhaustionAlertStatus: 'UNLINKED',
     });
+    expect(result.items[0]).not.toHaveProperty('exhaustionAlertQty');
+    expect(result.items[0]).not.toHaveProperty('exhaustionAlertStatus');
     expect(result.kpis).toEqual({
       totalPackages: 1,
       totalContractValueVnd: 60000000,

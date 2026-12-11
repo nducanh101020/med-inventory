@@ -1,0 +1,626 @@
+'use client';
+
+import Link from 'next/link';
+import {
+  BriefcaseIcon,
+  DownloadIcon,
+  FileSpreadsheetIcon,
+  RefreshCwIcon,
+  WalletIcon,
+} from 'lucide-react';
+import { useCallback, useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import {
+  CHEMICAL_TENDER_CHECKLIST_COLUMNS,
+  clampProposedQty,
+  FULL_CHEMICAL_TENDERS_EXCEL_COLUMNS,
+  FULL_TENDERS_EXCEL_COLUMNS,
+  getTenderSearchableText,
+  matchesPercentFilter,
+  type PercentOperator,
+  PROPOSED_CHEMICAL_TENDERS_EXCEL_COLUMNS,
+  PROPOSED_TENDERS_EXCEL_COLUMNS,
+  type ProposedTenderExportRow,
+  SLIM_CHEMICAL_CATALOG_EXCEL_COLUMNS,
+  SLIM_CATALOG_EXCEL_COLUMNS,
+  TENDER_CHECKLIST_COLUMNS,
+  type TenderSelectableItem,
+  TenderSelectionContext,
+} from '@/app/(protected)/tenders/tenders-config';
+import {
+  InventoryDataTable,
+  SELECT_CONTROL_CLASS,
+} from '@/components/shared/inventory-data-table';
+import { KpiStatCard } from '@/components/shared/kpi-stat-card';
+import { PermissionDeniedCard } from '@/components/shared/permission-denied-card';
+import { TendersCharts } from '@/components/tenders/tenders-charts';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useChemicalTenders, useTenders } from '@/hooks/use-tenders';
+import {
+  buildExportDateStamp,
+  exportRowsToXlsx,
+} from '@/lib/excel/export-xlsx';
+import {
+  formatVnCurrency,
+  formatVnDate,
+  formatVnNumber,
+} from '@/lib/formatters/vn-format';
+import type { TenderItem } from '@/services/types';
+
+export type TendersVariant = 'vtth' | 'hcxn';
+
+const VARIANT_META = {
+  vtth: {
+    pageTitle: 'Theo dõi Gói thầu & VTTH 2026',
+    pageSubtitle:
+      'Tổng hợp theo Phần, đơn vị cung cấp và tiến độ thực hiện từng Mã vật tư.',
+    permissionScreenTitle: 'Quản Lý Thầu & Tiếp Liệu',
+    errorTitle: 'Không thể tải dữ liệu Gói thầu',
+    kpiRegion: 'Thẻ KPI Gói thầu',
+    chartsRegion: 'Biểu đồ Gói thầu',
+    kpiItemsTitle: 'Tổng danh mục VTTH theo dõi',
+    kpiItemsSubtitle: 'Theo dõi tỷ lệ thực hiện từng mã vật tư',
+    searchPlaceholder: 'Tìm theo Mã, danh mục, nhà cung cấp...',
+    filePrefix: 'VTTH',
+  },
+  hcxn: {
+    pageTitle: 'Theo dõi Hóa chất xét nghiệm (HCXN) 2026',
+    pageSubtitle:
+      'Tổng hợp theo gói máy xét nghiệm, Tên thương mại và tiến độ sử dụng từng Mã hóa chất.',
+    permissionScreenTitle: 'Quản Lý Hóa Chất Xét Nghiệm',
+    errorTitle: 'Không thể tải dữ liệu Hóa chất xét nghiệm',
+    kpiRegion: 'Thẻ KPI Hóa chất XN',
+    chartsRegion: 'Biểu đồ Hóa chất XN',
+    kpiItemsTitle: 'Tổng danh mục HCXN theo dõi',
+    kpiItemsSubtitle: 'Theo dõi tỷ lệ sử dụng từng mã hóa chất',
+    searchPlaceholder: 'Tìm theo Mã, danh mục, tên thương mại, nhà cung cấp...',
+    filePrefix: 'HCXN',
+  },
+} as const;
+
+export function TendersWorkspace({ variant }: { variant: TendersVariant }) {
+  const isChemical = variant === 'hcxn';
+  const meta = VARIANT_META[variant];
+  const vtthQuery = useTenders(!isChemical);
+  const hcxnQuery = useChemicalTenders(isChemical);
+  const { data, error, isLoading, isValidating, refreshTenders } = isChemical
+    ? hcxnQuery
+    : vtthQuery;
+
+  const [searchValue, setSearchValue] = useState('');
+  const [selectedPart, setSelectedPart] = useState('ALL');
+  const [selectedSupplier, setSelectedSupplier] = useState('ALL');
+  const [percentOperator, setPercentOperator] = useState<PercentOperator>('>=');
+  const [percentThreshold, setPercentThreshold] = useState('');
+  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set());
+  const [proposedQtyByKey, setProposedQtyByKey] = useState<
+    Record<string, number | ''>
+  >({});
+  const [clampedWarningByKey, setClampedWarningByKey] = useState<
+    Record<string, boolean>
+  >({});
+  const [isExporting, setIsExporting] = useState(false);
+
+  const selectableItems = useMemo<TenderSelectableItem[]>(() => {
+    if (!data || data.status !== 'OK') {
+      return [];
+    }
+    return data.items.map((item, index) => ({
+      ...item,
+      rowKey: `${item.partCode}::${item.code}::${index}`,
+    }));
+  }, [data]);
+
+  const filteredItems = useMemo(() => {
+    return selectableItems.filter((item) => {
+      if (selectedPart !== 'ALL' && item.partCode !== selectedPart) {
+        return false;
+      }
+      if (selectedSupplier !== 'ALL' && item.supplier !== selectedSupplier) {
+        return false;
+      }
+      return matchesPercentFilter(
+        item.executedPercent,
+        percentOperator,
+        percentThreshold,
+      );
+    });
+  }, [
+    selectableItems,
+    selectedPart,
+    selectedSupplier,
+    percentOperator,
+    percentThreshold,
+  ]);
+
+  const allVisibleSelected =
+    filteredItems.length > 0 &&
+    filteredItems.every((item) => selectedKeys.has(item.rowKey));
+
+  const handleToggleAllVisible = useCallback(
+    (checked: boolean) => {
+      setSelectedKeys((prev) => {
+        const next = new Set(prev);
+        for (const item of filteredItems) {
+          if (checked) {
+            next.add(item.rowKey);
+          } else {
+            next.delete(item.rowKey);
+          }
+        }
+        return next;
+      });
+    },
+    [filteredItems],
+  );
+
+  const handleToggleRow = useCallback((rowKey: string, checked: boolean) => {
+    setSelectedKeys((prev) => {
+      const next = new Set(prev);
+      if (checked) {
+        next.add(rowKey);
+      } else {
+        next.delete(rowKey);
+      }
+      return next;
+    });
+  }, []);
+
+  const handleProposedQtyChange = useCallback(
+    (row: TenderSelectableItem, rawValue: string) => {
+      const result = clampProposedQty(rawValue, row.remainingQty);
+      setProposedQtyByKey((prev) => ({
+        ...prev,
+        [row.rowKey]: result.value,
+      }));
+      setClampedWarningByKey((prev) => ({
+        ...prev,
+        [row.rowKey]: result.clamped,
+      }));
+      if (typeof result.value === 'number' && result.value > 0) {
+        setSelectedKeys((prev) => {
+          if (prev.has(row.rowKey)) {
+            return prev;
+          }
+          const next = new Set(prev);
+          next.add(row.rowKey);
+          return next;
+        });
+      }
+    },
+    [],
+  );
+
+  const selectionContextValue = useMemo(
+    () => ({
+      selectedKeys,
+      proposedQtyByKey,
+      clampedWarningByKey,
+      allVisibleSelected,
+      onToggleAllVisible: handleToggleAllVisible,
+      onToggleRow: handleToggleRow,
+      onProposedQtyChange: handleProposedQtyChange,
+    }),
+    [
+      selectedKeys,
+      proposedQtyByKey,
+      clampedWarningByKey,
+      allVisibleSelected,
+      handleToggleAllVisible,
+      handleToggleRow,
+      handleProposedQtyChange,
+    ],
+  );
+
+  const selectedExportRows = useMemo<ProposedTenderExportRow[]>(() => {
+    return selectableItems
+      .filter((item) => selectedKeys.has(item.rowKey))
+      .map((item) => {
+        const rawQty = proposedQtyByKey[item.rowKey];
+        const maxRemaining =
+          item.remainingQty !== null && item.remainingQty > 0
+            ? item.remainingQty
+            : 0;
+        const proposedQty =
+          typeof rawQty === 'number' ? Math.min(rawQty, maxRemaining) : 0;
+        return {
+          ...item,
+          proposedQty,
+        };
+      });
+  }, [selectableItems, selectedKeys, proposedQtyByKey]);
+
+  if (isLoading && !data) {
+    return (
+      <div className="flex flex-col gap-6">
+        <div
+          data-feedback-region={meta.kpiRegion}
+          className="grid gap-4 md:grid-cols-3"
+        >
+          <Skeleton className="h-28 w-full" />
+          <Skeleton className="h-28 w-full" />
+          <Skeleton className="h-28 w-full" />
+        </div>
+        <Skeleton className="h-96 w-full" />
+      </div>
+    );
+  }
+
+  if (error && !data) {
+    return (
+      <Card className="mx-auto w-full max-w-xl">
+        <CardHeader>
+          <CardTitle>{meta.errorTitle}</CardTitle>
+          <CardDescription>
+            {error instanceof Error ? error.message : 'Lỗi kết nối med-api.'}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          <Button type="button" onClick={() => void refreshTenders()}>
+            Thử lại
+          </Button>
+          {isChemical ? (
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link href="/settings" />}
+            >
+              Mở Cấu hình Sheet
+            </Button>
+          ) : null}
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!data) {
+    return null;
+  }
+
+  if (data.status === 'PERMISSION_DENIED') {
+    return (
+      <PermissionDeniedCard
+        screenTitle={meta.permissionScreenTitle}
+        spreadsheetId={data.spreadsheetId}
+        message={data.message}
+        isRetrying={isValidating}
+        onRetry={() => void refreshTenders()}
+      />
+    );
+  }
+
+  const hasExtraFilters =
+    selectedPart !== 'ALL' ||
+    selectedSupplier !== 'ALL' ||
+    percentThreshold.trim() !== '' ||
+    searchValue.trim() !== '';
+
+  const resetFilters = () => {
+    setSelectedPart('ALL');
+    setSelectedSupplier('ALL');
+    setPercentThreshold('');
+    setSearchValue('');
+  };
+
+  const handleExportProposed = async () => {
+    if (selectedExportRows.length === 0) {
+      return;
+    }
+    setIsExporting(true);
+    try {
+      const dateStamp = buildExportDateStamp();
+      await exportRowsToXlsx({
+        fileName: `De_xuat_goi_thau_${meta.filePrefix}_${dateStamp}.xlsx`,
+        sheetName: 'DeXuatThau',
+        columns: isChemical
+          ? PROPOSED_CHEMICAL_TENDERS_EXCEL_COLUMNS
+          : PROPOSED_TENDERS_EXCEL_COLUMNS,
+        rows: selectedExportRows,
+      });
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Xuất file Excel thất bại.',
+      );
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleExport = async (
+    rowsToExport: TenderItem[],
+    mode: 'full' | 'slim',
+  ) => {
+    setIsExporting(true);
+    try {
+      const dateStamp = buildExportDateStamp();
+      if (mode === 'slim') {
+        await exportRowsToXlsx({
+          fileName: `Danh_muc_rut_gon_${meta.filePrefix}_${dateStamp}.xlsx`,
+          sheetName: 'DanhMucRutGon',
+          columns: isChemical
+            ? SLIM_CHEMICAL_CATALOG_EXCEL_COLUMNS
+            : SLIM_CATALOG_EXCEL_COLUMNS,
+          rows: rowsToExport,
+        });
+      } else {
+        await exportRowsToXlsx({
+          fileName: `Danh_muc_theo_doi_thau_${meta.filePrefix}_${dateStamp}.xlsx`,
+          sheetName: 'TheoDoiThau',
+          columns: isChemical
+            ? FULL_CHEMICAL_TENDERS_EXCEL_COLUMNS
+            : FULL_TENDERS_EXCEL_COLUMNS,
+          rows: rowsToExport,
+        });
+      }
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Xuất file Excel thất bại.',
+      );
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-semibold tracking-tight">
+            {meta.pageTitle}
+          </h2>
+          <p className="max-w-[65ch] text-sm text-muted-foreground">
+            {meta.pageSubtitle}
+          </p>
+        </div>
+
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isValidating}
+          onClick={() => void refreshTenders()}
+        >
+          <RefreshCwIcon className={isValidating ? 'animate-spin' : undefined} />
+          Làm mới dữ liệu
+        </Button>
+      </div>
+
+      <div
+        data-feedback-region={meta.kpiRegion}
+        className="grid gap-4 md:grid-cols-3"
+      >
+        <KpiStatCard
+          title="Tổng số Phần gói thầu"
+          value={`${formatVnNumber(data.kpis.totalPackages)} phần`}
+          subtitle={`${formatVnNumber(data.kpis.suppliers.length)} nhà cung cấp tham gia`}
+          icon={<BriefcaseIcon className="size-4" />}
+          tone="primary"
+        />
+        <KpiStatCard
+          title="Tổng giá trị hợp đồng"
+          value={formatVnCurrency(data.kpis.totalContractValueVnd)}
+          subtitle="Tổng giá trị các hợp đồng đã ký"
+          icon={<WalletIcon className="size-4" />}
+          tone="ok"
+        />
+        <KpiStatCard
+          title={meta.kpiItemsTitle}
+          value={`${formatVnNumber(data.kpis.totalItems)} mã`}
+          subtitle={meta.kpiItemsSubtitle}
+          icon={<FileSpreadsheetIcon className="size-4" />}
+          tone="default"
+        />
+      </div>
+
+      <TendersCharts
+        contracts={data.contracts}
+        items={data.items}
+        feedbackRegion={meta.chartsRegion}
+      />
+
+      {data.contracts.length > 0 ? (
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {data.contracts.map((contract) => {
+            const usesSupplierFilter = isChemical || !contract.partCode;
+            const isSelected = usesSupplierFilter
+              ? selectedSupplier === contract.supplier
+              : selectedPart === contract.partCode;
+            const badgeLabel = contract.partCode || `Gói #${contract.stt}`;
+
+            return (
+              <Card
+                key={`${contract.stt}-${contract.partCode}-${contract.supplier}`}
+                className={
+                  isSelected
+                    ? 'border-primary ring-1 ring-primary/30'
+                    : undefined
+                }
+              >
+                <CardHeader className="space-y-1 pb-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (usesSupplierFilter) {
+                          setSelectedSupplier((prev) =>
+                            prev === contract.supplier
+                              ? 'ALL'
+                              : contract.supplier,
+                          );
+                        } else {
+                          setSelectedPart((prev) =>
+                            prev === contract.partCode
+                              ? 'ALL'
+                              : contract.partCode,
+                          );
+                        }
+                      }}
+                      className="text-left"
+                    >
+                      <Badge variant={isSelected ? 'default' : 'outline'}>
+                        {badgeLabel}
+                      </Badge>
+                    </button>
+                    <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                      MST: {contract.taxId || '-'}
+                    </span>
+                  </div>
+                  <CardTitle className="line-clamp-2 text-sm">
+                    {contract.partTitle || contract.tenderName}
+                  </CardTitle>
+                  <CardDescription className="line-clamp-1 text-xs">
+                    {contract.supplier}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-1 text-xs tabular-nums">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Giá trị phần:</span>
+                    <span className="font-mono font-medium">
+                      {formatVnCurrency(contract.contractValueVnd)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Còn lại:</span>
+                    <span className="font-mono">
+                      {formatVnCurrency(contract.remainingValueVnd)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-muted-foreground">
+                    <span>HĐ {contract.contractNumber || '-'}</span>
+                    <span>{formatVnDate(contract.signedDate)}</span>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      ) : null}
+
+      <TenderSelectionContext.Provider value={selectionContextValue}>
+        <InventoryDataTable
+          data={filteredItems}
+          columns={
+            isChemical
+              ? CHEMICAL_TENDER_CHECKLIST_COLUMNS
+              : TENDER_CHECKLIST_COLUMNS
+          }
+          getRowId={(row) => row.rowKey}
+          searchValue={searchValue}
+          onSearchChange={setSearchValue}
+          searchPlaceholder={meta.searchPlaceholder}
+          getSearchableText={getTenderSearchableText}
+          renderExportActions={(visibleFilteredRows) => (
+            <>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={isExporting || selectedExportRows.length === 0}
+                onClick={() => void handleExportProposed()}
+              >
+                <FileSpreadsheetIcon />
+                Xuất đề xuất đã chọn ({selectedExportRows.length})
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isExporting || visibleFilteredRows.length === 0}
+                onClick={() => void handleExport(visibleFilteredRows, 'slim')}
+              >
+                <DownloadIcon />
+                Xuất rút gọn danh mục
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={isExporting || visibleFilteredRows.length === 0}
+                onClick={() => void handleExport(visibleFilteredRows, 'full')}
+              >
+                <DownloadIcon />
+                Xuất Excel (Đầy đủ)
+              </Button>
+            </>
+          )}
+          toolbarSlot={
+            <>
+              <select
+                aria-label="Lọc theo Phần"
+                value={selectedPart}
+                onChange={(event) => setSelectedPart(event.target.value)}
+                className={SELECT_CONTROL_CLASS}
+              >
+                <option value="ALL">Tất cả Phần</option>
+                {data.kpis.parts.map((part) => (
+                  <option key={part} value={part}>
+                    {part}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Lọc theo Đơn vị cung cấp"
+                value={selectedSupplier}
+                onChange={(event) => setSelectedSupplier(event.target.value)}
+                className={`${SELECT_CONTROL_CLASS} max-w-52`}
+              >
+                <option value="ALL">Tất cả nhà cung cấp</option>
+                {data.kpis.suppliers.map((supplier) => (
+                  <option key={supplier} value={supplier}>
+                    {supplier}
+                  </option>
+                ))}
+              </select>
+
+              <div className="flex items-center gap-1">
+                <select
+                  aria-label="Toán tử phần trăm"
+                  value={percentOperator}
+                  onChange={(event) =>
+                    setPercentOperator(event.target.value as PercentOperator)
+                  }
+                  className={SELECT_CONTROL_CLASS}
+                >
+                  <option value=">=">&ge;</option>
+                  <option value="<=">&le;</option>
+                  <option value=">">&gt;</option>
+                  <option value="<">&lt;</option>
+                  <option value="=">=</option>
+                </select>
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  aria-label="Giá trị phần trăm"
+                  placeholder="% TH"
+                  value={percentThreshold}
+                  onChange={(event) => setPercentThreshold(event.target.value)}
+                  className="h-8 w-20 text-xs tabular-nums"
+                />
+              </div>
+
+              {hasExtraFilters ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={resetFilters}
+                >
+                  Đặt lại
+                </Button>
+              ) : null}
+            </>
+          }
+        />
+      </TenderSelectionContext.Provider>
+    </div>
+  );
+}

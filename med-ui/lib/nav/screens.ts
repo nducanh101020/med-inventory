@@ -1,12 +1,18 @@
-export type ScreenPermissionKey = 'retailWarehouse' | 'mainWarehouse' | 'tenders';
+export type ScreenPermissionKey =
+  | 'retailWarehouse'
+  | 'mainWarehouse'
+  | 'tenders'
+  | 'chemicalTenders';
 
 export interface AppScreenDefinition {
   id: 'dashboard' | 'settings' | ScreenPermissionKey;
   title: string;
+  navTitle?: string;
   headerTitle: string;
   subtitle: string;
   href: string;
   permissionKey?: ScreenPermissionKey;
+  parentId?: 'tenders';
   hidden?: boolean;
 }
 
@@ -37,10 +43,21 @@ export const APP_SCREENS: readonly AppScreenDefinition[] = [
   {
     id: 'tenders',
     title: 'Thầu & Tiếp Liệu',
+    navTitle: 'Vật tư tiêu hao (VTTH)',
     headerTitle: 'Quản Lý Thầu & Tiếp Liệu',
-    subtitle: 'Theo dõi Gói thầu theo Phần, tiến độ thực hiện Mã & xuất Excel',
+    subtitle: 'Theo dõi Gói thầu VTTH theo Phần, tiến độ thực hiện Mã & xuất Excel',
     href: '/tenders',
     permissionKey: 'tenders',
+  },
+  {
+    id: 'chemicalTenders',
+    title: 'Hóa chất xét nghiệm (HCXN)',
+    navTitle: 'Hóa chất xét nghiệm (HCXN)',
+    headerTitle: 'Quản Lý Hóa Chất Xét Nghiệm',
+    subtitle: 'Theo dõi Gói thầu HCXN, Tên thương mại, tiến độ thực hiện & xuất Excel',
+    href: '/tenders/chemicals',
+    permissionKey: 'chemicalTenders',
+    parentId: 'tenders',
   },
   {
     id: 'settings',
@@ -52,7 +69,9 @@ export const APP_SCREENS: readonly AppScreenDefinition[] = [
   },
 ];
 
-export const SIDEBAR_SCREENS = APP_SCREENS.filter((screen) => !screen.hidden);
+export const SIDEBAR_SCREENS = APP_SCREENS.filter(
+  (screen) => !screen.hidden && !screen.parentId,
+);
 
 export const BUSINESS_MODULE_SCREENS = APP_SCREENS.filter(
   (screen): screen is AppScreenDefinition & { permissionKey: ScreenPermissionKey } =>

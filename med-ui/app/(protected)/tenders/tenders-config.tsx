@@ -123,7 +123,7 @@ function ProposedQtyCell({ row }: { row: TenderSelectableItem }) {
 }
 
 export function getTenderSearchableText(item: TenderItem): string {
-  return `${item.code} ${item.partCode} ${item.description} ${item.supplier} ${item.contractNumber}`;
+  return `${item.code} ${item.partCode} ${item.description} ${item.tradeName ?? ''} ${item.supplier} ${item.contractNumber}`;
 }
 
 export function matchesPercentFilter(
@@ -244,21 +244,12 @@ export const TENDER_COLUMNS: InventoryColumnDef<TenderSelectableItem>[] = [
   {
     accessorKey: 'remainingQty',
     header: 'Còn lại thầu',
-    cell: ({ row }) => (
-      <RightAlignedMonoCell value={formatVnNumber(row.original.remainingQty)} />
-    ),
-  },
-  {
-    accessorKey: 'exhaustionAlertStatus',
-    header: 'Cảnh báo hết thầu',
     cell: ({ row }) => {
       const hasFormulaWarning =
         row.original.awardedQty === null || row.original.remainingQty === null;
       return (
-        <div className="flex flex-wrap gap-1">
-          <Badge variant="secondary" className="text-muted-foreground">
-            Chưa liên kết (UNLINKED)
-          </Badge>
+        <div className="flex flex-col items-end gap-1">
+          <RightAlignedMonoCell value={formatVnNumber(row.original.remainingQty)} />
           {hasFormulaWarning ? (
             <Badge variant="destructive">Lỗi / thiếu số liệu</Badge>
           ) : null}
@@ -282,6 +273,25 @@ export const TENDER_CHECKLIST_COLUMNS: InventoryColumnDef<TenderSelectableItem>[
   },
 ];
 
+const TRADE_NAME_COLUMN: InventoryColumnDef<TenderSelectableItem> = {
+  accessorKey: 'tradeName',
+  header: 'Tên thương mại',
+  cell: ({ row }) => (
+    <div className="min-w-44 max-w-xs whitespace-normal break-words text-muted-foreground">
+      {row.original.tradeName || '-'}
+    </div>
+  ),
+};
+
+export const CHEMICAL_TENDER_CHECKLIST_COLUMNS: InventoryColumnDef<TenderSelectableItem>[] =
+  [
+    TENDER_CHECKLIST_COLUMNS[0]!,
+    ...TENDER_COLUMNS.slice(0, 4),
+    TRADE_NAME_COLUMN,
+    ...TENDER_COLUMNS.slice(4),
+    TENDER_CHECKLIST_COLUMNS[TENDER_CHECKLIST_COLUMNS.length - 1]!,
+  ];
+
 export const SLIM_CATALOG_EXCEL_COLUMNS: readonly ExcelColumn<TenderItem>[] = [
   { header: 'STT', kind: 'integer', getValue: (_row, idx) => idx + 1, minWidth: 6 },
   { header: 'Mã', kind: 'text', getValue: (row) => row.code, minWidth: 12 },
@@ -294,6 +304,17 @@ export const SLIM_CATALOG_EXCEL_COLUMNS: readonly ExcelColumn<TenderItem>[] = [
     minWidth: 32,
   },
 ];
+
+export const SLIM_CHEMICAL_CATALOG_EXCEL_COLUMNS: readonly ExcelColumn<TenderItem>[] =
+  [
+    ...SLIM_CATALOG_EXCEL_COLUMNS,
+    {
+      header: 'Tên thương mại',
+      kind: 'text',
+      getValue: (row) => row.tradeName ?? '',
+      minWidth: 32,
+    },
+  ];
 
 export const FULL_TENDERS_EXCEL_COLUMNS: readonly ExcelColumn<TenderItem>[] = [
   ...SLIM_CATALOG_EXCEL_COLUMNS,
@@ -312,12 +333,33 @@ export const FULL_TENDERS_EXCEL_COLUMNS: readonly ExcelColumn<TenderItem>[] = [
     kind: 'integer',
     getValue: (row) => row.remainingQty,
   },
-  {
-    header: 'Cảnh báo hết thầu',
-    kind: 'text',
-    getValue: () => 'Chưa liên kết (UNLINKED)',
-  },
 ];
+
+export const FULL_CHEMICAL_TENDERS_EXCEL_COLUMNS: readonly ExcelColumn<TenderItem>[] =
+  [
+    ...SLIM_CHEMICAL_CATALOG_EXCEL_COLUMNS,
+    {
+      header: 'Số lượng trúng thầu',
+      kind: 'integer',
+      getValue: (row) => row.awardedQty,
+    },
+    {
+      header: '% đã sử dụng',
+      kind: 'percent',
+      getValue: (row) => percentToExcelRatio(row.executedPercent),
+    },
+    {
+      header: 'Còn lại',
+      kind: 'integer',
+      getValue: (row) => row.remainingQty,
+    },
+    {
+      header: 'Lot / Date',
+      kind: 'text',
+      getValue: () => '',
+      minWidth: 20,
+    },
+  ];
 
 export const PROPOSED_TENDERS_EXCEL_COLUMNS: readonly ExcelColumn<ProposedTenderExportRow>[] =
   [
@@ -366,5 +408,23 @@ export const PROPOSED_TENDERS_EXCEL_COLUMNS: readonly ExcelColumn<ProposedTender
       header: 'Thành tiền đề xuất',
       kind: 'integer',
       getValue: (row) => (row.unitPriceVnd ?? 0) * row.proposedQty,
+    },
+  ];
+
+export const PROPOSED_CHEMICAL_TENDERS_EXCEL_COLUMNS: readonly ExcelColumn<ProposedTenderExportRow>[] =
+  [
+    ...PROPOSED_TENDERS_EXCEL_COLUMNS.slice(0, 5),
+    {
+      header: 'Tên thương mại',
+      kind: 'text',
+      getValue: (row) => row.tradeName ?? '',
+      minWidth: 28,
+    },
+    ...PROPOSED_TENDERS_EXCEL_COLUMNS.slice(5),
+    {
+      header: 'Lot / Date',
+      kind: 'text',
+      getValue: () => '',
+      minWidth: 20,
     },
   ];

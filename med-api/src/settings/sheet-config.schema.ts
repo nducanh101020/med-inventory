@@ -89,6 +89,24 @@ const linkOrIdSchema = z
     }
   });
 
+const optionalLinkOrIdSchema = z
+  .string()
+  .trim()
+  .transform((value, ctx) => {
+    if (!value) {
+      return '';
+    }
+    try {
+      return parseSpreadsheetInput(value);
+    } catch (err) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: err instanceof Error ? err.message : 'Invalid spreadsheet link',
+      });
+      return z.NEVER;
+    }
+  });
+
 const rangeSchema = z
   .string()
   .trim()
@@ -132,6 +150,14 @@ export const updateSheetSettingsSchema = z
             itemsRange: rangeSchema,
           })
           .strict(),
+        chemicalTenders: z
+          .object({
+            spreadsheetLinkOrId: optionalLinkOrIdSchema,
+            contractsRange: rangeSchema,
+            itemsRange: rangeSchema,
+          })
+          .strict()
+          .optional(),
       })
       .strict(),
   })
@@ -161,5 +187,12 @@ export const storedSheetConfigSchema = z.object({
       contractsRange: z.string().min(1),
       itemsRange: z.string().min(1),
     }),
+    chemicalTenders: z
+      .object({
+        spreadsheetId: z.string(),
+        contractsRange: z.string().min(1),
+        itemsRange: z.string().min(1),
+      })
+      .optional(),
   }),
 });

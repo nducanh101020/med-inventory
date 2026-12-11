@@ -25,7 +25,7 @@ function findHeaderIndices(headers: string[], target: string): number[] {
   return indices;
 }
 
-function resolveHeaderIndex(
+export function resolveHeaderIndex(
   headers: string[],
   target: string,
   fallbackIndex: number,
@@ -181,25 +181,16 @@ export function parseTenderItems(grid: string[][]): TenderItem[] {
       executedQty: parseVnNumber(row[col.executedQty]),
       remainingQty: parseVnNumber(row[col.remainingQty]),
       executedPercent: parseVnPercent(row[col.executedPercent]),
-      exhaustionAlertQty: null,
-      exhaustionAlertStatus: 'UNLINKED',
     });
   }
 
   return items;
 }
 
-export function buildTendersDataset(
-  contractsGrid: string[][],
-  itemsGrid: string[][],
-): {
-  contracts: TenderContract[];
-  items: TenderItem[];
-  kpis: TenderKpis;
-} {
-  const contracts = parseTenderContracts(contractsGrid);
-  const items = parseTenderItems(itemsGrid);
-
+export function buildTendersKpis(
+  contracts: TenderContract[],
+  items: TenderItem[],
+): TenderKpis {
   const partSet = new Set<string>();
   const supplierSet = new Set<string>();
   let totalContractValueVnd = 0;
@@ -225,16 +216,30 @@ export function buildTendersDataset(
   }
 
   return {
+    totalPackages: contracts.length,
+    totalContractValueVnd,
+    totalItems: items.length,
+    parts: Array.from(partSet).sort((a, b) => a.localeCompare(b, 'vi')),
+    suppliers: Array.from(supplierSet).sort((a, b) =>
+      a.localeCompare(b, 'vi'),
+    ),
+  };
+}
+
+export function buildTendersDataset(
+  contractsGrid: string[][],
+  itemsGrid: string[][],
+): {
+  contracts: TenderContract[];
+  items: TenderItem[];
+  kpis: TenderKpis;
+} {
+  const contracts = parseTenderContracts(contractsGrid);
+  const items = parseTenderItems(itemsGrid);
+
+  return {
     contracts,
     items,
-    kpis: {
-      totalPackages: contracts.length,
-      totalContractValueVnd,
-      totalItems: items.length,
-      parts: Array.from(partSet).sort((a, b) => a.localeCompare(b, 'vi')),
-      suppliers: Array.from(supplierSet).sort((a, b) =>
-        a.localeCompare(b, 'vi'),
-      ),
-    },
+    kpis: buildTendersKpis(contracts, items),
   };
 }
