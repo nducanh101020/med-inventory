@@ -1,5 +1,6 @@
 import { CACHE_MANAGER, CacheModule } from '@nestjs/cache-manager';
 import {
+  BadGatewayException,
   Logger,
   ServiceUnavailableException,
   UnauthorizedException,
@@ -10,10 +11,7 @@ import type { Cache } from 'cache-manager';
 import { GOOGLE_TOKEN_VERIFIER } from '../auth/google-token-verifier.port';
 import { TokenSessionService } from '../auth/token-session.service';
 import { appConfig } from '../config';
-import {
-  type KvNamespaceLike,
-  workerEnvStorage,
-} from '../config/worker-env.context';
+import { workerEnvStorage } from '../config/worker-env.context';
 import { SettingsModule } from '../settings/settings.module';
 import {
   CONFIG_CACHE_KEY,
@@ -25,7 +23,9 @@ import { SHEET_CACHE_PORT } from '../sheets/sheet-cache.port';
 import {
   SHEET_FEED_PORT,
   type SheetFeedPort,
+  type SheetFetchResult,
 } from '../sheets/sheet-feed.port';
+import { createMemoryKv } from '../testing/memory-kv';
 import {
   MAIN_CATALOG_RANGE,
   MAIN_INBOUND_RANGE,
@@ -33,24 +33,6 @@ import {
   MAIN_SUMMARY_RANGE,
   MainWarehouseService,
 } from './main-warehouse.service';
-
-function createMemoryKv(): KvNamespaceLike & {
-  store: Map<string, string>;
-} {
-  const store = new Map<string, string>();
-  return {
-    store,
-    async get(key: string) {
-      return store.get(key) ?? null;
-    },
-    async put(key: string, value: string) {
-      store.set(key, value);
-    },
-    async delete(key: string) {
-      store.delete(key);
-    },
-  };
-}
 
 function storedConfigWithCatalogRange(catalogRange: string) {
   return {
@@ -537,6 +519,209 @@ describe('MainWarehouseService', () => {
       expect(list.items[0].category).toBe('');
     }
     expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('DM_VatTu'),
+    );
+
+    warnSpy.mockRestore();
+    await moduleRef.close();
+  });
+
+  it('keeps serving the table when the catalogue tab is missing from the sheet', async () => {
+    const warnSpy = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+
+    // Google trả 400 cho TOÀN BỘ batch khi một range trỏ tới tab không tồn tại
+    // → adapter ném BadGatewayException thay vì trả về status.
+    const fetchSheetRanges = vi
+      .fn()
+      .mockImplementation(
+        async (
+          _accessToken: string,
+          _spreadsheetId: string,
+          ranges: readonly string[],
+        ): Promise<SheetFetchResult> => {
+          if (ranges.includes(MAIN_CATALOG_RANGE)) {
+            throw new BadGatewayException(
+              'Google Sheets batchGet failed with status 400',
+            );
+          }
+          return {
+            status: 'OK',
+            ranges: {
+              [MAIN_SUMMARY_RANGE]: MINIMAL_TONG_HOP,
+              [MAIN_INBOUND_RANGE]: MINIMAL_NHAP_KHO,
+              [MAIN_OUTBOUND_RANGE]: MINIMAL_XUAT_KHO,
+            },
+          };
+        },
+      );
+
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges,
+      checkAccess: vi.fn(),
+    };
+    const { moduleRef, service } = await buildService(sheetFeed);
+
+    const list = await service.getMainWarehouse(user);
+
+    expect(list.status).toBe('OK');
+    if (list.status === 'OK') {
+      expect(list.items).toHaveLength(1);
+      expect(list.items[0].maVt).toBe('URE019');
+      expect(list.items[0].category).toBe('');
+    }
+
+    // Lần đọc đầy đủ (4 range) thất bại → thử lại với 3 range chắc chắn có.
+    expect(fetchSheetRanges).toHaveBeenCalledTimes(2);
+    expect(fetchSheetRanges).toHaveBeenNthCalledWith(1, 'token-alice', 'm-id', [
+      MAIN_SUMMARY_RANGE,
+      MAIN_INBOUND_RANGE,
+      MAIN_OUTBOUND_RANGE,
+      MAIN_CATALOG_RANGE,
+    ]);
+    expect(fetchSheetRanges).toHaveBeenNthCalledWith(2, 'token-alice', 'm-id', [
+      MAIN_SUMMARY_RANGE,
+      MAIN_INBOUND_RANGE,
+      MAIN_OUTBOUND_RANGE,
+    ]);
+
+    // Cảnh báo phải nêu rõ range danh mục bị hỏng.
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining(MAIN_CATALOG_RANGE),
+    );
+
+    warnSpy.mockRestore();
+    await moduleRef.close();
+  });
+
+  it('recovers the catalogue once the tab is fixed and the screen is refreshed', async () => {
+    const warnSpy = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+
+    let catalogueTabBroken = true;
+    const gridsByRange: Record<string, string[][]> = {
+      [MAIN_SUMMARY_RANGE]: MINIMAL_TONG_HOP,
+      [MAIN_INBOUND_RANGE]: MINIMAL_NHAP_KHO,
+      [MAIN_OUTBOUND_RANGE]: MINIMAL_XUAT_KHO,
+      [MAIN_CATALOG_RANGE]: MINIMAL_DM_VAT_TU,
+    };
+    const fetchSheetRanges = vi
+      .fn()
+      .mockImplementation(
+        async (
+          _accessToken: string,
+          _spreadsheetId: string,
+          ranges: readonly string[],
+        ): Promise<SheetFetchResult> => {
+          if (catalogueTabBroken && ranges.includes(MAIN_CATALOG_RANGE)) {
+            throw new BadGatewayException(
+              'Google Sheets batchGet failed with status 400',
+            );
+          }
+          const grids: Record<string, string[][]> = {};
+          for (const range of ranges) {
+            grids[range] = gridsByRange[range] ?? [];
+          }
+          return { status: 'OK', ranges: grids };
+        },
+      );
+
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges,
+      checkAccess: vi.fn(),
+    };
+    const { moduleRef, service } = await buildService(sheetFeed);
+
+    const broken = await service.getMainWarehouse(user);
+    expect(broken.status).toBe('OK');
+    if (broken.status === 'OK') {
+      expect(broken.items[0].category).toBe('');
+    }
+
+    catalogueTabBroken = false;
+
+    const refreshed = await service.getMainWarehouse(user, { refresh: true });
+    expect(refreshed.status).toBe('OK');
+    if (refreshed.status === 'OK') {
+      expect(refreshed.items[0].category).toBe('Hóa chất');
+    }
+
+    warnSpy.mockRestore();
+    await moduleRef.close();
+  });
+
+  it('lets the error propagate when the three-range retry fails as well', async () => {
+    const warnSpy = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+
+    const fetchSheetRanges = vi
+      .fn()
+      .mockRejectedValue(
+        new BadGatewayException(
+          'Google Sheets batchGet failed with status 400',
+        ),
+      );
+
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges,
+      checkAccess: vi.fn(),
+    };
+    const { moduleRef, service } = await buildService(sheetFeed);
+
+    await expect(service.getMainWarehouse(user)).rejects.toThrow(
+      BadGatewayException,
+    );
+    expect(fetchSheetRanges).toHaveBeenCalledTimes(2);
+
+    warnSpy.mockRestore();
+    await moduleRef.close();
+  });
+
+  it('names the configured catalogue tab in the warning when the catalogue is broken', async () => {
+    const warnSpy = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+
+    const configuredCatalogRange = 'DanhMucVT!A1:K';
+    const fetchSheetRanges = vi.fn().mockResolvedValue({
+      status: 'OK',
+      ranges: {
+        [MAIN_SUMMARY_RANGE]: MINIMAL_TONG_HOP,
+        [MAIN_INBOUND_RANGE]: MINIMAL_NHAP_KHO,
+        [MAIN_OUTBOUND_RANGE]: MINIMAL_XUAT_KHO,
+        [configuredCatalogRange]: DM_VAT_TU_WITHOUT_CATEGORY_COLUMN,
+      },
+    });
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges,
+      checkAccess: vi.fn(),
+    };
+    const settingsOverride = {
+      summaryDate: '2026-10-01',
+      sheets: {
+        mainWarehouse: {
+          spreadsheetId: 'm-id',
+          summaryRange: MAIN_SUMMARY_RANGE,
+          inboundRange: MAIN_INBOUND_RANGE,
+          outboundRange: MAIN_OUTBOUND_RANGE,
+          catalogRange: configuredCatalogRange,
+        },
+      },
+    } as unknown as SheetSettingsResponse;
+    const { moduleRef, service } = await buildService(
+      sheetFeed,
+      'm-id',
+      settingsOverride,
+    );
+
+    const list = await service.getMainWarehouse(user);
+
+    expect(list.status).toBe('OK');
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('DanhMucVT'));
+    expect(warnSpy).not.toHaveBeenCalledWith(
       expect.stringContaining('DM_VatTu'),
     );
 

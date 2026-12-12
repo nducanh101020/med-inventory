@@ -9,6 +9,7 @@ import {
   type KvNamespaceLike,
   workerEnvStorage,
 } from '../config/worker-env.context';
+import { createMemoryKv } from '../testing/memory-kv';
 import { KvSheetConfigAdapter } from './kv-sheet-config.adapter';
 import {
   normalizeSheetRange,
@@ -17,24 +18,6 @@ import {
 } from './sheet-config.schema';
 import { SHEET_CONFIG_PORT } from './sheet-config.port';
 import { CONFIG_CACHE_KEY, SheetConfigService } from './sheet-config.service';
-
-function createMemoryKv(): KvNamespaceLike & {
-  store: Map<string, string>;
-} {
-  const store = new Map<string, string>();
-  return {
-    store,
-    async get(key: string) {
-      return store.get(key) ?? null;
-    },
-    async put(key: string, value: string) {
-      store.set(key, value);
-    },
-    async delete(key: string) {
-      store.delete(key);
-    },
-  };
-}
 
 describe('sheet-config schema helpers', () => {
   it('extracts spreadsheetId from full Google Sheets URLs and raw IDs', () => {

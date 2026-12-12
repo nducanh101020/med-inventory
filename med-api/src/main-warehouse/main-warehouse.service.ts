@@ -20,11 +20,13 @@ import {
 import {
   SHEET_FEED_PORT,
   type SheetFeedPort,
+  type SheetFetchResult,
 } from '../sheets/sheet-feed.port';
 import {
   buildMainHistory,
   buildMainWarehouseDataset,
   parseMainCatalog,
+  resolveCatalogTabName,
 } from './main-warehouse.parser';
 import type {
   MainCatalogMap,
@@ -57,6 +59,11 @@ interface CachedMainSnapshot {
   dmVatTuGrid: string[][];
 }
 
+/** Mô tả lỗi để ghi log cảnh báo mà không làm sập màn hình. */
+function describeFailure(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 @Injectable()
 export class MainWarehouseService {
   private readonly logger = new Logger(MainWarehouseService.name);
@@ -74,10 +81,8 @@ export class MainWarehouseService {
     user: AuthenticatedUser,
     options: MainWarehouseOptions = {},
   ): Promise<MainWarehouseResponse> {
-    const { spreadsheetId, summaryDate, snapshot } = await this.loadRawSnapshot(
-      user,
-      options.refresh ?? false,
-    );
+    const { spreadsheetId, summaryDate, catalogTabName, snapshot } =
+      await this.loadRawSnapshot(user, options.refresh ?? false);
 
     if (snapshot === null) {
       return this.buildPermissionDenied(spreadsheetId);
@@ -87,7 +92,7 @@ export class MainWarehouseService {
       snapshot.tongHopGrid,
       snapshot.nhapKhoGrid,
       summaryDate,
-      this.resolveCatalog(snapshot),
+      this.resolveCatalog(snapshot, catalogTabName),
     );
 
     return {
@@ -105,10 +110,8 @@ export class MainWarehouseService {
     maVt: string,
     options: MainHistoryOptions = {},
   ): Promise<MainHistoryResponse> {
-    const { spreadsheetId, summaryDate, snapshot } = await this.loadRawSnapshot(
-      user,
-      options.refresh ?? false,
-    );
+    const { spreadsheetId, summaryDate, catalogTabName, snapshot } =
+      await this.loadRawSnapshot(user, options.refresh ?? false);
 
     if (snapshot === null) {
       return this.buildPermissionDenied(spreadsheetId);
@@ -126,7 +129,7 @@ export class MainWarehouseService {
       maVt,
       summaryDate,
       filter,
-      this.resolveCatalog(snapshot),
+      this.resolveCatalog(snapshot, catalogTabName),
     );
 
     return {
@@ -149,6 +152,7 @@ export class MainWarehouseService {
   ): Promise<{
     spreadsheetId: string;
     summaryDate: string;
+    catalogTabName: string;
     snapshot: CachedMainSnapshot | null;
   }> {
     const settings = await this.sheetConfig.getSettings();
@@ -161,6 +165,8 @@ export class MainWarehouseService {
     } = settings.sheets.mainWarehouse;
     // Cấu hình lưu từ trước khi có ô range danh mục → dùng range mặc định.
     const catalogRange = configuredCatalogRange || MAIN_CATALOG_RANGE;
+    // Cảnh báo danh mục phải nêu đúng tab đang cấu hình, không phải tên mặc định.
+    const catalogTabName = resolveCatalogTabName(catalogRange);
     const summaryDate = settings.summaryDate;
 
     if (!spreadsheetId) {
@@ -169,6 +175,7 @@ export class MainWarehouseService {
       );
     }
 
+    const coreRanges = [summaryRange, inboundRange, outboundRange];
     const cacheKey = `main:${spreadsheetId}:${summaryRange}|${inboundRange}|${outboundRange}|${catalogRange}:${summaryDate}`;
     const snapshot = await this.sheetCache.getOrLoadForUser<
       CachedMainSnapshot | null
@@ -176,10 +183,11 @@ export class MainWarehouseService {
       user.sub,
       cacheKey,
       async () => {
-        const result = await this.sheetFeed.fetchSheetRanges(
+        const result = await this.fetchRangesWithOptionalCatalog(
           user.accessToken,
           spreadsheetId,
-          [summaryRange, inboundRange, outboundRange, catalogRange],
+          coreRanges,
+          catalogRange,
         );
 
         if (result.status === 'UNAUTHENTICATED') {
@@ -201,18 +209,62 @@ export class MainWarehouseService {
       { bypassCache: refresh },
     );
 
-    return { spreadsheetId, summaryDate, snapshot };
+    return { spreadsheetId, summaryDate, catalogTabName, snapshot };
   }
 
   /**
-   * Đọc danh mục "Loại vật tư" từ tab `DM_VatTu` — nguồn DUY NHẤT của trường này.
+   * Đọc 4 range (tổng hợp + nhập + xuất + danh mục) trong **một** lần gọi batchGet.
+   *
+   * Danh mục là bản COPY THỦ CÔNG do bệnh viện quản lý, nên tab danh mục rất dễ
+   * bị đổi tên hoặc xoá. Khi đó Google từ chối **cả batch** → nếu không xử lý,
+   * màn hình Kho Chính sập hoàn toàn (spec user story 16).
+   *
+   * Vì vậy: lần đọc đầy đủ bị adapter TỪ CHỐI (ném lỗi) → ghi cảnh báo nêu rõ
+   * range danh mục rồi thử lại **một lần** với 3 range chắc chắn còn tồn tại.
+   * Danh mục rỗng → mọi dòng hiển thị `-`.
+   *
+   * `UNAUTHENTICATED` / `PERMISSION_DENIED` là **status trả về**, không phải lỗi
+   * ném ra → giữ nguyên hành vi hiện tại (invalidate token / trả PERMISSION_DENIED).
+   * Nếu lần thử lại với 3 range cũng lỗi → lỗi ném ra như hiện tại.
+   */
+  private async fetchRangesWithOptionalCatalog(
+    accessToken: string,
+    spreadsheetId: string,
+    coreRanges: readonly string[],
+    catalogRange: string,
+  ): Promise<SheetFetchResult> {
+    try {
+      return await this.sheetFeed.fetchSheetRanges(accessToken, spreadsheetId, [
+        ...coreRanges,
+        catalogRange,
+      ]);
+    } catch (error) {
+      this.logger.warn(
+        `Cannot read the material catalogue range "${catalogRange}" together with the main warehouse ranges (${describeFailure(error)}). Retrying without the catalogue range.`,
+      );
+      return this.sheetFeed.fetchSheetRanges(
+        accessToken,
+        spreadsheetId,
+        coreRanges,
+      );
+    }
+  }
+
+  /**
+   * Đọc danh mục "Loại vật tư" từ tab danh mục — nguồn DUY NHẤT của trường này.
    *
    * Danh mục hỏng (thiếu cột, tab đổi tên) KHÔNG được làm sập màn hình Kho Chính:
    * ghi cảnh báo nêu rõ tab + cột bị thiếu rồi tiếp tục với danh mục rỗng, mọi dòng
    * hiển thị rỗng.
    */
-  private resolveCatalog(snapshot: CachedMainSnapshot): MainCatalogMap {
-    const { catalog, warning } = parseMainCatalog(snapshot.dmVatTuGrid);
+  private resolveCatalog(
+    snapshot: CachedMainSnapshot,
+    catalogTabName: string,
+  ): MainCatalogMap {
+    const { catalog, warning } = parseMainCatalog(
+      snapshot.dmVatTuGrid,
+      catalogTabName,
+    );
     if (warning) {
       this.logger.warn(warning);
     }

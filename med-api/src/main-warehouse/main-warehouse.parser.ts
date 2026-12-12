@@ -27,8 +27,19 @@ import type {
 
 const MS_PER_DAY = 86_400_000;
 
-/** Tên tab danh mục vật tư trong spreadsheet kho chính. */
+/** Tên tab danh mục vật tư mặc định trong spreadsheet kho chính. */
 export const MAIN_CATALOG_TAB_NAME = 'DM_VatTu';
+
+/**
+ * Tên tab danh mục lấy từ range đã cấu hình: `DM_VatTu!A1:K` → `DM_VatTu`.
+ *
+ * Bệnh viện có thể đổi tên tab, nên cảnh báo phải nêu đúng tab đang cấu hình.
+ * Range không có phần tab (`!`) hoặc rỗng → dùng tên tab mặc định.
+ */
+export function resolveCatalogTabName(range: string): string {
+  const tabName = (range.split('!')[0] ?? '').trim();
+  return tabName || MAIN_CATALOG_TAB_NAME;
+}
 
 /** Tên cột khóa (Mã VT) được chấp nhận trong tab danh mục, so khớp trim + không phân biệt hoa thường. */
 const MAIN_CATALOG_KEY_HEADERS = ['Mã VT', 'ID VT', 'Mã vật tư'] as const;
@@ -75,7 +86,7 @@ function compareDatesDesc(a: string | null, b: string | null): number {
 }
 
 function findHeaderRowIndex(grid: string[][], firstHeaderText: string): number {
-  const limit = Math.min(grid.length, 15);
+  const limit = Math.min(grid.length, HEADER_SCAN_LIMIT);
   const target = firstHeaderText.toLowerCase();
   for (let i = 0; i < limit; i += 1) {
     if (trimText(grid[i]?.[0]).toLowerCase() === target) {
@@ -123,6 +134,9 @@ function findCatalogHeaderRowIndex(grid: string[][]): number {
  *
  * Không bao giờ ném lỗi: nếu thiếu cột bắt buộc thì trả về danh mục rỗng kèm `warning`
  * nêu rõ tên tab + tên cột không tìm thấy để caller log.
+ *
+ * `tabName` là tên tab đang cấu hình (mặc định `MAIN_CATALOG_TAB_NAME`) — cảnh báo
+ * phải nêu đúng tab để quản trị viên biết cần sửa tab nào.
  */
 export function parseMainCatalog(
   grid: string[][],
