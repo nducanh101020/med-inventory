@@ -195,16 +195,17 @@ describe('/tenders/chemicals HCXN screen end-to-end behavior', () => {
       'STT',
       'Mã',
       'Phần',
-      'Đơn vị tính',
       'Danh mục và đơn vị cung cấp',
       'Tên thương mại',
+      'Đơn vị tính',
       'Đơn giá',
       'Còn lại thầu',
       'Số lượng đề xuất',
       'Thành tiền đề xuất',
       'Lot / Date',
     ]);
-    expect(proposedSheet[1]?.[5]?.value).toBe('Cellpack DCL');
+    expect(proposedSheet[1]?.[4]?.value).toBe('Cellpack DCL');
+    expect(proposedSheet[1]?.[5]?.value).toBe('Thùng');
     expect(proposedSheet[1]?.[10]?.value).toBe('');
 
     // Also verify Full Excel export contains Tên thương mại and Lot / Date
@@ -221,15 +222,66 @@ describe('/tenders/chemicals HCXN screen end-to-end behavior', () => {
     expect(fullSheet[0]?.map((cell) => cell.value)).toEqual([
       'STT',
       'Mã',
-      'Đơn vị tính',
       'Danh mục và đơn vị cung cấp',
       'Tên thương mại',
+      'Đơn vị tính',
       'Số lượng trúng thầu',
       '% đã sử dụng',
       'Còn lại',
       'Lot / Date',
     ]);
-    expect(fullSheet[1]?.[4]?.value).toBe('Cellpack DCL');
+    expect(fullSheet[1]?.[3]?.value).toBe('Cellpack DCL');
+    expect(fullSheet[1]?.[4]?.value).toBe('Thùng');
     expect(fullSheet[1]?.[8]?.value).toBe('');
+
+    // Rút gọn danh mục cũng đặt Đơn vị tính sau 2 cột tên
+    await user.click(
+      screen.getByRole('button', { name: /xuất rút gọn danh mục/i }),
+    );
+    await waitFor(() => {
+      expect(writeXlsxMock).toHaveBeenCalledTimes(3);
+    });
+
+    const [slimSheet] = writeXlsxMock.mock.calls[2] as unknown as [
+      Array<Array<{ value: unknown }>>,
+    ];
+    expect(slimSheet[0]?.map((cell) => cell.value)).toEqual([
+      'STT',
+      'Mã',
+      'Danh mục và đơn vị cung cấp',
+      'Tên thương mại',
+      'Đơn vị tính',
+    ]);
+    expect(slimSheet[1]?.[3]?.value).toBe('Cellpack DCL');
+    expect(slimSheet[1]?.[4]?.value).toBe('Thùng');
+  });
+
+  it('places Đơn vị tính right after the two name columns in the HCXN table', async () => {
+    const fetchSpy = vi.fn<typeof fetch>(async () =>
+      new Response(JSON.stringify(hcxnOkFixture), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    globalThis.fetch = fetchSpy;
+
+    renderChemicalsPage();
+
+    await waitFor(() => {
+      expect(screen.getByText('Cellpack DCL')).toBeInTheDocument();
+    });
+
+    const headers = screen
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent?.trim().toLowerCase() ?? '');
+    const indexOf = (label: string) =>
+      headers.findIndex((header) => header.includes(label));
+
+    expect(indexOf('danh mục & đơn vị cung cấp')).toBeGreaterThan(-1);
+    expect(indexOf('tên thương mại')).toBeGreaterThan(
+      indexOf('danh mục & đơn vị cung cấp'),
+    );
+    expect(indexOf('đơn vị tính')).toBeGreaterThan(indexOf('tên thương mại'));
+    expect(indexOf('đơn giá')).toBeGreaterThan(indexOf('đơn vị tính'));
   });
 });

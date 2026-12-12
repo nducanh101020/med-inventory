@@ -149,129 +149,149 @@ export function matchesPercentFilter(
   return percent < threshold;
 }
 
-export const TENDER_COLUMNS: InventoryColumnDef<TenderSelectableItem>[] = [
-  {
-    accessorKey: 'code',
-    header: 'Mã',
-    cell: ({ row }) => (
-      <span className="font-mono font-medium tabular-nums">
-        {row.original.code}
-      </span>
-    ),
-  },
-  {
-    accessorKey: 'partCode',
-    header: 'Phần',
-    cell: ({ row }) => <Badge variant="outline">{row.original.partCode}</Badge>,
-  },
-  {
-    accessorKey: 'unit',
-    header: 'Đơn vị tính',
-    cell: ({ row }) => row.original.unit || '-',
-  },
-  {
-    accessorKey: 'description',
-    header: 'Danh mục & Đơn vị cung cấp',
-    cell: ({ row }) => (
-      <div className="flex min-w-64 max-w-md flex-col gap-0.5 whitespace-normal break-words">
-        <p className="font-medium text-foreground">{row.original.description}</p>
-        <p className="text-xs text-muted-foreground">
-          {row.original.supplier}
-          {row.original.contractNumber
-            ? ` · HĐ ${row.original.contractNumber}`
-            : ''}
-        </p>
+const CODE_COLUMN: InventoryColumnDef<TenderSelectableItem> = {
+  accessorKey: 'code',
+  header: 'Mã',
+  cell: ({ row }) => (
+    <span className="font-mono font-medium tabular-nums">
+      {row.original.code}
+    </span>
+  ),
+};
+
+const PART_CODE_COLUMN: InventoryColumnDef<TenderSelectableItem> = {
+  accessorKey: 'partCode',
+  header: 'Phần',
+  cell: ({ row }) => <Badge variant="outline">{row.original.partCode}</Badge>,
+};
+
+const UNIT_COLUMN: InventoryColumnDef<TenderSelectableItem> = {
+  accessorKey: 'unit',
+  header: 'Đơn vị tính',
+  cell: ({ row }) => row.original.unit || '-',
+};
+
+const DESCRIPTION_COLUMN: InventoryColumnDef<TenderSelectableItem> = {
+  accessorKey: 'description',
+  header: 'Danh mục & Đơn vị cung cấp',
+  cell: ({ row }) => (
+    <div className="flex min-w-64 max-w-md flex-col gap-0.5 whitespace-normal break-words">
+      <p className="font-medium text-foreground">{row.original.description}</p>
+      <p className="text-xs text-muted-foreground">
+        {row.original.supplier}
+        {row.original.contractNumber
+          ? ` · HĐ ${row.original.contractNumber}`
+          : ''}
+      </p>
+    </div>
+  ),
+};
+
+const UNIT_PRICE_COLUMN: InventoryColumnDef<TenderSelectableItem> = {
+  accessorKey: 'unitPriceVnd',
+  header: 'Đơn giá',
+  cell: ({ row }) => (
+    <RightAlignedMonoCell value={formatVnCurrency(row.original.unitPriceVnd)} />
+  ),
+};
+
+const AWARDED_QTY_COLUMN: InventoryColumnDef<TenderSelectableItem> = {
+  accessorKey: 'awardedQty',
+  header: 'SL trúng thầu',
+  cell: ({ row }) => (
+    <RightAlignedMonoCell value={formatVnNumber(row.original.awardedQty)} />
+  ),
+};
+
+const EXTRA_OPTION_QTY_COLUMN: InventoryColumnDef<TenderSelectableItem> = {
+  accessorKey: 'extraOptionQty',
+  header: 'Mua thêm',
+  cell: ({ row }) => (
+    <RightAlignedMonoCell value={formatVnNumber(row.original.extraOptionQty)} />
+  ),
+};
+
+const CALLED_QTY_COLUMN: InventoryColumnDef<TenderSelectableItem> = {
+  accessorKey: 'calledQty',
+  header: 'Gọi hàng',
+  cell: ({ row }) => (
+    <RightAlignedMonoCell value={formatVnNumber(row.original.calledQty)} />
+  ),
+};
+
+const EXECUTED_QTY_COLUMN: InventoryColumnDef<TenderSelectableItem> = {
+  accessorKey: 'executedQty',
+  header: 'Đã thực hiện',
+  cell: ({ row }) => (
+    <RightAlignedMonoCell value={formatVnNumber(row.original.executedQty)} />
+  ),
+};
+
+const EXECUTED_PERCENT_COLUMN: InventoryColumnDef<TenderSelectableItem> = {
+  accessorKey: 'executedPercent',
+  header: '% đã thực hiện',
+  cell: ({ row }) => {
+    const pct = row.original.executedPercent;
+    const barWidth =
+      pct !== null ? Math.min(100, Math.max(0, Math.round(pct))) : 0;
+    return (
+      <div className="flex min-w-24 flex-col gap-1">
+        <span className="text-right font-mono text-xs tabular-nums">
+          {formatVnPercent(pct)}
+        </span>
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+          <div
+            className="h-full bg-primary transition-all"
+            style={{ width: `${barWidth}%` }}
+          />
+        </div>
       </div>
-    ),
+    );
   },
-  {
-    accessorKey: 'unitPriceVnd',
-    header: 'Đơn giá',
-    cell: ({ row }) => (
-      <RightAlignedMonoCell value={formatVnCurrency(row.original.unitPriceVnd)} />
-    ),
+};
+
+const REMAINING_QTY_COLUMN: InventoryColumnDef<TenderSelectableItem> = {
+  accessorKey: 'remainingQty',
+  header: 'Còn lại thầu',
+  cell: ({ row }) => {
+    const hasFormulaWarning =
+      row.original.awardedQty === null || row.original.remainingQty === null;
+    return (
+      <div className="flex flex-col items-end gap-1">
+        <RightAlignedMonoCell value={formatVnNumber(row.original.remainingQty)} />
+        {hasFormulaWarning ? (
+          <Badge variant="destructive">Lỗi / thiếu số liệu</Badge>
+        ) : null}
+      </div>
+    );
   },
-  {
-    accessorKey: 'awardedQty',
-    header: 'SL trúng thầu',
-    cell: ({ row }) => (
-      <RightAlignedMonoCell value={formatVnNumber(row.original.awardedQty)} />
-    ),
-  },
-  {
-    accessorKey: 'extraOptionQty',
-    header: 'Mua thêm',
-    cell: ({ row }) => (
-      <RightAlignedMonoCell value={formatVnNumber(row.original.extraOptionQty)} />
-    ),
-  },
-  {
-    accessorKey: 'calledQty',
-    header: 'Gọi hàng',
-    cell: ({ row }) => (
-      <RightAlignedMonoCell value={formatVnNumber(row.original.calledQty)} />
-    ),
-  },
-  {
-    accessorKey: 'executedQty',
-    header: 'Đã thực hiện',
-    cell: ({ row }) => (
-      <RightAlignedMonoCell value={formatVnNumber(row.original.executedQty)} />
-    ),
-  },
-  {
-    accessorKey: 'executedPercent',
-    header: '% đã thực hiện',
-    cell: ({ row }) => {
-      const pct = row.original.executedPercent;
-      const barWidth =
-        pct !== null ? Math.min(100, Math.max(0, Math.round(pct))) : 0;
-      return (
-        <div className="flex min-w-24 flex-col gap-1">
-          <span className="text-right font-mono text-xs tabular-nums">
-            {formatVnPercent(pct)}
-          </span>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-            <div
-              className="h-full bg-primary transition-all"
-              style={{ width: `${barWidth}%` }}
-            />
-          </div>
-        </div>
-      );
-    },
-  },
-  {
-    accessorKey: 'remainingQty',
-    header: 'Còn lại thầu',
-    cell: ({ row }) => {
-      const hasFormulaWarning =
-        row.original.awardedQty === null || row.original.remainingQty === null;
-      return (
-        <div className="flex flex-col items-end gap-1">
-          <RightAlignedMonoCell value={formatVnNumber(row.original.remainingQty)} />
-          {hasFormulaWarning ? (
-            <Badge variant="destructive">Lỗi / thiếu số liệu</Badge>
-          ) : null}
-        </div>
-      );
-    },
-  },
+};
+
+export const TENDER_COLUMNS: InventoryColumnDef<TenderSelectableItem>[] = [
+  CODE_COLUMN,
+  PART_CODE_COLUMN,
+  UNIT_COLUMN,
+  DESCRIPTION_COLUMN,
+  UNIT_PRICE_COLUMN,
+  AWARDED_QTY_COLUMN,
+  EXTRA_OPTION_QTY_COLUMN,
+  CALLED_QTY_COLUMN,
+  EXECUTED_QTY_COLUMN,
+  EXECUTED_PERCENT_COLUMN,
+  REMAINING_QTY_COLUMN,
 ];
 
-export const TENDER_CHECKLIST_COLUMNS: InventoryColumnDef<TenderSelectableItem>[] = [
-  {
-    id: 'select',
-    header: () => <SelectAllHeader />,
-    cell: ({ row }) => <SelectRowCell row={row.original} />,
-  },
-  ...TENDER_COLUMNS,
-  {
-    id: 'proposedQty',
-    header: 'SL đề xuất',
-    cell: ({ row }) => <ProposedQtyCell row={row.original} />,
-  },
-];
+const SELECT_COLUMN: InventoryColumnDef<TenderSelectableItem> = {
+  id: 'select',
+  header: () => <SelectAllHeader />,
+  cell: ({ row }) => <SelectRowCell row={row.original} />,
+};
+
+const PROPOSED_QTY_COLUMN: InventoryColumnDef<TenderSelectableItem> = {
+  id: 'proposedQty',
+  header: 'SL đề xuất',
+  cell: ({ row }) => <ProposedQtyCell row={row.original} />,
+};
 
 const TRADE_NAME_COLUMN: InventoryColumnDef<TenderSelectableItem> = {
   accessorKey: 'tradeName',
@@ -283,37 +303,95 @@ const TRADE_NAME_COLUMN: InventoryColumnDef<TenderSelectableItem> = {
   ),
 };
 
-export const CHEMICAL_TENDER_CHECKLIST_COLUMNS: InventoryColumnDef<TenderSelectableItem>[] =
-  [
-    TENDER_CHECKLIST_COLUMNS[0]!,
-    ...TENDER_COLUMNS.slice(0, 4),
-    TRADE_NAME_COLUMN,
-    ...TENDER_COLUMNS.slice(4),
-    TENDER_CHECKLIST_COLUMNS[TENDER_CHECKLIST_COLUMNS.length - 1]!,
-  ];
-
-export const SLIM_CATALOG_EXCEL_COLUMNS: readonly ExcelColumn<TenderItem>[] = [
-  { header: 'STT', kind: 'integer', getValue: (_row, idx) => idx + 1, minWidth: 6 },
-  { header: 'Mã', kind: 'text', getValue: (row) => row.code, minWidth: 12 },
-  { header: 'Đơn vị tính', kind: 'text', getValue: (row) => row.unit, minWidth: 14 },
-  {
-    header: 'Danh mục và đơn vị cung cấp',
-    kind: 'text',
-    getValue: (row) =>
-      row.supplier ? `${row.description} - ${row.supplier}` : row.description,
-    minWidth: 32,
-  },
+export const TENDER_CHECKLIST_COLUMNS: InventoryColumnDef<TenderSelectableItem>[] = [
+  SELECT_COLUMN,
+  ...TENDER_COLUMNS,
+  PROPOSED_QTY_COLUMN,
 ];
 
+/**
+ * HCXN xếp "Đơn vị tính" ngay sau 2 cột tên (Danh mục & Đơn vị cung cấp,
+ * Tên thương mại) để gom thông tin định danh vật tư lại cạnh nhau.
+ */
+export const CHEMICAL_TENDER_CHECKLIST_COLUMNS: InventoryColumnDef<TenderSelectableItem>[] =
+  [
+    SELECT_COLUMN,
+    CODE_COLUMN,
+    PART_CODE_COLUMN,
+    DESCRIPTION_COLUMN,
+    TRADE_NAME_COLUMN,
+    UNIT_COLUMN,
+    UNIT_PRICE_COLUMN,
+    AWARDED_QTY_COLUMN,
+    EXTRA_OPTION_QTY_COLUMN,
+    CALLED_QTY_COLUMN,
+    EXECUTED_QTY_COLUMN,
+    EXECUTED_PERCENT_COLUMN,
+    REMAINING_QTY_COLUMN,
+    PROPOSED_QTY_COLUMN,
+  ];
+
+const STT_EXCEL_COLUMN: ExcelColumn<TenderItem> = {
+  header: 'STT',
+  kind: 'integer',
+  getValue: (_row, idx) => idx + 1,
+  minWidth: 6,
+};
+
+const CODE_EXCEL_COLUMN: ExcelColumn<TenderItem> = {
+  header: 'Mã',
+  kind: 'text',
+  getValue: (row) => row.code,
+  minWidth: 12,
+};
+
+const PART_CODE_EXCEL_COLUMN: ExcelColumn<TenderItem> = {
+  header: 'Phần',
+  kind: 'text',
+  getValue: (row) => row.partCode,
+  minWidth: 10,
+};
+
+const UNIT_EXCEL_COLUMN: ExcelColumn<TenderItem> = {
+  header: 'Đơn vị tính',
+  kind: 'text',
+  getValue: (row) => row.unit,
+  minWidth: 14,
+};
+
+const DESCRIPTION_EXCEL_COLUMN: ExcelColumn<TenderItem> = {
+  header: 'Danh mục và đơn vị cung cấp',
+  kind: 'text',
+  getValue: (row) =>
+    row.supplier ? `${row.description} - ${row.supplier}` : row.description,
+  minWidth: 32,
+};
+
+const TRADE_NAME_EXCEL_COLUMN: ExcelColumn<TenderItem> = {
+  header: 'Tên thương mại',
+  kind: 'text',
+  getValue: (row) => row.tradeName ?? '',
+  minWidth: 32,
+};
+
+export const SLIM_CATALOG_EXCEL_COLUMNS: readonly ExcelColumn<TenderItem>[] = [
+  STT_EXCEL_COLUMN,
+  CODE_EXCEL_COLUMN,
+  UNIT_EXCEL_COLUMN,
+  DESCRIPTION_EXCEL_COLUMN,
+];
+
+/**
+ * HCXN đặt "Đơn vị tính" sau 2 cột tên (Danh mục và đơn vị cung cấp,
+ * Tên thương mại) — khớp với thứ tự cột trên bảng UI.
+ */
 export const SLIM_CHEMICAL_CATALOG_EXCEL_COLUMNS: readonly ExcelColumn<TenderItem>[] =
   [
-    ...SLIM_CATALOG_EXCEL_COLUMNS,
-    {
-      header: 'Tên thương mại',
-      kind: 'text',
-      getValue: (row) => row.tradeName ?? '',
-      minWidth: 32,
-    },
+    STT_EXCEL_COLUMN,
+    CODE_EXCEL_COLUMN,
+    DESCRIPTION_EXCEL_COLUMN,
+    TRADE_NAME_EXCEL_COLUMN,
+    UNIT_EXCEL_COLUMN,
   ];
 
 export const FULL_TENDERS_EXCEL_COLUMNS: readonly ExcelColumn<TenderItem>[] = [
@@ -363,32 +441,11 @@ export const FULL_CHEMICAL_TENDERS_EXCEL_COLUMNS: readonly ExcelColumn<TenderIte
 
 export const PROPOSED_TENDERS_EXCEL_COLUMNS: readonly ExcelColumn<ProposedTenderExportRow>[] =
   [
-    {
-      header: 'STT',
-      kind: 'integer',
-      getValue: (_row, idx) => idx + 1,
-      minWidth: 6,
-    },
-    { header: 'Mã', kind: 'text', getValue: (row) => row.code, minWidth: 12 },
-    {
-      header: 'Phần',
-      kind: 'text',
-      getValue: (row) => row.partCode,
-      minWidth: 10,
-    },
-    {
-      header: 'Đơn vị tính',
-      kind: 'text',
-      getValue: (row) => row.unit,
-      minWidth: 14,
-    },
-    {
-      header: 'Danh mục và đơn vị cung cấp',
-      kind: 'text',
-      getValue: (row) =>
-        row.supplier ? `${row.description} - ${row.supplier}` : row.description,
-      minWidth: 32,
-    },
+    STT_EXCEL_COLUMN,
+    CODE_EXCEL_COLUMN,
+    PART_CODE_EXCEL_COLUMN,
+    UNIT_EXCEL_COLUMN,
+    DESCRIPTION_EXCEL_COLUMN,
     {
       header: 'Đơn giá',
       kind: 'integer',
@@ -413,14 +470,32 @@ export const PROPOSED_TENDERS_EXCEL_COLUMNS: readonly ExcelColumn<ProposedTender
 
 export const PROPOSED_CHEMICAL_TENDERS_EXCEL_COLUMNS: readonly ExcelColumn<ProposedTenderExportRow>[] =
   [
-    ...PROPOSED_TENDERS_EXCEL_COLUMNS.slice(0, 5),
+    STT_EXCEL_COLUMN,
+    CODE_EXCEL_COLUMN,
+    PART_CODE_EXCEL_COLUMN,
+    DESCRIPTION_EXCEL_COLUMN,
+    TRADE_NAME_EXCEL_COLUMN,
+    UNIT_EXCEL_COLUMN,
     {
-      header: 'Tên thương mại',
-      kind: 'text',
-      getValue: (row) => row.tradeName ?? '',
-      minWidth: 28,
+      header: 'Đơn giá',
+      kind: 'integer',
+      getValue: (row) => row.unitPriceVnd,
     },
-    ...PROPOSED_TENDERS_EXCEL_COLUMNS.slice(5),
+    {
+      header: 'Còn lại thầu',
+      kind: 'integer',
+      getValue: (row) => row.remainingQty,
+    },
+    {
+      header: 'Số lượng đề xuất',
+      kind: 'integer',
+      getValue: (row) => row.proposedQty,
+    },
+    {
+      header: 'Thành tiền đề xuất',
+      kind: 'integer',
+      getValue: (row) => (row.unitPriceVnd ?? 0) * row.proposedQty,
+    },
     {
       header: 'Lot / Date',
       kind: 'text',
