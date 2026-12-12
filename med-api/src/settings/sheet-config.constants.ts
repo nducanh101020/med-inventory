@@ -9,6 +9,7 @@ export const RETAIL_HISTORY_RANGE = 'nhap_su_dung kho le!A1:O';
 export const MAIN_SUMMARY_RANGE = 'TongHop!A1:K';
 export const MAIN_INBOUND_RANGE = 'NhapKho!A1:L';
 export const MAIN_OUTBOUND_RANGE = 'XuatKho!A1:L';
+export const MAIN_CATALOG_RANGE = 'DM_VatTu!A1:K';
 
 export const DEFAULT_LOW_STOCK_THRESHOLD = 10;
 export const CRITICAL_EXPIRY_DAYS = 90;

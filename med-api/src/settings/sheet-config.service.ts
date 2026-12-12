@@ -10,6 +10,7 @@ import {
   DEFAULT_DEPARTMENT_HEADERS,
   DEFAULT_LOW_STOCK_THRESHOLD,
   getTodayVnIsoDate,
+  MAIN_CATALOG_RANGE,
   MAIN_INBOUND_RANGE,
   MAIN_OUTBOUND_RANGE,
   MAIN_SUMMARY_RANGE,
@@ -66,6 +67,7 @@ export class SheetConfigService {
           summaryRange: input.sheets.mainWarehouse.summaryRange,
           inboundRange: input.sheets.mainWarehouse.inboundRange,
           outboundRange: input.sheets.mainWarehouse.outboundRange,
+          catalogRange: input.sheets.mainWarehouse.catalogRange,
         },
         tenders: {
           spreadsheetId: input.sheets.tenders.spreadsheetLinkOrId,
@@ -149,6 +151,8 @@ export class SheetConfigService {
             stored?.sheets.mainWarehouse.inboundRange ?? MAIN_INBOUND_RANGE,
           outboundRange:
             stored?.sheets.mainWarehouse.outboundRange ?? MAIN_OUTBOUND_RANGE,
+          catalogRange:
+            stored?.sheets.mainWarehouse.catalogRange ?? MAIN_CATALOG_RANGE,
         },
         tenders: {
           spreadsheetId: tendersId,

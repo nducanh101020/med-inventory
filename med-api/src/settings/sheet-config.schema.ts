@@ -141,6 +141,7 @@ export const updateSheetSettingsSchema = z
             summaryRange: rangeSchema,
             inboundRange: rangeSchema,
             outboundRange: rangeSchema,
+            catalogRange: rangeSchema,
           })
           .strict(),
         tenders: z
@@ -181,6 +182,10 @@ export const storedSheetConfigSchema = z.object({
       summaryRange: z.string().min(1),
       inboundRange: z.string().min(1),
       outboundRange: z.string().min(1),
+      // Optional on purpose: configs saved before the DM_VatTu slot existed
+      // must still validate, otherwise the KV adapter drops the whole hospital
+      // sheet config and the app falls back to empty env defaults.
+      catalogRange: z.string().min(1).optional(),
     }),
     tenders: z.object({
       spreadsheetId: z.string().min(1),

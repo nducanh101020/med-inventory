@@ -1235,6 +1235,7 @@ describe('Application (e2e)', () => {
             spreadsheetId: 'main-sheet',
             url: 'https://docs.google.com/spreadsheets/d/main-sheet/edit',
             summaryRange: 'TongHop!A1:K',
+            catalogRange: 'DM_VatTu!A1:K',
           },
         },
         constants: {
@@ -1254,6 +1255,34 @@ describe('Application (e2e)', () => {
             retailWarehouse: {
               spreadsheetLinkOrId: 'https://example.com/bad',
               summaryRange: 'XNT_KHOLE!B1:Z',
+              historyRange: 'nhap_su_dung kho le!A1:O',
+            },
+            mainWarehouse: {
+              spreadsheetLinkOrId: 'main-sheet',
+              summaryRange: 'TongHop!A1:K',
+              inboundRange: 'NhapKho!A1:L',
+              outboundRange: 'XuatKho!A1:L',
+              catalogRange: 'DM_VatTu!A1:K',
+            },
+            tenders: {
+              spreadsheetLinkOrId: 'tenders-sheet',
+              contractsRange: 'Thông tin gói thầu!A1:S',
+              itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+            },
+          },
+        })
+        .expect(400);
+
+      // A payload missing the DM_VatTu catalog range is rejected with 400
+      await request(app.getHttpServer())
+        .put('/api/v1/settings/sheets')
+        .set('Authorization', 'Bearer token-bob')
+        .send({
+          summaryDate: '2026-10-01',
+          sheets: {
+            retailWarehouse: {
+              spreadsheetLinkOrId: 'retail-sheet',
+              summaryRange: 'XNT_KHOLE!A1:Z',
               historyRange: 'nhap_su_dung kho le!A1:O',
             },
             mainWarehouse: {
@@ -1289,6 +1318,7 @@ describe('Application (e2e)', () => {
               summaryRange: 'TongHop!A1:K',
               inboundRange: 'NhapKho!A1:L',
               outboundRange: 'XuatKho!A1:L',
+              catalogRange: 'DM_VatTu!A1:K',
             },
             tenders: {
               spreadsheetLinkOrId: 'tenders-sheet',
@@ -1301,6 +1331,9 @@ describe('Application (e2e)', () => {
 
       expect(datedRes.body.source).toBe('kv');
       expect(datedRes.body.summaryDate).toBe('2026-10-01');
+      expect(datedRes.body.sheets.mainWarehouse.catalogRange).toBe(
+        'DM_VatTu!A1:K',
+      );
       expect(kvStore.has('settings:sheets:v1')).toBe(true);
 
       const mainAfterDate = await request(app.getHttpServer())
@@ -1317,7 +1350,7 @@ describe('Application (e2e)', () => {
       });
 
       // Updating spreadsheetLinkOrId & summaryRange immediately routes fetches & /auth/me without stale cache
-      await request(app.getHttpServer())
+      const customRangesRes = await request(app.getHttpServer())
         .put('/api/v1/settings/sheets')
         .set('Authorization', 'Bearer token-alice')
         .send({
@@ -1334,6 +1367,7 @@ describe('Application (e2e)', () => {
               summaryRange: 'TongHop!A5:K200',
               inboundRange: 'NhapKho!A1:L',
               outboundRange: 'XuatKho!A1:L',
+              catalogRange: 'DM_VatTu!A3:K400',
             },
             tenders: {
               spreadsheetLinkOrId: 'tenders-sheet',
@@ -1343,6 +1377,10 @@ describe('Application (e2e)', () => {
           },
         })
         .expect(200);
+
+      expect(customRangesRes.body.sheets.mainWarehouse.catalogRange).toBe(
+        'DM_VatTu!A3:K400',
+      );
 
       const customMainRes = await request(app.getHttpServer())
         .get('/api/v1/main-warehouse')

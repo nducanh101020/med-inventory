@@ -140,6 +140,7 @@ describe('SheetConfigService + KvSheetConfigAdapter', () => {
             summaryRange: 'TongHop!A2:K',
             inboundRange: 'NhapKho!A1:L',
             outboundRange: 'XuatKho!A1:L',
+            catalogRange: 'DM_VatTu!A1:K',
           },
           tenders: {
             spreadsheetLinkOrId: 'tenders-new-77',
@@ -203,6 +204,228 @@ describe('SheetConfigService + KvSheetConfigAdapter', () => {
     );
   });
 
+  it('keeps a stored config saved before the DM_VatTu range existed and falls back to the default catalog range', async () => {
+    process.env.SPREADSHEET_TENDERS_ID = 't-id';
+    process.env.SPREADSHEET_RETAIL_ID = 'r-id';
+    process.env.SPREADSHEET_MAIN_ID = 'm-id';
+
+    const kv = createMemoryKv();
+    kv.store.set(
+      'settings:sheets:v1',
+      JSON.stringify({
+        summaryDate: '2026-09-30',
+        updatedAt: '2026-09-30T08:00:00.000Z',
+        sheets: {
+          retailWarehouse: {
+            spreadsheetId: 'retail-stored',
+            summaryRange: 'XNT_KHOLE!A1:Z',
+            historyRange: 'nhap_su_dung kho le!A1:O',
+          },
+          mainWarehouse: {
+            spreadsheetId: 'main-stored',
+            summaryRange: 'TongHop!A1:K',
+            inboundRange: 'NhapKho!A1:L',
+            outboundRange: 'XuatKho!A1:L',
+          },
+          tenders: {
+            spreadsheetId: 'tenders-stored',
+            contractsRange: 'Thông tin gói thầu!A1:S',
+            itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+          },
+        },
+      }),
+    );
+
+    const { service } = await buildTestingContext();
+
+    await workerEnvStorage.run({ env: { MED_CONFIG_KV: kv } }, async () => {
+      const settings = await service.getSettings();
+
+      // The stored config is NOT treated as corrupted: the hospital's own
+      // spreadsheet IDs must survive instead of falling back to env defaults.
+      expect(settings.source).toBe('kv');
+      expect(settings.sheets.mainWarehouse.spreadsheetId).toBe('main-stored');
+      expect(settings.sheets.retailWarehouse.spreadsheetId).toBe(
+        'retail-stored',
+      );
+      expect(settings.sheets.tenders.spreadsheetId).toBe('tenders-stored');
+
+      // The missing slot resolves to the DM_VatTu default range.
+      expect(settings.sheets.mainWarehouse.catalogRange).toBe('DM_VatTu!A1:K');
+    });
+  });
+
+  it('exposes the configured DM_VatTu catalog range from a stored config', async () => {
+    process.env.SPREADSHEET_TENDERS_ID = 't-id';
+    process.env.SPREADSHEET_RETAIL_ID = 'r-id';
+    process.env.SPREADSHEET_MAIN_ID = 'm-id';
+
+    const kv = createMemoryKv();
+    kv.store.set(
+      'settings:sheets:v1',
+      JSON.stringify({
+        summaryDate: '2026-09-30',
+        updatedAt: '2026-09-30T08:00:00.000Z',
+        sheets: {
+          retailWarehouse: {
+            spreadsheetId: 'retail-stored',
+            summaryRange: 'XNT_KHOLE!A1:Z',
+            historyRange: 'nhap_su_dung kho le!A1:O',
+          },
+          mainWarehouse: {
+            spreadsheetId: 'main-stored',
+            summaryRange: 'TongHop!A1:K',
+            inboundRange: 'NhapKho!A1:L',
+            outboundRange: 'XuatKho!A1:L',
+            catalogRange: 'DM_VatTu!A2:K500',
+          },
+          tenders: {
+            spreadsheetId: 'tenders-stored',
+            contractsRange: 'Thông tin gói thầu!A1:S',
+            itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+          },
+        },
+      }),
+    );
+
+    const { service } = await buildTestingContext();
+
+    await workerEnvStorage.run({ env: { MED_CONFIG_KV: kv } }, async () => {
+      const settings = await service.getSettings();
+
+      expect(settings.source).toBe('kv');
+      expect(settings.sheets.mainWarehouse.catalogRange).toBe(
+        'DM_VatTu!A2:K500',
+      );
+    });
+  });
+
+  it('rejects an update payload that omits the DM_VatTu catalog range', () => {
+    expect(() =>
+      updateSheetSettingsSchema.parse({
+        summaryDate: '2026-10-01',
+        sheets: {
+          retailWarehouse: {
+            spreadsheetLinkOrId: 'retail-sheet',
+            summaryRange: 'XNT_KHOLE!A1:Z',
+            historyRange: 'nhap_su_dung kho le!A1:O',
+          },
+          mainWarehouse: {
+            spreadsheetLinkOrId: 'main-sheet',
+            summaryRange: 'TongHop!A1:K',
+            inboundRange: 'NhapKho!A1:L',
+            outboundRange: 'XuatKho!A1:L',
+          },
+          tenders: {
+            spreadsheetLinkOrId: 'tenders-sheet',
+            contractsRange: 'Thông tin gói thầu!A1:S',
+            itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+          },
+        },
+      }),
+    ).toThrow();
+  });
+
+  it('rejects a malformed DM_VatTu catalog range', () => {
+    const payload = {
+      summaryDate: '2026-10-01',
+      sheets: {
+        retailWarehouse: {
+          spreadsheetLinkOrId: 'retail-sheet',
+          summaryRange: 'XNT_KHOLE!A1:Z',
+          historyRange: 'nhap_su_dung kho le!A1:O',
+        },
+        mainWarehouse: {
+          spreadsheetLinkOrId: 'main-sheet',
+          summaryRange: 'TongHop!A1:K',
+          inboundRange: 'NhapKho!A1:L',
+          outboundRange: 'XuatKho!A1:L',
+          catalogRange: 'DM_VatTu!A1:K',
+        },
+        tenders: {
+          spreadsheetLinkOrId: 'tenders-sheet',
+          contractsRange: 'Thông tin gói thầu!A1:S',
+          itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+        },
+      },
+    };
+
+    // Range must start at column A.
+    expect(() =>
+      updateSheetSettingsSchema.parse({
+        ...payload,
+        sheets: {
+          ...payload.sheets,
+          mainWarehouse: {
+            ...payload.sheets.mainWarehouse,
+            catalogRange: 'DM_VatTu!B1:K',
+          },
+        },
+      }),
+    ).toThrow();
+
+    // Range must not be empty.
+    expect(() =>
+      updateSheetSettingsSchema.parse({
+        ...payload,
+        sheets: {
+          ...payload.sheets,
+          mainWarehouse: {
+            ...payload.sheets.mainWarehouse,
+            catalogRange: '   ',
+          },
+        },
+      }),
+    ).toThrow();
+  });
+
+  it('persists and returns the DM_VatTu catalog range from a valid update payload', async () => {
+    process.env.SPREADSHEET_TENDERS_ID = 't-id';
+    process.env.SPREADSHEET_RETAIL_ID = 'r-id';
+    process.env.SPREADSHEET_MAIN_ID = 'm-id';
+
+    const kv = createMemoryKv();
+    const { service } = await buildTestingContext();
+
+    await workerEnvStorage.run({ env: { MED_CONFIG_KV: kv } }, async () => {
+      const updated = await service.updateSettings(
+        updateSheetSettingsSchema.parse({
+          summaryDate: '2026-10-01',
+          sheets: {
+            retailWarehouse: {
+              spreadsheetLinkOrId: 'retail-sheet',
+              summaryRange: 'XNT_KHOLE!A1:Z',
+              historyRange: 'nhap_su_dung kho le!A1:O',
+            },
+            mainWarehouse: {
+              spreadsheetLinkOrId: 'main-sheet',
+              summaryRange: 'TongHop!A1:K',
+              inboundRange: 'NhapKho!A1:L',
+              outboundRange: 'XuatKho!A1:L',
+              catalogRange: 'DM_VatTu!A2:K500',
+            },
+            tenders: {
+              spreadsheetLinkOrId: 'tenders-sheet',
+              contractsRange: 'Thông tin gói thầu!A1:S',
+              itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+            },
+          },
+        }),
+      );
+
+      expect(updated.sheets.mainWarehouse.catalogRange).toBe(
+        'DM_VatTu!A2:K500',
+      );
+
+      const persisted = JSON.parse(
+        kv.store.get('settings:sheets:v1') ?? '{}',
+      ) as { sheets?: { mainWarehouse?: { catalogRange?: string } } };
+      expect(persisted.sheets?.mainWarehouse?.catalogRange).toBe(
+        'DM_VatTu!A2:K500',
+      );
+    });
+  });
+
   it('falls back to isolated in-memory storage when KV binding is absent', async () => {
     process.env.SPREADSHEET_TENDERS_ID = 't-id';
     process.env.SPREADSHEET_RETAIL_ID = 'r-id';
@@ -223,6 +446,7 @@ describe('SheetConfigService + KvSheetConfigAdapter', () => {
             summaryRange: 'TongHop!A1:K',
             inboundRange: 'NhapKho!A1:L',
             outboundRange: 'XuatKho!A1:L',
+            catalogRange: 'DM_VatTu!A1:K',
           },
           tenders: {
             spreadsheetLinkOrId: 't-local',

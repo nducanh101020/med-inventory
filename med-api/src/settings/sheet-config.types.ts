@@ -14,6 +14,11 @@ export interface StoredSheetConfig {
       summaryRange: string;
       inboundRange: string;
       outboundRange: string;
+      /**
+       * Optional: configs saved before the DM_VatTu slot existed have no value
+       * here. The service falls back to the `MAIN_CATALOG_RANGE` constant.
+       */
+      catalogRange?: string;
     };
     tenders: {
       spreadsheetId: string;
@@ -46,6 +51,8 @@ export interface SheetSettingsResponse {
       summaryRange: string;
       inboundRange: string;
       outboundRange: string;
+      /** Always resolved: the stored value, or the `MAIN_CATALOG_RANGE` default. */
+      catalogRange: string;
     };
     tenders: SheetSettingsModuleInfo & {
       contractsRange: string;
