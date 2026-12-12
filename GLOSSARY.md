@@ -44,6 +44,10 @@ _Avoid_: Khoa phòng khác
 Từ khóa phân loại vật tư cấp phát cho tủ trực cấp cứu của các khoa, được trích xuất làm nhãn nổi bật từ cột `Ghi chú` (cột `M` của `nhap_su_dung kho le`).
 _Avoid_: Kho Lẻ, Kho Chính
 
+**Danh mục tiêu thụ theo Khoa/Phòng**:
+Tập hợp các mặt hàng vật tư khác nhau (phân biệt theo **ID VT** trên `XNT_KHOLE`) có phát sinh xuất sử dụng cho một khoa/phòng trong **Kho Lẻ**, đi kèm giá trị sử dụng tính từ tổng số lượng xuất nhân đơn giá của từng mặt hàng.
+_Avoid_: Số lượng cộng gộp khác ĐVT (`đv`)
+
 ### Nhóm Kho Chính (Screen 3)
 
 **Kho Chính**:
