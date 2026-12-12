@@ -286,7 +286,7 @@ export default function MainWarehousePage() {
         getRowId={(row, index) => `${row.maVt}-${index}`}
         searchValue={searchValue}
         onSearchChange={setSearchValue}
-        searchPlaceholder="Tìm theo Mã VT, Tên dùng chung, Tên thương mại..."
+        searchPlaceholder="Tìm theo Mã VT, Tên dùng chung, Tên thương mại..., Loại vật tư..."
         getSearchableText={getMainSearchableText}
         renderExportActions={(visibleFilteredRows) => (
           <Button

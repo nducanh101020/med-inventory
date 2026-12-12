@@ -349,6 +349,11 @@ describe('/main-warehouse Screen 3 end-to-end behavior', () => {
       expect(screen.getByText('Bộ đặt nội khí quản chuẩn')).toBeInTheDocument();
     });
 
+    // Placeholder của ô tìm kiếm phải nêu Loại vật tư (tìm kiếm đã khớp cột này)
+    expect(
+      screen.getByRole('textbox', { name: /tìm theo mã vt/i }),
+    ).toHaveAttribute('placeholder', expect.stringContaining('Loại vật tư'));
+
     // Cột "Loại vật tư" nằm NGAY SAU cột ĐVT (khối mô tả vật tư trước khối số liệu)
     const headerLabels = getColumnHeaders();
     const unitColumnIndex = headerLabels.indexOf('ĐVT');
