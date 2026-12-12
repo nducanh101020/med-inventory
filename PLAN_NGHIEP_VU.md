@@ -267,6 +267,13 @@ Dữ liệu của Màn hình 3 hiển thị trên **1 bảng chính duy nhất**
    - Cung cấp chi tiết toàn bộ các đợt **xuất kho** từ Kho Chính khi người dùng bấm vào **Cột `B` (Tên vật tư - hóa chất)** trên bảng `TongHop`.
    - **Cấu trúc cột thực tế (`A:L`):** `A: STT`, `B: Ngày sử dụng`, `C: Số phiếu`, `D: ID VT`, `E: Tên vật tư / hóa chất`, `F: Loại vật tư`, `G: Khoa phòng`, `H: Đơn vị tính`, `I: Số lượng sử dụng`, `J: Đơn giá`, `K: Giá trị sử dụng`, `L: Ghi chú`.
    - **Lưu ý dữ liệu thực tế:** Cột `G: Khoa phòng` bao gồm cả các khoa lâm sàng/cận lâm sàng lẫn `Kho lẻ tây y`, `Kho lẻ nội trú`. Cột `D: ID VT` có nhiều dòng viết **chữ thường** (VD: `ure019`, `ban057`) trong khi `TongHop`/`NhapKho` viết **chữ hoa** (`URE019`, `BAN057`).
+4. **Sheet danh mục vật tư: `DM_VatTu`** *(cùng file Google Spreadsheet `The_kho_dien_tu_CSDL` — **đã cập nhật thêm cột `K` = `Loại vật tư`**)*
+   - Cung cấp giá trị **`Loại vật tư`** cho từng mã vật tư trên bảng chính `TongHop`, nối vào bằng **khóa mã vật tư** (`DM_VatTu` ↔ `TongHop!A`), chuẩn hoá `.trim().toUpperCase()` khi đối chiếu (xem §4.2.2).
+   - Vì nằm **cùng file** với `TongHop`/`NhapKho`/`XuatKho` nên đọc chung **1 lần `batchGet`** (4 range) — không phát sinh truy cập chéo file kho lẻ, không phụ thuộc quyền đọc file `Quan_ly_su_dung_Vat_tu_Hoa_chat_Benh_Vien_12_10`.
+   - **Hiển thị:** cột `Loại vật tư` đặt **ngay sau `ĐVT`** (đồng bộ vị trí tương đối với Màn hình 2 — Kho Lẻ), trước khối cột số liệu tồn kho.
+   - **Quy tắc ánh xạ (đã chốt 12/2026):** tên tab `DM_VatTu`, cột `K` = `Loại vật tư`; **mã vật tư trùng khớp với `TongHop!A`** nên join được. Trùng mã → lấy **dòng đầu tiên**; mã không có trong `DM_VatTu` → hiển thị `-` (không fallback sang `XuatKho!F`).
+   - **Đồng bộ 2 bản sao danh mục:** `DM_VatTu` tồn tại ở cả file kho lẻ (bản gốc) và file kho chính (bản sao đã thêm cột `K`). Màn hình Kho Chính **chỉ dùng bản trong file kho chính**; việc cập nhật bản sao khi danh mục gốc thay đổi là **thao tác thủ công của bệnh viện** — không có cơ chế tự đồng bộ.
+   - **Cấu hình:** range của tab này là **1 slot cấu hình được** trong `/settings` (cùng cơ chế với `TongHop`/`NhapKho`/`XuatKho`), không hardcode.
 
 ---
 
@@ -314,9 +321,10 @@ Qua kiểm tra mẫu thực tế từ `The_kho_dien_tu_CSDL - Báo Cáo Quý.
    - **Tìm kiếm nhanh:** Tìm không dấu, không phân biệt hoa/thường theo `Mã VT`, `Tên VT`, `Số Lô`.
    - **Lọc theo `Cảnh báo date` (`NhapKho!H`):** `Tất cả`, `Đã hết hạn`, `Cận date <= 3 tháng`, `Sắp hết hạn 3–6 tháng`, `Còn hạn`, `Không áp dụng / Dài hạn`.
    - **Lọc theo Trạng thái Tồn kho:** `Tất cả`, `Hết hàng (= 0)`, `Dưới định mức`, `Còn tồn (> 0)`.
+   - **Lọc theo `Loại vật tư` (`DM_VatTu!K`):** `Tất cả` + danh sách loại có thực tế trong dữ liệu đang lọc (VD: `Vật tư`, `Hóa chất`, `Vật tư y dụng cụ khác`).
    - **Sắp xếp (Sort):** Hỗ trợ sort nhanh theo `Hạn Sử Dụng` (`NhapKho!H`, ưu tiên cận date nhất lên đầu), `Tồn cuối`, `Thành tiền`.
 3. **Nghiệp vụ Xuất Excel (`.xlsx`):**
-   - **Xuất bảng chính:** Xuất đúng danh sách đang lọc/tìm kiếm, gồm `STT` + 11 cột `A:K` của `TongHop` + 2 cột trạng thái (`Cảnh báo date` từ `NhapKho!H`, `Trạng thái Tồn kho`).
+   - **Xuất bảng chính:** Xuất đúng danh sách đang lọc/tìm kiếm, gồm `STT` + 11 cột `A:K` của `TongHop` + cột `Loại vật tư` (nguồn `DM_VatTu!K`, đặt ngay sau `ĐVT`) + 2 cột trạng thái (`Cảnh báo date` từ `NhapKho!H`, `Trạng thái Tồn kho`).
    - **Xuất lịch sử Nhập / Xuất (trong cửa sổ chi tiết Cột `B`):** Hỗ trợ nút xuất Excel riêng cho Tab `Lịch sử Nhập kho (NhapKho)` và Tab `Lịch sử Xuất kho (XuatKho)` của `Mã VT` đang xem.
    - Giữ `Mã VT` và `Số Lô` ở dạng Text để tránh Excel tự cắt số `0` đầu hoặc biến đổi định dạng số lô.
 
@@ -329,8 +337,9 @@ Qua kiểm tra mẫu thực tế từ `The_kho_dien_tu_CSDL - Báo Cáo Quý.
 1. **Màn hình 1 — Dashboard Tổng Quan:**
    - Danh sách thẻ KPI tổng hợp (Tổng giá trị tồn Kho Chính/Kho Lẻ, xu hướng biến động theo tháng, cảnh báo hết thầu/cận date).
    - Có thể tích hợp biểu đồ **So sánh giá trị sử dụng từng Khoa Phòng** ngay trong Dashboard Tổng Quan (tổng hợp từ `Ma_DMC`, `TONG_HOP_DMC_KHOA` và cột `K`/`P` của `nhap_su_dung_kho_le`).
-2. **Hoàn thiện chi tiết đầu vào cho Màn hình 3 (`TongHop`, `NhapKho`, `XuatKho`):**
+2. **Hoàn thiện chi tiết đầu vào cho Màn hình 3 (`TongHop`, `NhapKho`, `XuatKho`, `DM_VatTu`):**
    - Đã chốt 100% cấu trúc 12 cột (`A:L`) của **`NhapKho`** và **`XuatKho`** từ 2 file CSV mẫu; chỉ còn đối chiếu tên/vị trí cột thực tế của sheet **`TongHop` (`A:K`)** nếu khác khung chuẩn ở Mục 4.1.
+   - Đối chiếu tên cột khóa, tên cột `Loại vật tư` (cột `K`) và số dòng thực tế của sheet **`DM_VatTu`**, đồng thời đối chiếu tỷ lệ mã vật tư của `TongHop` có khớp trong `DM_VatTu` (mã không khớp hiển thị `-`).
 3. **Hoàn thiện nguồn mở rộng của Màn hình 2 (`XNT_KHOLE` & `nhap_su_dung_kho_le`):**
    - Xác nhận file CSV mẫu / vị trí cột cụ thể của `Ngày tháng`, `Khoa/Phòng`, `Ma_DMC` trong sheet `nhap_su_dung_kho_le` (đã chốt cột `D` = `ID VT` nối với cột `A` của `XNT_KHOLE`; cột `H` = Xuất; cột `I` = Hoàn; cột `K` = `Giá trị sử dụng`; cột `P` = `Ghi chú` chứa `Da liễu / RHM / TMH / Tủ trực`).
    - Bổ sung file nguồn cho bộ lọc ngày tháng (nếu có thêm nguồn ngoài `nhap_su_dung_kho_le`).

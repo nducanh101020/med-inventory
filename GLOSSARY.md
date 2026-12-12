@@ -55,7 +55,7 @@ Phân hệ quản lý tồn kho tổng, nhập lô hạn dùng và xuất kho to
 _Avoid_: Kho Lẻ
 
 **Mã VT**:
-Mã định danh vật tư chuẩn hóa trong **Kho Chính** (giữ nguyên dấu tiếng Việt như `BỘ 001`), dùng làm khóa bảng `TongHop` (cột `A`) và để nối lịch sử từ `NhapKho` (`ID vật tư`, cột `E`) cùng `XuatKho` (`ID VT`, cột `D`).
+Mã định danh vật tư chuẩn hóa trong **Kho Chính** (giữ nguyên dấu tiếng Việt như `BỘ 001`), dùng làm khóa bảng `TongHop` (cột `A`) và để nối lịch sử từ `NhapKho` (`ID vật tư`, cột `E`), `XuatKho` (`ID VT`, cột `D`) cùng danh mục `DM_VatTu`.
 _Avoid_: ID VT, Mã, Mã DMC
 
 **Tên dùng chung**:
@@ -73,3 +73,7 @@ _Avoid_: Số chứng từ, Số hóa đơn
 **Cảnh báo date**:
 Trạng thái cảnh báo hạn sử dụng của một **Mã VT** trong **Kho Chính**, suy dẫn từ `Hạn sử dụng` sớm nhất hợp lệ trong `NhapKho` (cột `H`, bỏ qua ô trống và mốc dài hạn `>= 2050` như `31/12/2050`).
 _Avoid_: Cảnh báo hết thầu
+
+**Loại vật tư**:
+Phân loại vật tư theo nguồn gốc sử dụng (VD `Vật tư`, `Hóa chất`, `Vật tư y dụng cụ khác`), đọc từ cột `Loại vật tư` của danh mục `DM_VatTu` (cột `K`) cho **Kho Chính** và của `XNT_KHOLE` (cột `C`) cho **Kho Lẻ**; ô trống ở **Kho Lẻ** chuẩn hoá thành `Chưa phân loại`, mã không tìm thấy ở **Kho Chính** hiển thị `-`.
+_Avoid_: Nhóm, Phân loại, Tủ trực
