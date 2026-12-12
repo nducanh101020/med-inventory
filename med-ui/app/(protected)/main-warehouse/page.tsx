@@ -71,6 +71,7 @@ export default function MainWarehousePage() {
   const [selectedStock, setSelectedStock] = useState<'ALL' | MainStockStatus>(
     'ALL',
   );
+  const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [sortOption, setSortOption] = useState<MainSortOption>('default');
   const [selectedItem, setSelectedItem] = useState<MainWarehouseItem | null>(
     null,
@@ -96,10 +97,27 @@ export default function MainWarehousePage() {
       if (selectedStock !== 'ALL' && item.stockStatus !== selectedStock) {
         return false;
       }
+      if (selectedCategory !== 'ALL' && item.category !== selectedCategory) {
+        return false;
+      }
       return true;
     });
     return sortMainItems(filtered, sortOption);
-  }, [data, selectedExpiry, selectedStock, sortOption]);
+  }, [data, selectedExpiry, selectedStock, selectedCategory, sortOption]);
+
+  /**
+   * Danh sách loại vật tư suy ra từ dữ liệu đang tải (KPI Kho Chính không có
+   * `categories[]` như Kho Lẻ). Mã không có trong danh mục có `category` rỗng
+   * nên không sinh thêm lựa chọn.
+   */
+  const categoryOptions = useMemo(() => {
+    if (!data || data.status !== 'OK') {
+      return [];
+    }
+    return Array.from(
+      new Set(data.items.map((item) => item.category).filter(Boolean)),
+    ).sort((a, b) => a.localeCompare(b, 'vi'));
+  }, [data]);
 
   if (isLoading && !data) {
     return MAIN_LOADING_SKELETON;
@@ -142,12 +160,14 @@ export default function MainWarehousePage() {
   const hasFilters =
     selectedExpiry !== 'ALL' ||
     selectedStock !== 'ALL' ||
+    selectedCategory !== 'ALL' ||
     sortOption !== 'default' ||
     searchValue.trim() !== '';
 
   const resetFilters = () => {
     setSelectedExpiry('ALL');
     setSelectedStock('ALL');
+    setSelectedCategory('ALL');
     setSortOption('default');
     setSearchValue('');
   };
@@ -317,6 +337,20 @@ export default function MainWarehousePage() {
                   </option>
                 ),
               )}
+            </select>
+
+            <select
+              aria-label="Lọc theo Loại vật tư"
+              value={selectedCategory}
+              onChange={(event) => setSelectedCategory(event.target.value)}
+              className={SELECT_CONTROL_CLASS}
+            >
+              <option value="ALL">Tất cả loại vật tư</option>
+              {categoryOptions.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
             </select>
 
             <select

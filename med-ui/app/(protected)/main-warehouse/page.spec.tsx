@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SWRConfig } from 'swr';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -29,6 +29,7 @@ const mainOkFixture: Extract<MainWarehouseResponse, { status: 'OK' }> = {
       tenThuongMai: 'Endotracheal Kit A',
       specification: 'Size 7.0',
       unit: 'Bộ',
+      category: 'Vật tư',
       openingQty: 50,
       inboundQty: 20,
       outboundQty: 65,
@@ -46,6 +47,7 @@ const mainOkFixture: Extract<MainWarehouseResponse, { status: 'OK' }> = {
       tenThuongMai: 'Glove Pro',
       specification: 'Size M',
       unit: 'Đôi',
+      category: 'Hóa chất',
       openingQty: 1000,
       inboundQty: 0,
       outboundQty: 1000,
@@ -57,10 +59,29 @@ const mainOkFixture: Extract<MainWarehouseResponse, { status: 'OK' }> = {
       expiryAlertStatus: 'NONE_LONG_TERM',
       stockStatus: 'OUT_OF_STOCK',
     },
+    {
+      maVt: 'VT-777',
+      tenDungChung: 'Bộ dụng cụ y tế dự phòng cấp cứu',
+      tenThuongMai: 'Emergency Kit D',
+      specification: 'Size S',
+      unit: 'Cái',
+      // Mã không có trong danh mục DM_VatTu -> API trả chuỗi rỗng
+      category: '',
+      openingQty: 30,
+      inboundQty: 4,
+      outboundQty: 22,
+      closingQty: 12,
+      closingValueVnd: 120000,
+      contractNumber: 'HD-MAIN-03',
+      nearestInboundExpiry: null,
+      daysUntilExpiry: null,
+      expiryAlertStatus: 'OK',
+      stockStatus: 'OK',
+    },
   ],
   kpis: {
-    totalItems: 2,
-    totalClosingValueVnd: 750000,
+    totalItems: 3,
+    totalClosingValueVnd: 870000,
     expiredCount: 0,
     critical3mCount: 1,
     warning6mCount: 0,
@@ -138,6 +159,27 @@ function renderMainScreen() {
       </AuthProvider>
     </SWRConfig>,
   );
+}
+
+/** Các dòng dữ liệu của bảng (bỏ dòng tiêu đề). */
+function getBodyRows(): HTMLElement[] {
+  return screen.getAllByRole('row').slice(1);
+}
+
+function getRowByMaVt(maVt: string): HTMLElement {
+  const row = getBodyRows().find(
+    (candidate) => within(candidate).queryByText(maVt) !== null,
+  );
+  if (!row) {
+    throw new Error(`Không tìm thấy dòng có Mã VT "${maVt}"`);
+  }
+  return row;
+}
+
+function getColumnHeaders(): string[] {
+  return screen
+    .getAllByRole('columnheader')
+    .map((cell) => cell.textContent?.trim() ?? '');
 }
 
 describe('/main-warehouse Screen 3 end-to-end behavior', () => {
@@ -289,6 +331,130 @@ describe('/main-warehouse Screen 3 end-to-end behavior', () => {
         expect.anything(),
       );
     });
+  });
+
+  it('shows the "Loại vật tư" column right after ĐVT, filters/searches by material type, and exports it', async () => {
+    const fetchSpy = vi.fn<typeof fetch>(async () =>
+      new Response(JSON.stringify(mainOkFixture), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    globalThis.fetch = fetchSpy;
+
+    const user = userEvent.setup();
+    renderMainScreen();
+
+    await waitFor(() => {
+      expect(screen.getByText('Bộ đặt nội khí quản chuẩn')).toBeInTheDocument();
+    });
+
+    // Cột "Loại vật tư" nằm NGAY SAU cột ĐVT (khối mô tả vật tư trước khối số liệu)
+    const headerLabels = getColumnHeaders();
+    const unitColumnIndex = headerLabels.indexOf('ĐVT');
+    expect(unitColumnIndex).toBeGreaterThanOrEqual(0);
+    expect(headerLabels[unitColumnIndex + 1]).toBe('Loại vật tư');
+
+    // Mã có trong danh mục hiện loại vật tư; mã không có hiện "-" dạng chữ thường
+    const cataloguedRow = getRowByMaVt('BỘ 001');
+    expect(within(cataloguedRow).getByText('Vật tư')).toBeInTheDocument();
+    const uncataloguedRow = getRowByMaVt('VT-777');
+    expect(within(uncataloguedRow).getByText('-')).toBeInTheDocument();
+
+    // Bộ lọc chỉ liệt kê loại vật tư thực sự có trong dữ liệu đang tải
+    const categoryFilter = screen.getByLabelText(
+      'Lọc theo Loại vật tư',
+    ) as HTMLSelectElement;
+    expect(Array.from(categoryFilter.options).map((opt) => opt.value)).toEqual([
+      'ALL',
+      'Hóa chất',
+      'Vật tư',
+    ]);
+
+    // Lọc theo loại vật tư thu hẹp đúng tập dòng
+    await user.selectOptions(categoryFilter, 'Vật tư');
+    await waitFor(() => {
+      expect(screen.getByText('Bộ đặt nội khí quản chuẩn')).toBeInTheDocument();
+      expect(
+        screen.queryByText('Găng tay phẫu thuật tiệt trùng'),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText('VT-777')).not.toBeInTheDocument();
+    });
+
+    // Bộ lọc loại vật tư KẾT HỢP (AND) với bộ lọc trạng thái tồn kho
+    await user.selectOptions(
+      screen.getByLabelText('Lọc theo Trạng thái Tồn kho'),
+      'OUT_OF_STOCK',
+    );
+    await waitFor(() => {
+      expect(
+        screen.getByText('Không có dữ liệu phù hợp với bộ lọc.'),
+      ).toBeInTheDocument();
+    });
+
+    // Nút "Đặt lại" xoá được cả bộ lọc loại vật tư
+    await user.click(screen.getByRole('button', { name: /đặt lại/i }));
+    await waitFor(() => {
+      expect(
+        (screen.getByLabelText('Lọc theo Loại vật tư') as HTMLSelectElement)
+          .value,
+      ).toBe('ALL');
+      expect(screen.getByText('Bộ đặt nội khí quản chuẩn')).toBeInTheDocument();
+      expect(screen.getByText('Găng tay phẫu thuật tiệt trùng')).toBeInTheDocument();
+      expect(screen.getByText('VT-777')).toBeInTheDocument();
+    });
+
+    // Tìm kiếm nhanh khớp theo tên loại vật tư (không phân biệt dấu/hoa thường)
+    await user.type(
+      screen.getByRole('textbox', { name: /tìm theo mã vt/i }),
+      'hoa chat',
+    );
+    await waitFor(() => {
+      expect(screen.getByText('Găng tay phẫu thuật tiệt trùng')).toBeInTheDocument();
+      expect(
+        screen.queryByText('Bộ đặt nội khí quản chuẩn'),
+      ).not.toBeInTheDocument();
+    });
+
+    // Xuất Excel: cột "Loại vật tư" nằm ngay sau ĐVT và mang đúng giá trị đang hiển thị
+    await user.click(screen.getByRole('button', { name: /đặt lại/i }));
+    await user.selectOptions(
+      screen.getByLabelText('Lọc theo Loại vật tư'),
+      'Vật tư',
+    );
+    await waitFor(() => {
+      expect(screen.getByText('Hiển thị 1 kết quả')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /xuất excel kho chính/i }));
+    await waitFor(() => {
+      expect(writeXlsxMock).toHaveBeenCalledTimes(1);
+    });
+    const [filteredSheetData] = writeXlsxMock.mock.calls[0] as unknown as [
+      unknown[][],
+    ];
+    const filteredHeaderRow = filteredSheetData[0] as { value: string }[];
+    expect(filteredHeaderRow[5].value).toBe('ĐVT');
+    expect(filteredHeaderRow[6].value).toBe('Loại vật tư');
+    const filteredFirstRow = filteredSheetData[1] as { value: string }[];
+    expect(filteredFirstRow[5]).toEqual({ type: String, value: 'Bộ' });
+    expect(filteredFirstRow[6]).toEqual({ type: String, value: 'Vật tư' });
+
+    // Mã không có trong danh mục xuất ra đúng giá trị đang hiển thị trên màn hình
+    await user.click(screen.getByRole('button', { name: /đặt lại/i }));
+    await user.click(screen.getByRole('button', { name: /xuất excel kho chính/i }));
+    await waitFor(() => {
+      expect(writeXlsxMock).toHaveBeenCalledTimes(2);
+    });
+    const [allSheetData] = writeXlsxMock.mock.calls[1] as unknown as [
+      unknown[][],
+    ];
+    const uncataloguedExportRow = allSheetData
+      .slice(1)
+      .find(
+        (row) => (row as { value: string }[])[1]?.value === 'VT-777',
+      ) as { value: string }[];
+    expect(uncataloguedExportRow[6]).toEqual({ type: String, value: '-' });
   });
 
   it('renders PERMISSION_DENIED card and retries with ?refresh=true', async () => {

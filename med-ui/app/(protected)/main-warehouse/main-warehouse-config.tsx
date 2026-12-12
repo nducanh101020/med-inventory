@@ -33,7 +33,7 @@ export const STOCK_STATUS_META: Record<
 };
 
 export function getMainSearchableText(item: MainWarehouseItem): string {
-  return `${item.maVt} ${item.tenDungChung} ${item.tenThuongMai} ${item.contractNumber}`;
+  return `${item.maVt} ${item.tenDungChung} ${item.tenThuongMai} ${item.contractNumber} ${item.category}`;
 }
 
 export function sortMainItems(
@@ -117,6 +117,16 @@ export function createMainWarehouseColumns(
       accessorKey: 'unit',
       header: 'ĐVT',
       cell: ({ row }) => row.original.unit || '-',
+    },
+    {
+      accessorKey: 'category',
+      header: 'Loại vật tư',
+      cell: ({ row }) =>
+        row.original.category ? (
+          <Badge variant="outline">{row.original.category}</Badge>
+        ) : (
+          <span className="text-muted-foreground">-</span>
+        ),
     },
     {
       accessorKey: 'openingQty',
@@ -214,6 +224,12 @@ export const MAIN_WAREHOUSE_EXCEL_COLUMNS: readonly ExcelColumn<MainWarehouseIte
       minWidth: 14,
     },
     { header: 'ĐVT', kind: 'text', getValue: (r) => r.unit, minWidth: 10 },
+    {
+      header: 'Loại vật tư',
+      kind: 'text',
+      getValue: (r) => r.category || '-',
+      minWidth: 18,
+    },
     { header: 'Tồn đầu', kind: 'integer', getValue: (r) => r.openingQty },
     { header: 'Nhập', kind: 'integer', getValue: (r) => r.inboundQty },
     { header: 'Xuất', kind: 'integer', getValue: (r) => r.outboundQty },

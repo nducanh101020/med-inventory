@@ -111,6 +111,11 @@ export interface MainWarehouseItem {
   tenThuongMai: string;
   specification: string;
   unit: string;
+  /**
+   * "Loại vật tư" lấy từ tab `DM_VatTu` của file kho chính.
+   * Chuỗi rỗng khi mã không có trong danh mục (UI hiển thị `-`).
+   */
+  category: string;
   openingQty: number | null;
   inboundQty: number | null;
   outboundQty: number | null;
