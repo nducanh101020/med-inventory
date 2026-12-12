@@ -516,6 +516,50 @@ const SAMPLE_XUAT_KHO_GRID: string[][] = [
   ],
 ];
 
+const SAMPLE_DM_VAT_TU_GRID: string[][] = [
+  ['DANH MỤC VẬT TƯ - KHO CHÍNH'],
+  [],
+  [
+    'Mã VT',
+    'Tên vật tư',
+    'Tên thương mại',
+    'Quy cách',
+    'ĐVT',
+    'Tồn đầu',
+    'Nhập',
+    'Xuất',
+    'Tồn cuối',
+    'Giá trị tồn cuối',
+    'Loại vật tư',
+  ],
+  [
+    '  BỘ 001 ',
+    'Bộ dụng cụ mở khí quản',
+    'Canuy mở khí quản số 7',
+    'Hộp 1 bộ',
+    'Bộ',
+    '10',
+    '5',
+    '0',
+    '15',
+    '750.000,00',
+    'Vật tư y dụng cụ khác',
+  ],
+  [
+    'URE019',
+    'Dây dẫn niệu quản',
+    'Dây JJ 6Fr',
+    'Cái',
+    'Cái',
+    '20',
+    '10',
+    '25',
+    '5',
+    '1.250.000',
+    'Hóa chất',
+  ],
+];
+
 describe('Application (e2e)', () => {
   let app: INestApplication<App>;
   let verifyCalls: string[];
@@ -587,6 +631,7 @@ describe('Application (e2e)', () => {
             'TongHop!A1:K': SAMPLE_TONG_HOP_GRID,
             'NhapKho!A1:L': SAMPLE_NHAP_KHO_GRID,
             'XuatKho!A1:L': SAMPLE_XUAT_KHO_GRID,
+            'DM_VatTu!A1:K': SAMPLE_DM_VAT_TU_GRID,
           },
         };
       }
@@ -1072,6 +1117,7 @@ describe('Application (e2e)', () => {
     });
     expect(res.body.items[0]).toMatchObject({
       maVt: 'BỘ 001',
+      category: 'Vật tư y dụng cụ khác',
       closingValueVnd: 750000,
       nearestInboundExpiry: '2026-11-15',
       expiryAlertStatus: 'EXPIRED',
@@ -1079,16 +1125,24 @@ describe('Application (e2e)', () => {
     });
     expect(res.body.items[1]).toMatchObject({
       maVt: 'URE019',
+      category: 'Hóa chất',
       nearestInboundExpiry: '2028-02-01',
       expiryAlertStatus: 'OK',
       stockStatus: 'LOW_STOCK',
     });
     expect(res.body.items[2]).toMatchObject({
       maVt: 'MAY001',
+      category: '',
       nearestInboundExpiry: null,
       expiryAlertStatus: 'NONE_LONG_TERM',
     });
     expect(fetchRangesCalls).toHaveLength(1);
+    expect(fetchRangesCalls[0].ranges).toEqual([
+      'TongHop!A1:K',
+      'NhapKho!A1:L',
+      'XuatKho!A1:L',
+      'DM_VatTu!A1:K',
+    ]);
 
     await request(app.getHttpServer())
       .get('/api/v1/main-warehouse')
@@ -1139,7 +1193,10 @@ describe('Application (e2e)', () => {
         totalOutboundValueVnd: 6250000,
       },
     });
-    expect(res.body.item).toMatchObject({ maVt: 'URE019' });
+    expect(res.body.item).toMatchObject({
+      maVt: 'URE019',
+      category: 'Hóa chất',
+    });
     expect(res.body.inboundReceipts.map((r: { lotNumber: string }) => r.lotNumber)).toEqual(['L03', 'L02']);
     expect(res.body.outboundDispatches.map((d: { voucherNo: string }) => d.voucherNo)).toEqual(['PX-02', 'PX-01']);
 

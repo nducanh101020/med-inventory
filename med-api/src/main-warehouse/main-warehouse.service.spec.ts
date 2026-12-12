@@ -1,14 +1,25 @@
-import { CacheModule } from '@nestjs/cache-manager';
+import { CACHE_MANAGER, CacheModule } from '@nestjs/cache-manager';
 import {
+  Logger,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
+import type { Cache } from 'cache-manager';
 import { GOOGLE_TOKEN_VERIFIER } from '../auth/google-token-verifier.port';
 import { TokenSessionService } from '../auth/token-session.service';
 import { appConfig } from '../config';
+import {
+  type KvNamespaceLike,
+  workerEnvStorage,
+} from '../config/worker-env.context';
 import { SettingsModule } from '../settings/settings.module';
+import {
+  CONFIG_CACHE_KEY,
+  SheetConfigService,
+} from '../settings/sheet-config.service';
+import type { SheetSettingsResponse } from '../settings/sheet-config.types';
 import { NestSheetCacheAdapter } from '../sheets/nest-sheet-cache.adapter';
 import { SHEET_CACHE_PORT } from '../sheets/sheet-cache.port';
 import {
@@ -16,11 +27,56 @@ import {
   type SheetFeedPort,
 } from '../sheets/sheet-feed.port';
 import {
+  MAIN_CATALOG_RANGE,
   MAIN_INBOUND_RANGE,
   MAIN_OUTBOUND_RANGE,
   MAIN_SUMMARY_RANGE,
   MainWarehouseService,
 } from './main-warehouse.service';
+
+function createMemoryKv(): KvNamespaceLike & {
+  store: Map<string, string>;
+} {
+  const store = new Map<string, string>();
+  return {
+    store,
+    async get(key: string) {
+      return store.get(key) ?? null;
+    },
+    async put(key: string, value: string) {
+      store.set(key, value);
+    },
+    async delete(key: string) {
+      store.delete(key);
+    },
+  };
+}
+
+function storedConfigWithCatalogRange(catalogRange: string) {
+  return {
+    summaryDate: '2026-10-01',
+    updatedAt: '2026-10-01T00:00:00.000Z',
+    sheets: {
+      retailWarehouse: {
+        spreadsheetId: 'r-id',
+        summaryRange: 'XNT_KHOLE!A1:Z',
+        historyRange: 'nhap_su_dung kho le!A1:O',
+      },
+      mainWarehouse: {
+        spreadsheetId: 'm-id',
+        summaryRange: MAIN_SUMMARY_RANGE,
+        inboundRange: MAIN_INBOUND_RANGE,
+        outboundRange: MAIN_OUTBOUND_RANGE,
+        catalogRange,
+      },
+      tenders: {
+        spreadsheetId: 't-id',
+        contractsRange: 'Thông tin gói thầu!A1:S',
+        itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+      },
+    },
+  };
+}
 
 const MINIMAL_TONG_HOP: string[][] = [
   [
@@ -113,6 +169,56 @@ const MINIMAL_XUAT_KHO: string[][] = [
   ],
 ];
 
+const MINIMAL_DM_VAT_TU: string[][] = [
+  ['DANH MỤC VẬT TƯ'],
+  [],
+  ['Mã VT', 'Tên vật tư', 'ĐVT', 'Loại vật tư'],
+  ['  ure019  ', 'Dây dẫn niệu quản', 'Cái', 'Hóa chất'],
+  ['ABC999', 'Vật tư chỉ có trong danh mục', 'Cái', 'Vật tư'],
+];
+
+const DM_VAT_TU_WITHOUT_CATEGORY_COLUMN: string[][] = [
+  ['Mã VT', 'Tên vật tư', 'ĐVT'],
+  ['URE019', 'Dây dẫn niệu quản', 'Cái'],
+];
+
+const XUAT_KHO_WITH_MAY001: string[][] = [
+  MINIMAL_XUAT_KHO[0],
+  MINIMAL_XUAT_KHO[1],
+  [
+    '2',
+    '12/10/2026',
+    'PX-2',
+    'MAY001',
+    'Giấy in nhiệt 5,5 cm',
+    'Vật tư',
+    'Khoa Nội',
+    'Cuộn',
+    '5',
+    '50.000',
+    '250.000',
+    '',
+  ],
+];
+
+const TWO_ROW_TONG_HOP: string[][] = [
+  MINIMAL_TONG_HOP[0],
+  MINIMAL_TONG_HOP[1],
+  [
+    'MAY001',
+    'Giấy in nhiệt 5,5 cm',
+    'Giấy in nhiệt',
+    'Cuộn',
+    'Cuộn',
+    '30',
+    '0',
+    '5',
+    '25',
+    '250.000',
+    'HD26-04',
+  ],
+];
+
 describe('MainWarehouseService', () => {
   const user = {
     sub: 'sub-alice',
@@ -120,10 +226,14 @@ describe('MainWarehouseService', () => {
     accessToken: 'token-alice',
   };
 
-  async function buildService(sheetFeed: SheetFeedPort, mainId = 'm-id') {
+  async function buildService(
+    sheetFeed: SheetFeedPort,
+    mainId = 'm-id',
+    settingsOverride?: SheetSettingsResponse,
+  ) {
     process.env.SPREADSHEET_MAIN_ID = mainId;
 
-    const moduleRef: TestingModule = await Test.createTestingModule({
+    const builder = Test.createTestingModule({
       imports: [
         ConfigModule.forRoot({ isGlobal: true, load: [appConfig] }),
         CacheModule.register({ ttl: 60_000 }),
@@ -139,7 +249,15 @@ describe('MainWarehouseService', () => {
           useValue: { verify: vi.fn() },
         },
       ],
-    }).compile();
+    });
+
+    if (settingsOverride) {
+      builder.overrideProvider(SheetConfigService).useValue({
+        getSettings: async () => settingsOverride,
+      });
+    }
+
+    const moduleRef: TestingModule = await builder.compile();
 
     return {
       moduleRef,
@@ -190,6 +308,7 @@ describe('MainWarehouseService', () => {
           [MAIN_SUMMARY_RANGE]: MINIMAL_TONG_HOP,
           [MAIN_INBOUND_RANGE]: MINIMAL_NHAP_KHO,
           [MAIN_OUTBOUND_RANGE]: MINIMAL_XUAT_KHO,
+          [MAIN_CATALOG_RANGE]: MINIMAL_DM_VAT_TU,
         },
       });
 
@@ -220,6 +339,7 @@ describe('MainWarehouseService', () => {
         [MAIN_SUMMARY_RANGE]: MINIMAL_TONG_HOP,
         [MAIN_INBOUND_RANGE]: MINIMAL_NHAP_KHO,
         [MAIN_OUTBOUND_RANGE]: MINIMAL_XUAT_KHO,
+        [MAIN_CATALOG_RANGE]: MINIMAL_DM_VAT_TU,
       },
     });
     const sheetFeed: SheetFeedPort = {
@@ -245,6 +365,286 @@ describe('MainWarehouseService', () => {
 
     await service.getMainWarehouse(user, { refresh: true });
     expect(fetchSheetRanges).toHaveBeenCalledTimes(2);
+
+    await moduleRef.close();
+  });
+
+  it('reads the summary, inbound, outbound and catalogue ranges in a single sheet read', async () => {
+    const fetchSheetRanges = vi.fn().mockResolvedValue({
+      status: 'OK',
+      ranges: {
+        [MAIN_SUMMARY_RANGE]: MINIMAL_TONG_HOP,
+        [MAIN_INBOUND_RANGE]: MINIMAL_NHAP_KHO,
+        [MAIN_OUTBOUND_RANGE]: MINIMAL_XUAT_KHO,
+        [MAIN_CATALOG_RANGE]: MINIMAL_DM_VAT_TU,
+      },
+    });
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges,
+      checkAccess: vi.fn(),
+    };
+    const { moduleRef, service } = await buildService(sheetFeed);
+
+    await service.getMainWarehouse(user);
+
+    expect(fetchSheetRanges).toHaveBeenCalledTimes(1);
+    expect(fetchSheetRanges).toHaveBeenCalledWith('token-alice', 'm-id', [
+      MAIN_SUMMARY_RANGE,
+      MAIN_INBOUND_RANGE,
+      MAIN_OUTBOUND_RANGE,
+      MAIN_CATALOG_RANGE,
+    ]);
+
+    await moduleRef.close();
+  });
+
+  it('reads the catalogue range configured in sheet settings instead of the default', async () => {
+    const kv = createMemoryKv();
+    kv.store.set(
+      'settings:sheets:v1',
+      JSON.stringify(storedConfigWithCatalogRange('DM_VatTu!A5:K500')),
+    );
+
+    const fetchSheetRanges = vi.fn().mockResolvedValue({
+      status: 'OK',
+      ranges: {
+        [MAIN_SUMMARY_RANGE]: MINIMAL_TONG_HOP,
+        [MAIN_INBOUND_RANGE]: MINIMAL_NHAP_KHO,
+        [MAIN_OUTBOUND_RANGE]: MINIMAL_XUAT_KHO,
+        'DM_VatTu!A5:K500': MINIMAL_DM_VAT_TU,
+      },
+    });
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges,
+      checkAccess: vi.fn(),
+    };
+    const { moduleRef, service } = await buildService(sheetFeed);
+
+    await workerEnvStorage.run({ env: { MED_CONFIG_KV: kv } }, async () => {
+      await service.getMainWarehouse(user);
+    });
+
+    expect(fetchSheetRanges).toHaveBeenCalledTimes(1);
+    expect(fetchSheetRanges).toHaveBeenCalledWith('token-alice', 'm-id', [
+      MAIN_SUMMARY_RANGE,
+      MAIN_INBOUND_RANGE,
+      MAIN_OUTBOUND_RANGE,
+      'DM_VatTu!A5:K500',
+    ]);
+
+    await moduleRef.close();
+  });
+
+  it('re-reads the sheet when the configured catalogue range changes', async () => {
+    const kv = createMemoryKv();
+    kv.store.set(
+      'settings:sheets:v1',
+      JSON.stringify(storedConfigWithCatalogRange(MAIN_CATALOG_RANGE)),
+    );
+
+    const fetchSheetRanges = vi.fn().mockResolvedValue({
+      status: 'OK',
+      ranges: {
+        [MAIN_SUMMARY_RANGE]: MINIMAL_TONG_HOP,
+        [MAIN_INBOUND_RANGE]: MINIMAL_NHAP_KHO,
+        [MAIN_OUTBOUND_RANGE]: MINIMAL_XUAT_KHO,
+        [MAIN_CATALOG_RANGE]: MINIMAL_DM_VAT_TU,
+        'DM_VatTu!A5:K500': MINIMAL_DM_VAT_TU,
+      },
+    });
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges,
+      checkAccess: vi.fn(),
+    };
+    const { moduleRef, service } = await buildService(sheetFeed);
+    const cache = moduleRef.get<Cache>(CACHE_MANAGER);
+
+    await workerEnvStorage.run({ env: { MED_CONFIG_KV: kv } }, async () => {
+      await service.getMainWarehouse(user);
+    });
+    expect(fetchSheetRanges).toHaveBeenCalledTimes(1);
+
+    kv.store.set(
+      'settings:sheets:v1',
+      JSON.stringify(storedConfigWithCatalogRange('DM_VatTu!A5:K500')),
+    );
+    await cache.del(CONFIG_CACHE_KEY);
+
+    await workerEnvStorage.run({ env: { MED_CONFIG_KV: kv } }, async () => {
+      await service.getMainWarehouse(user);
+    });
+
+    expect(fetchSheetRanges).toHaveBeenCalledTimes(2);
+
+    await moduleRef.close();
+  });
+
+  it('maps the catalogue category onto each item and never falls back to the outbound sheet', async () => {
+    const fetchSheetRanges = vi.fn().mockResolvedValue({
+      status: 'OK',
+      ranges: {
+        [MAIN_SUMMARY_RANGE]: TWO_ROW_TONG_HOP,
+        [MAIN_INBOUND_RANGE]: MINIMAL_NHAP_KHO,
+        [MAIN_OUTBOUND_RANGE]: XUAT_KHO_WITH_MAY001,
+        [MAIN_CATALOG_RANGE]: MINIMAL_DM_VAT_TU,
+      },
+    });
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges,
+      checkAccess: vi.fn(),
+    };
+    const { moduleRef, service } = await buildService(sheetFeed);
+
+    const list = await service.getMainWarehouse(user);
+
+    expect(list.status).toBe('OK');
+    if (list.status === 'OK') {
+      expect(list.items.map((item) => [item.maVt, item.category])).toEqual([
+        ['URE019', 'Hóa chất'],
+        ['MAY001', ''],
+      ]);
+    }
+
+    await moduleRef.close();
+  });
+
+  it('keeps serving the table when the catalogue cannot be parsed', async () => {
+    const warnSpy = vi
+      .spyOn(Logger.prototype, 'warn')
+      .mockImplementation(() => undefined);
+
+    const fetchSheetRanges = vi.fn().mockResolvedValue({
+      status: 'OK',
+      ranges: {
+        [MAIN_SUMMARY_RANGE]: MINIMAL_TONG_HOP,
+        [MAIN_INBOUND_RANGE]: MINIMAL_NHAP_KHO,
+        [MAIN_OUTBOUND_RANGE]: MINIMAL_XUAT_KHO,
+        [MAIN_CATALOG_RANGE]: DM_VAT_TU_WITHOUT_CATEGORY_COLUMN,
+      },
+    });
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges,
+      checkAccess: vi.fn(),
+    };
+    const { moduleRef, service } = await buildService(sheetFeed);
+
+    const list = await service.getMainWarehouse(user);
+
+    expect(list.status).toBe('OK');
+    if (list.status === 'OK') {
+      expect(list.items).toHaveLength(1);
+      expect(list.items[0].maVt).toBe('URE019');
+      expect(list.items[0].category).toBe('');
+    }
+    expect(warnSpy).toHaveBeenCalledWith(
+      expect.stringContaining('DM_VatTu'),
+    );
+
+    warnSpy.mockRestore();
+    await moduleRef.close();
+  });
+
+  it('falls back to the default catalogue range when settings omit it', async () => {
+    const fetchSheetRanges = vi.fn().mockResolvedValue({
+      status: 'OK',
+      ranges: {
+        [MAIN_SUMMARY_RANGE]: MINIMAL_TONG_HOP,
+        [MAIN_INBOUND_RANGE]: MINIMAL_NHAP_KHO,
+        [MAIN_OUTBOUND_RANGE]: MINIMAL_XUAT_KHO,
+        [MAIN_CATALOG_RANGE]: MINIMAL_DM_VAT_TU,
+      },
+    });
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges,
+      checkAccess: vi.fn(),
+    };
+    // Cấu hình cũ chưa có ô range danh mục.
+    const withoutCatalogRange = {
+      summaryDate: '2026-10-01',
+      sheets: {
+        mainWarehouse: {
+          spreadsheetId: 'm-id',
+          summaryRange: MAIN_SUMMARY_RANGE,
+          inboundRange: MAIN_INBOUND_RANGE,
+          outboundRange: MAIN_OUTBOUND_RANGE,
+        },
+      },
+    } as unknown as SheetSettingsResponse;
+    const { moduleRef, service } = await buildService(
+      sheetFeed,
+      'm-id',
+      withoutCatalogRange,
+    );
+
+    await service.getMainWarehouse(user);
+
+    expect(fetchSheetRanges).toHaveBeenCalledWith('token-alice', 'm-id', [
+      MAIN_SUMMARY_RANGE,
+      MAIN_INBOUND_RANGE,
+      MAIN_OUTBOUND_RANGE,
+      MAIN_CATALOG_RANGE,
+    ]);
+
+    await moduleRef.close();
+  });
+
+  it('re-reads all four tabs when refresh=true is requested', async () => {
+    const fetchSheetRanges = vi.fn().mockResolvedValue({
+      status: 'OK',
+      ranges: {
+        [MAIN_SUMMARY_RANGE]: MINIMAL_TONG_HOP,
+        [MAIN_INBOUND_RANGE]: MINIMAL_NHAP_KHO,
+        [MAIN_OUTBOUND_RANGE]: MINIMAL_XUAT_KHO,
+        [MAIN_CATALOG_RANGE]: MINIMAL_DM_VAT_TU,
+      },
+    });
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges,
+      checkAccess: vi.fn(),
+    };
+    const { moduleRef, service } = await buildService(sheetFeed);
+
+    await service.getMainWarehouse(user);
+    expect(fetchSheetRanges).toHaveBeenCalledTimes(1);
+
+    await service.getMainWarehouse(user, { refresh: true });
+
+    expect(fetchSheetRanges).toHaveBeenCalledTimes(2);
+    expect(fetchSheetRanges).toHaveBeenNthCalledWith(2, 'token-alice', 'm-id', [
+      MAIN_SUMMARY_RANGE,
+      MAIN_INBOUND_RANGE,
+      MAIN_OUTBOUND_RANGE,
+      MAIN_CATALOG_RANGE,
+    ]);
+
+    await moduleRef.close();
+  });
+
+  it('returns the catalogue category on the drill-down item', async () => {
+    const fetchSheetRanges = vi.fn().mockResolvedValue({
+      status: 'OK',
+      ranges: {
+        [MAIN_SUMMARY_RANGE]: TWO_ROW_TONG_HOP,
+        [MAIN_INBOUND_RANGE]: MINIMAL_NHAP_KHO,
+        [MAIN_OUTBOUND_RANGE]: XUAT_KHO_WITH_MAY001,
+        [MAIN_CATALOG_RANGE]: MINIMAL_DM_VAT_TU,
+      },
+    });
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges,
+      checkAccess: vi.fn(),
+    };
+    const { moduleRef, service } = await buildService(sheetFeed);
+
+    const history = await service.getItemHistory(user, 'ure019');
+
+    expect(history.status).toBe('OK');
+    if (history.status === 'OK') {
+      expect(history.item).toMatchObject({
+        maVt: 'URE019',
+        category: 'Hóa chất',
+      });
+    }
 
     await moduleRef.close();
   });

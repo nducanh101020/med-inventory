@@ -1,11 +1,13 @@
 import {
   Inject,
   Injectable,
+  Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import type { AuthenticatedUser } from '../auth/authenticated-user.interface';
 import { TokenSessionService } from '../auth/token-session.service';
 import {
+  MAIN_CATALOG_RANGE,
   MAIN_INBOUND_RANGE,
   MAIN_OUTBOUND_RANGE,
   MAIN_SUMMARY_RANGE,
@@ -22,14 +24,21 @@ import {
 import {
   buildMainHistory,
   buildMainWarehouseDataset,
+  parseMainCatalog,
 } from './main-warehouse.parser';
 import type {
+  MainCatalogMap,
   MainHistoryFilter,
   MainHistoryResponse,
   MainWarehouseResponse,
 } from './main-warehouse.types';
 
-export { MAIN_INBOUND_RANGE, MAIN_OUTBOUND_RANGE, MAIN_SUMMARY_RANGE };
+export {
+  MAIN_CATALOG_RANGE,
+  MAIN_INBOUND_RANGE,
+  MAIN_OUTBOUND_RANGE,
+  MAIN_SUMMARY_RANGE,
+};
 
 export interface MainWarehouseOptions {
   refresh?: boolean;
@@ -44,10 +53,14 @@ interface CachedMainSnapshot {
   tongHopGrid: string[][];
   nhapKhoGrid: string[][];
   xuatKhoGrid: string[][];
+  /** Tab danh mục `DM_VatTu`: nguồn duy nhất của "Loại vật tư". */
+  dmVatTuGrid: string[][];
 }
 
 @Injectable()
 export class MainWarehouseService {
+  private readonly logger = new Logger(MainWarehouseService.name);
+
   constructor(
     @Inject(SHEET_FEED_PORT)
     private readonly sheetFeed: SheetFeedPort,
@@ -74,6 +87,7 @@ export class MainWarehouseService {
       snapshot.tongHopGrid,
       snapshot.nhapKhoGrid,
       summaryDate,
+      this.resolveCatalog(snapshot),
     );
 
     return {
@@ -112,6 +126,7 @@ export class MainWarehouseService {
       maVt,
       summaryDate,
       filter,
+      this.resolveCatalog(snapshot),
     );
 
     return {
@@ -137,8 +152,15 @@ export class MainWarehouseService {
     snapshot: CachedMainSnapshot | null;
   }> {
     const settings = await this.sheetConfig.getSettings();
-    const { spreadsheetId, summaryRange, inboundRange, outboundRange } =
-      settings.sheets.mainWarehouse;
+    const {
+      spreadsheetId,
+      summaryRange,
+      inboundRange,
+      outboundRange,
+      catalogRange: configuredCatalogRange,
+    } = settings.sheets.mainWarehouse;
+    // Cấu hình lưu từ trước khi có ô range danh mục → dùng range mặc định.
+    const catalogRange = configuredCatalogRange || MAIN_CATALOG_RANGE;
     const summaryDate = settings.summaryDate;
 
     if (!spreadsheetId) {
@@ -147,7 +169,7 @@ export class MainWarehouseService {
       );
     }
 
-    const cacheKey = `main:${spreadsheetId}:${summaryRange}|${inboundRange}|${outboundRange}:${summaryDate}`;
+    const cacheKey = `main:${spreadsheetId}:${summaryRange}|${inboundRange}|${outboundRange}|${catalogRange}:${summaryDate}`;
     const snapshot = await this.sheetCache.getOrLoadForUser<
       CachedMainSnapshot | null
     >(
@@ -157,7 +179,7 @@ export class MainWarehouseService {
         const result = await this.sheetFeed.fetchSheetRanges(
           user.accessToken,
           spreadsheetId,
-          [summaryRange, inboundRange, outboundRange],
+          [summaryRange, inboundRange, outboundRange, catalogRange],
         );
 
         if (result.status === 'UNAUTHENTICATED') {
@@ -173,12 +195,28 @@ export class MainWarehouseService {
           tongHopGrid: result.ranges[summaryRange] ?? [],
           nhapKhoGrid: result.ranges[inboundRange] ?? [],
           xuatKhoGrid: result.ranges[outboundRange] ?? [],
+          dmVatTuGrid: result.ranges[catalogRange] ?? [],
         };
       },
       { bypassCache: refresh },
     );
 
     return { spreadsheetId, summaryDate, snapshot };
+  }
+
+  /**
+   * Đọc danh mục "Loại vật tư" từ tab `DM_VatTu` — nguồn DUY NHẤT của trường này.
+   *
+   * Danh mục hỏng (thiếu cột, tab đổi tên) KHÔNG được làm sập màn hình Kho Chính:
+   * ghi cảnh báo nêu rõ tab + cột bị thiếu rồi tiếp tục với danh mục rỗng, mọi dòng
+   * hiển thị rỗng.
+   */
+  private resolveCatalog(snapshot: CachedMainSnapshot): MainCatalogMap {
+    const { catalog, warning } = parseMainCatalog(snapshot.dmVatTuGrid);
+    if (warning) {
+      this.logger.warn(warning);
+    }
+    return catalog;
   }
 
   private buildPermissionDenied(spreadsheetId: string): {
