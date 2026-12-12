@@ -20,6 +20,7 @@ export interface SettingsFormState {
   mainSummary: RangeFieldParts;
   mainInbound: RangeFieldParts;
   mainOutbound: RangeFieldParts;
+  mainCatalog: RangeFieldParts;
   tendersUrl: string;
   tendersContracts: RangeFieldParts;
   tendersItems: RangeFieldParts;
@@ -30,6 +31,12 @@ export interface SettingsFormState {
 
 const FROM_CELL_PATTERN = /^A[1-9]\d*$/i;
 const TO_CELL_PATTERN = /^[A-Z]{1,3}(?:[1-9]\d*)?$/i;
+
+/**
+ * Range mặc định của tab danh mục `DM_VatTu` (cột `K` = `Loại vật tư`).
+ * Dùng khi cấu hình đã lưu chưa có ô range này (tương thích ngược).
+ */
+const DEFAULT_MAIN_CATALOG_RANGE = 'DM_VatTu!A1:K';
 
 function unquoteTabName(rawTab: string): string {
   const trimmed = rawTab.trim();
@@ -104,6 +111,9 @@ export function buildFormStateFromResponse(
     mainSummary: splitA1Range(data.sheets.mainWarehouse.summaryRange),
     mainInbound: splitA1Range(data.sheets.mainWarehouse.inboundRange),
     mainOutbound: splitA1Range(data.sheets.mainWarehouse.outboundRange),
+    mainCatalog: splitA1Range(
+      data.sheets.mainWarehouse.catalogRange ?? DEFAULT_MAIN_CATALOG_RANGE,
+    ),
     tendersUrl: data.sheets.tenders.url || data.sheets.tenders.spreadsheetId,
     tendersContracts: splitA1Range(data.sheets.tenders.contractsRange),
     tendersItems: splitA1Range(data.sheets.tenders.itemsRange),
@@ -158,6 +168,7 @@ export function buildUpdatePayloadFromForm(
     ['mainSummary', 'Kho Chính (TongHop)', form.mainSummary, 'main'],
     ['mainInbound', 'Kho Chính (NhapKho)', form.mainInbound, 'main'],
     ['mainOutbound', 'Kho Chính (XuatKho)', form.mainOutbound, 'main'],
+    ['mainCatalog', 'Kho Chính (DM_VatTu)', form.mainCatalog, 'main'],
     ['tendersContracts', 'Thầu (Gói thầu)', form.tendersContracts, 'tenders'],
     ['tendersItems', 'Thầu (VTTH)', form.tendersItems, 'tenders'],
     [
@@ -198,6 +209,7 @@ export function buildUpdatePayloadFromForm(
           summaryRange: normalized.mainSummary,
           inboundRange: normalized.mainInbound,
           outboundRange: normalized.mainOutbound,
+          catalogRange: normalized.mainCatalog,
         },
         tenders: {
           spreadsheetLinkOrId: form.tendersUrl.trim(),

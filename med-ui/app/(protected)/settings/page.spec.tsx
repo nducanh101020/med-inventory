@@ -48,6 +48,20 @@ const defaultSettingsFixture: SheetSettingsResponse = {
   },
 };
 
+// Cấu hình đang áp dụng có ô range `DM_VatTu` đã lưu.
+// (`defaultSettingsFixture` cố tình KHÔNG có `catalogRange` — đại diện cho
+// cấu hình đã lưu từ trước khi có ô này.)
+const catalogSettingsFixture: SheetSettingsResponse = {
+  ...defaultSettingsFixture,
+  sheets: {
+    ...defaultSettingsFixture.sheets,
+    mainWarehouse: {
+      ...defaultSettingsFixture.sheets.mainWarehouse,
+      catalogRange: 'DM_VatTu!A2:M',
+    },
+  },
+};
+
 const updatedSettingsFixture: SheetSettingsResponse = {
   ...defaultSettingsFixture,
   source: 'kv',
@@ -309,5 +323,185 @@ describe('/settings dynamic sheet config page', () => {
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('KV write rejected');
     });
+  });
+
+  it('shows the DM_VatTu catalog range slot with the default range when the saved config predates it', async () => {
+    // `defaultSettingsFixture` không có `catalogRange` → API đã lưu từ trước
+    // khi có ô range này.
+    const fetchSpy = vi.fn<typeof fetch>(async () =>
+      new Response(JSON.stringify(defaultSettingsFixture), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    globalThis.fetch = fetchSpy;
+
+    const user = userEvent.setup();
+    renderSettingsPage();
+
+    await waitFor(() => {
+      expect(screen.getByText('Mặc định hệ thống')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('tab', { name: 'Kho Chính' }));
+
+    expect(screen.getByLabelText('Tên tab DM_VatTu')).toHaveValue('DM_VatTu');
+    expect(screen.getByLabelText('Từ ô DM_VatTu')).toHaveValue('A1');
+    expect(screen.getByLabelText('Đến ô DM_VatTu')).toHaveValue('K');
+  });
+
+  it('shows the DM_VatTu catalog range slot with the range currently in effect', async () => {
+    const fetchSpy = vi.fn<typeof fetch>(async () =>
+      new Response(JSON.stringify(catalogSettingsFixture), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    globalThis.fetch = fetchSpy;
+
+    const user = userEvent.setup();
+    renderSettingsPage();
+
+    await waitFor(() => {
+      expect(screen.getByText('Mặc định hệ thống')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('tab', { name: 'Kho Chính' }));
+
+    expect(screen.getByLabelText('Tên tab DM_VatTu')).toHaveValue('DM_VatTu');
+    expect(screen.getByLabelText('Từ ô DM_VatTu')).toHaveValue('A2');
+    expect(screen.getByLabelText('Đến ô DM_VatTu')).toHaveValue('M');
+  });
+
+  it('sends the DM_VatTu catalog range in the update payload', async () => {
+    const fetchSpy = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+      if (url.includes('/auth/me')) {
+        return new Response(JSON.stringify(authMeFixture), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/settings/sheets') && method === 'PUT') {
+        return new Response(
+          JSON.stringify({
+            ...catalogSettingsFixture,
+            source: 'kv',
+            updatedAt: '2026-12-06T05:00:00.000Z',
+          }),
+          {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          },
+        );
+      }
+      return new Response(JSON.stringify(defaultSettingsFixture), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    globalThis.fetch = fetchSpy;
+
+    const user = userEvent.setup();
+    renderSettingsPage();
+
+    await waitFor(() => {
+      expect(screen.getByText('Mặc định hệ thống')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('tab', { name: 'Kho Chính' }));
+    const catalogTo = screen.getByLabelText('Đến ô DM_VatTu');
+    await user.clear(catalogTo);
+    await user.type(catalogTo, 'M');
+
+    await user.click(screen.getByRole('button', { name: /lưu cấu hình/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Đang dùng cấu hình KV')).toBeInTheDocument();
+    });
+
+    const putCall = fetchSpy.mock.calls.find(
+      ([, init]) => init?.method === 'PUT',
+    );
+    expect(putCall).toBeDefined();
+    const parsedBody = JSON.parse(String(putCall?.[1]?.body));
+    expect(parsedBody.sheets.mainWarehouse).toEqual({
+      spreadsheetLinkOrId:
+        'https://docs.google.com/spreadsheets/d/main-default/edit',
+      summaryRange: 'TongHop!A1:K',
+      inboundRange: 'NhapKho!A1:L',
+      outboundRange: 'XuatKho!A1:L',
+      catalogRange: 'DM_VatTu!A1:M',
+    });
+  });
+
+  it('blocks saving when the DM_VatTu catalog range is missing', async () => {
+    const fetchSpy = vi.fn<typeof fetch>(async () =>
+      new Response(JSON.stringify(defaultSettingsFixture), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    globalThis.fetch = fetchSpy;
+
+    const user = userEvent.setup();
+    renderSettingsPage();
+
+    await waitFor(() => {
+      expect(screen.getByText('Mặc định hệ thống')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('tab', { name: 'Kho Chính' }));
+    await user.clear(screen.getByLabelText('Tên tab DM_VatTu'));
+
+    const alertTexts = () =>
+      screen
+        .getAllByRole('alert')
+        .map((node) => node.textContent ?? '')
+        .join(' | ');
+    expect(alertTexts()).toMatch(/không được để trống/i);
+
+    await user.click(screen.getByRole('button', { name: /lưu cấu hình/i }));
+
+    expect(alertTexts()).toMatch(/DM_VatTu/);
+    expect(
+      fetchSpy.mock.calls.some(([, init]) => init?.method === 'PUT'),
+    ).toBe(false);
+  });
+
+  it('blocks saving when the DM_VatTu catalog range is malformed', async () => {
+    const fetchSpy = vi.fn<typeof fetch>(async () =>
+      new Response(JSON.stringify(defaultSettingsFixture), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    globalThis.fetch = fetchSpy;
+
+    const user = userEvent.setup();
+    renderSettingsPage();
+
+    await waitFor(() => {
+      expect(screen.getByText('Mặc định hệ thống')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('tab', { name: 'Kho Chính' }));
+    const catalogFrom = screen.getByLabelText('Từ ô DM_VatTu');
+    await user.clear(catalogFrom);
+    await user.type(catalogFrom, 'C2');
+
+    const alertTexts = () =>
+      screen
+        .getAllByRole('alert')
+        .map((node) => node.textContent ?? '')
+        .join(' | ');
+    expect(alertTexts()).toMatch(/cột A/i);
+
+    await user.click(screen.getByRole('button', { name: /lưu cấu hình/i }));
+
+    expect(alertTexts()).toMatch(/DM_VatTu/);
+    expect(
+      fetchSpy.mock.calls.some(([, init]) => init?.method === 'PUT'),
+    ).toBe(false);
   });
 });

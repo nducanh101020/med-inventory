@@ -353,6 +353,12 @@ export interface SheetSettingsResponse {
       summaryRange: string;
       inboundRange: string;
       outboundRange: string;
+      /**
+       * Range của tab danh mục `DM_VatTu` (cột `K` = `Loại vật tư`).
+       * Tuỳ chọn: cấu hình đã lưu từ trước khi có ô này vẫn đọc được,
+       * UI tự dùng range mặc định khi API chưa trả về.
+       */
+      catalogRange?: string;
     };
     tenders: SheetSettingsModuleInfo & {
       contractsRange: string;
@@ -386,6 +392,7 @@ export interface UpdateSheetSettingsPayload {
       summaryRange: string;
       inboundRange: string;
       outboundRange: string;
+      catalogRange: string;
     };
     tenders: {
       spreadsheetLinkOrId: string;

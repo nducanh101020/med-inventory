@@ -399,6 +399,17 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
                   setForm((prev) => ({ ...prev, mainOutbound }))
                 }
               />
+              <RangeFieldRow
+                title="Danh mục vật tư (DM_VatTu)"
+                validationLabel="Kho Chính (DM_VatTu)"
+                tabLabel="Tên tab DM_VatTu"
+                fromLabel="Từ ô DM_VatTu"
+                toLabel="Đến ô DM_VatTu"
+                value={form.mainCatalog}
+                onChange={(mainCatalog) =>
+                  setForm((prev) => ({ ...prev, mainCatalog }))
+                }
+              />
             </TabsContent>
 
             <TabsContent value="tenders" className="mt-4 space-y-4">
