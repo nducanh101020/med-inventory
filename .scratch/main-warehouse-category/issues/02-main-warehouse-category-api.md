@@ -4,16 +4,30 @@
 
 **Blocked by:** 01 — Cấu hình được range tab danh mục `DM_VatTu` cho Kho Chính
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Đọc danh mục từ tab `DM_VatTu` theo **range đang cấu hình**; **tự dò dòng header** (không hardcode vị trí dòng) và nhận các biến thể tên cột khóa (`Mã VT` / `ID VT` / `Mã vật tư`) cùng cột loại (`Loại vật tư` / `Loại vật tư, hóa chất`).
-- [ ] **Không bao giờ đọc nhầm cột khác:** khi không tìm thấy cột bắt buộc thì không rơi về vị trí cột mặc định, ghi **cảnh báo rõ ràng** (tên tab + tên cột không tìm thấy) và coi danh mục là rỗng — **màn hình Kho Chính không được sập**.
-- [ ] Khóa nối được chuẩn hoá `.trim().toUpperCase()`, giữ nguyên dấu tiếng Việt và khoảng trắng trong mã (ví dụ `BỘ 001`).
-- [ ] **Trùng mã** trong danh mục → lấy **dòng đầu tiên**.
-- [ ] **Mã không có trong danh mục** → không có giá trị (rỗng), không fallback sang cột `Loại vật tư` của sheet lịch sử xuất kho.
-- [ ] Phản hồi bảng Kho Chính mang **trường loại vật tư** cho từng mã; không đổi tên/xoá trường cũ; **KPI giữ nguyên** (không thêm KPI theo loại vật tư).
-- [ ] **1 lần đọc sheet** gồm 4 range (tổng hợp, nhập kho, xuất kho, danh mục) — không tăng số lần gọi mạng so với hiện tại.
-- [ ] **Cache key** chứa range danh mục → đổi cấu hình range có hiệu lực; cache vẫn **theo từng người dùng**; `?refresh=true` vẫn ép đọc lại toàn bộ 4 tab.
-- [ ] Không đọc chéo sang file kho lẻ, không phát sinh yêu cầu quyền Drive mới.
-- [ ] Test tầng parse: dòng header có dòng tiêu đề phía trên; các biến thể tên cột; chuẩn hoá khóa (hoa/thường, khoảng trắng, dấu tiếng Việt); trùng mã → dòng đầu; mã không có trong danh mục; thiếu cột → danh mục rỗng chứ **không** đọc nhầm cột khác.
-- [ ] Test tầng service: đọc đúng 1 lần với 4 range; cache key chứa range danh mục; phản hồi có trường loại vật tư đã map đúng; `?refresh=true` ép đọc lại.
+- [x] Đọc danh mục từ tab `DM_VatTu` theo **range đang cấu hình**; **tự dò dòng header** (không hardcode vị trí dòng) và nhận các biến thể tên cột khóa (`Mã VT` / `ID VT` / `Mã vật tư`) cùng cột loại (`Loại vật tư` / `Loại vật tư, hóa chất`).
+- [x] **Không bao giờ đọc nhầm cột khác:** khi không tìm thấy cột bắt buộc thì không rơi về vị trí cột mặc định, ghi **cảnh báo rõ ràng** (tên tab + tên cột không tìm thấy) và coi danh mục là rỗng — **màn hình Kho Chính không được sập**.
+- [x] Khóa nối được chuẩn hoá `.trim().toUpperCase()`, giữ nguyên dấu tiếng Việt và khoảng trắng trong mã (ví dụ `BỘ 001`).
+- [x] **Trùng mã** trong danh mục → lấy **dòng đầu tiên**.
+- [x] **Mã không có trong danh mục** → không có giá trị (rỗng), không fallback sang cột `Loại vật tư` của sheet lịch sử xuất kho.
+- [x] Phản hồi bảng Kho Chính mang **trường loại vật tư** cho từng mã; không đổi tên/xoá trường cũ; **KPI giữ nguyên** (không thêm KPI theo loại vật tư).
+- [x] **1 lần đọc sheet** gồm 4 range (tổng hợp, nhập kho, xuất kho, danh mục) — không tăng số lần gọi mạng so với hiện tại.
+- [x] **Cache key** chứa range danh mục → đổi cấu hình range có hiệu lực; cache vẫn **theo từng người dùng**; `?refresh=true` vẫn ép đọc lại toàn bộ 4 tab.
+- [x] Không đọc chéo sang file kho lẻ, không phát sinh yêu cầu quyền Drive mới.
+- [x] Test tầng parse: dòng header có dòng tiêu đề phía trên; các biến thể tên cột; chuẩn hoá khóa (hoa/thường, khoảng trắng, dấu tiếng Việt); trùng mã → dòng đầu; mã không có trong danh mục; thiếu cột → danh mục rỗng chứ **không** đọc nhầm cột khác.
+- [x] Test tầng service: đọc đúng 1 lần với 4 range; cache key chứa range danh mục; phản hồi có trường loại vật tư đã map đúng; `?refresh=true` ép đọc lại.
+
+## Comments
+
+Triển khai trên nhánh tích hợp `feat/main-warehouse-category`:
+
+- Tầng parse (`4baf618`): `parseMainCatalog(grid, tabName?)` trả `{ catalog, warning }`; tự dò dòng header (khớp theo **tên cột khóa**, không phải ô đầu tiên); **không** dùng `resolveHeaderIndex` (helper này fallback về index → đọc nhầm cột); alias khoá `Mã VT`/`ID VT`/`Mã vật tư`, alias loại `Loại vật tư`/`Loại vật tư, hóa chất`; khoá chuẩn hoá bằng `normalizeCodeKey`; trùng mã → dòng đầu; ô trống → `''`.
+- Tầng service (`6448a04`): snapshot có thêm `dmVatTuGrid`; **1 lần `fetchSheetRanges` với 4 range**; cache key `main:{id}:{summary}|{inbound}|{outbound}|{catalog}:{date}`; `resolveCatalog()` log `warning` rồi đi tiếp với danh mục rỗng; catalogue truyền vào cả `buildMainWarehouseDataset` lẫn `buildMainHistory` nên drill-down cũng có `category`.
+- `MAIN_CATALOG_RANGE` được re-export từ module service, đúng convention mà `main-warehouse.service.spec.ts` đang import hằng.
+
+Đã kiểm chứng bằng 4 bất biến hành vi sau khi merge: một lần đọc sheet 4 range · cache key chứa range danh mục · `category` **chỉ** từ catalogue (builder không nhận outbound grid nên không thể lấy nhầm từ `XuatKho!F` — có test mâu thuẫn trực tiếp: outbound ghi `Vật tư` còn catalogue ghi `Hóa chất` → item ra `Hóa chất`) · catalogue hỏng thì log warning và bảng vẫn phục vụ với `category: ''`.
+
+**Hạn chế cần ticket riêng:** nếu range `DM_VatTu` cấu hình **sai cú pháp**, Google trả 400 cho **cả** `batchGet` → `BadGatewayException` → **cả màn hình Kho Chính 502**, chứ không chỉ cột trống. Range hợp lệ nhưng trỏ tab không tồn tại vẫn an toàn (grid rỗng → warning path). Cần dung sai theo range trong adapter, nhưng phải giữ nguyên quy tắc 1 lần đọc sheet.
+
+User story 17 (báo ngay khi cột không tải được) **chưa** thoả ở tầng API — hợp đồng response chưa có trạng thái mới; hiện chỉ log phía server. Đã ghi trong mục "Cân nhắc" của spec, cần spec riêng.
