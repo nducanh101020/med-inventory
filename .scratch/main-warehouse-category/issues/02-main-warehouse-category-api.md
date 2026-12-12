@@ -31,3 +31,11 @@ Triển khai trên nhánh tích hợp `feat/main-warehouse-category`:
 **Hạn chế cần ticket riêng:** nếu range `DM_VatTu` cấu hình **sai cú pháp**, Google trả 400 cho **cả** `batchGet` → `BadGatewayException` → **cả màn hình Kho Chính 502**, chứ không chỉ cột trống. Range hợp lệ nhưng trỏ tab không tồn tại vẫn an toàn (grid rỗng → warning path). Cần dung sai theo range trong adapter, nhưng phải giữ nguyên quy tắc 1 lần đọc sheet.
 
 User story 17 (báo ngay khi cột không tải được) **chưa** thoả ở tầng API — hợp đồng response chưa có trạng thái mới; hiện chỉ log phía server. Đã ghi trong mục "Cân nhắc" của spec, cần spec riêng.
+
+### Vòng code-review (sau khi 3 ticket xong)
+
+Review 2 trục phát hiện **user story 16 chưa thoả**: catalogue dùng chung 1 `batchGet` với 3 range cốt lõi, nên khi tab `DM_VatTu` bị đổi tên hoặc xoá, Google trả 400 cho **cả** request → adapter ném `BadGatewayException` → **cả màn hình Kho Chính 502**. Đã sửa: range danh mục trở thành **tuỳ chọn cho lần đọc** — bình thường vẫn **1 lần đọc 4 range**; nếu request 4 range lỗi thì log warning và **thử lại 1 lần với 3 range cốt lõi**, catalogue rỗng, màn hình vẫn phục vụ (mọi mã hiện `-`). Trạng thái `UNAUTHENTICATED` / `PERMISSION_DENIED` của adapter **không** bị nuốt (chúng là status trả về, không phải exception). `?refresh=true` sẽ đọc lại và tự phục hồi khi bệnh viện sửa lại tab.
+
+Cùng vòng đó: warning giờ nêu **đúng tên tab đang cấu hình** (tính từ phần trước `!` của range), thay literal `15` bằng hằng `HEADER_SCAN_LIMIT`, và helper `createMemoryKv()` bị copy ở 2 file test được gom về 1 module dùng chung (`med-api/src/testing/memory-kv.ts`, nằm ngoài production build).
+
+**Giữ nguyên có lý do (không sửa theo gợi ý review):** alias cột khóa chấp nhận cả `Mã VT` / `ID VT` / `Mã vật tư` — `ID VT` là **tên header trong sheet ngoại** được chấp nhận, không phải cách ta gọi khái niệm (`GLOSSARY.md` quy định `Mã VT` _Avoid_: `ID VT` cho phần **Kho Chính**); bỏ alias này sẽ khiến cột âm thầm rỗng nếu bệnh viện đặt tên cột khác.

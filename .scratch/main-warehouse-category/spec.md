@@ -102,6 +102,7 @@ Vì `DM_VatTu` nằm **cùng spreadsheet** với `TongHop`/`NhapKho`/`XuatKho`, 
 14. Service Kho Chính đọc **4 range trong 1 lần gọi** batchGet (tổng hợp + nhập kho + xuất kho + danh mục). Không tăng số lần gọi mạng so với hiện tại.
 15. **Cache key** của snapshot phải chứa **range danh mục** — nếu không, đổi cấu hình range sẽ không được phản ánh trong cache.
 16. Cache vẫn **theo từng người dùng** và TTL ngắn như hiện tại; `?refresh=true` vẫn ép đọc lại toàn bộ 4 tab (đúng ADR-0001 và ADR-0002).
+17. **Range danh mục là tuỳ chọn cho lần đọc.** Vì `DM_VatTu` là bản copy thủ công của bệnh viện, một tab bị đổi tên/xoá sẽ khiến Google từ chối **cả** `batchGet` (400) → nếu không xử lý thì **cả màn hình Kho Chính hỏng**, vi phạm user story 16. Quy tắc: bình thường vẫn **một lần đọc 4 range**; nếu lần đọc đó lỗi thì log warning nêu range danh mục và **thử lại một lần chỉ với 3 range cốt lõi** → danh mục rỗng, mọi mã hiển thị `-`, màn hình vẫn phục vụ. Trạng thái `UNAUTHENTICATED` / `PERMISSION_DENIED` không bị nuốt (chúng là status trả về, không phải exception). `?refresh=true` đọc lại và tự phục hồi khi tab được sửa lại.
 
 ### 5. Cấu hình range của `DM_VatTu` (màn hình `/settings`)
 

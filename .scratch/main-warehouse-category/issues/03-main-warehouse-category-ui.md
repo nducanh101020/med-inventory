@@ -26,9 +26,14 @@ Triển khai trên nhánh tích hợp `feat/main-warehouse-category` (`e1d41c9`)
 - Bộ lọc mới nằm trong cùng callback `filter` của `filteredItems` nên **AND** với Cảnh báo date + Trạng thái Tồn kho; `hasFilters` và `resetFilters` đã cập nhật.
 - `getMainSearchableText` đã nối thêm `category`; `InventoryDataTable` chuẩn hoá không dấu/không phân biệt hoa thường nên tìm `hoa chat` ra đúng dòng `Hóa chất`.
 
-**Hai điểm cần người dùng chốt (đã nêu trong báo cáo implementer):**
+### Vòng code-review (sau khi 3 ticket xong)
 
-1. Ô export khi loại vật tư rỗng ghi `-` (khớp giá trị đang hiển thị theo AC) — **khác** convention raw của `ĐVT`/`Tên thương mại` ngay cùng danh sách export. Chỉ ảnh hưởng mã không có trong danh mục.
-2. Placeholder của ô tìm kiếm **chưa** nhắc "Loại vật tư" (tìm kiếm đã khớp loại vật tư, chỉ là placeholder chưa cập nhật) — implementer giữ nguyên để không phá truy vấn của test cũ; có thể nối thêm mà không hỏng regex hiện tại.
+Hai điểm implementer nêu đã được xử lý: **placeholder** tìm kiếm nay đã nhắc "Loại vật tư" (`Tìm theo Mã VT, Tên dùng chung, Tên thương mại..., Loại vật tư...`) mà không phá truy vấn test cũ.
 
-Hai điểm này được gom vào vòng `code-review` cuối để sửa gọn một lần.
+**Ba điểm được giữ nguyên có lý do (review gợi ý sửa, không sửa):**
+
+1. **Ô export khi loại vật tư rỗng ghi `-`** — khớp giá trị đang hiển thị trên màn hình theo AC, và khớp quyết định đã chốt ở vòng grilling (Kho Chính dùng `-`, khác `Chưa phân loại` của Kho Lẻ vì hai nghĩa khác nhau). Lệch convention raw của `ĐVT`/`Tên thương mại` ngay cùng danh sách; chỉ ảnh hưởng mã không có trong danh mục.
+2. **Option của bộ lọc lấy từ toàn bộ dữ liệu đang tải, không phải tập đang lọc** — danh sách **ổn định** (đổi filter không làm option biến mất), nếu lọc theo tập đang lọc thì chọn xong một loại sẽ không đổi sang loại khác được → bẫy UX. Đây cũng là tiền lệ của Kho Lẻ (option lấy từ `kpis.categories` = toàn bộ).
+3. **Item của drill-down lịch sử mang `category`** — `MainWarehouseItem` đã có trường `category` bắt buộc nên hợp đồng drill-down bắt buộc phải có; không truyền catalogue vào thì nó là `''` → lệch với bảng chính. Drill-down **UI** không đổi.
+
+Ngoài ra review gợi ý gom 4 range Kho Chính thành 1 bundle và tách component filter dùng chung cho 2 màn hình — **không làm**: bundle là refactor rộng qua 5 kiểu dữ liệu, còn tách component sẽ đụng màn hình Kho Lẻ mà spec đặt ngoài phạm vi.
