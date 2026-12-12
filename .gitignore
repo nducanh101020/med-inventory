@@ -27,3 +27,6 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+
+# Claude Code skill junctions (mirror of .agents/skills, not tracked)
+.claude/skills/
