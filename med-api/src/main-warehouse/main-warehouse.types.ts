@@ -22,6 +22,7 @@ export interface MainWarehouseItem {
   tenThuongMai: string;
   specification: string;
   unit: string;
+  category: string;
   openingQty: number | null;
   inboundQty: number | null;
   outboundQty: number | null;
@@ -32,6 +33,21 @@ export interface MainWarehouseItem {
   daysUntilExpiry: number | null;
   expiryAlertStatus: ExpiryAlertStatus;
   stockStatus: MainStockStatus;
+}
+
+/**
+ * Danh mục "Loại vật tư" đọc từ tab `DM_VatTu`: khoá là **Mã VT** đã chuẩn hoá
+ * (`.trim().toUpperCase()`), giá trị là "Loại vật tư" (chuỗi rỗng khi ô trống).
+ */
+export type MainCatalogMap = ReadonlyMap<string, string>;
+
+/**
+ * Kết quả parse danh mục `DM_VatTu`. `warning` là `null` khi đọc được; nếu không tìm thấy
+ * cột bắt buộc thì `catalog` rỗng và `warning` nêu rõ tab + tên cột bị thiếu để caller log.
+ */
+export interface MainCatalogParseResult {
+  catalog: MainCatalogMap;
+  warning: string | null;
 }
 
 export interface MainWarehouseKpis {

@@ -13,6 +13,8 @@ import {
 } from '../sheets/vn-parser';
 import type {
   ExpiryAlertStatus,
+  MainCatalogMap,
+  MainCatalogParseResult,
   MainDateRange,
   MainHistoryFilter,
   MainHistoryTotals,
@@ -24,6 +26,21 @@ import type {
 } from './main-warehouse.types';
 
 const MS_PER_DAY = 86_400_000;
+
+/** Tên tab danh mục vật tư trong spreadsheet kho chính. */
+export const MAIN_CATALOG_TAB_NAME = 'DM_VatTu';
+
+/** Tên cột khóa (Mã VT) được chấp nhận trong tab danh mục, so khớp trim + không phân biệt hoa thường. */
+const MAIN_CATALOG_KEY_HEADERS = ['Mã VT', 'ID VT', 'Mã vật tư'] as const;
+
+/** Tên cột "Loại vật tư" được chấp nhận trong tab danh mục. */
+const MAIN_CATALOG_CATEGORY_HEADERS = [
+  'Loại vật tư',
+  'Loại vật tư, hóa chất',
+] as const;
+
+/** Số dòng đầu được quét để tự dò dòng header (tab danh mục có dòng tiêu đề phía trên). */
+const HEADER_SCAN_LIMIT = 15;
 
 function isWithinDateRange(
   isoDate: string | null,
@@ -66,6 +83,85 @@ function findHeaderRowIndex(grid: string[][], firstHeaderText: string): number {
     }
   }
   return 0;
+}
+
+/**
+ * Tìm chỉ số cột theo danh sách tên cột được chấp nhận (trim + không phân biệt hoa thường).
+ * Trả về `-1` khi không khớp — KHÔNG rơi về index mặc định, để không đọc nhầm cột khác.
+ */
+function findHeaderIndexByAliases(
+  headers: string[],
+  aliases: readonly string[],
+): number {
+  const normalizedAliases = aliases.map((alias) => alias.trim().toLowerCase());
+  for (let i = 0; i < headers.length; i += 1) {
+    if (normalizedAliases.includes(trimText(headers[i]).toLowerCase())) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+/**
+ * Tự dò dòng header của tab danh mục: dòng đầu tiên trong `HEADER_SCAN_LIMIT` dòng đầu có chứa
+ * tên cột khóa. Trả về `-1` khi không tìm thấy.
+ */
+function findCatalogHeaderRowIndex(grid: string[][]): number {
+  const limit = Math.min(grid.length, HEADER_SCAN_LIMIT);
+  for (let i = 0; i < limit; i += 1) {
+    const row = grid[i] ?? [];
+    if (findHeaderIndexByAliases(row, MAIN_CATALOG_KEY_HEADERS) >= 0) {
+      return i;
+    }
+  }
+  return -1;
+}
+
+/**
+ * Parse danh mục vật tư từ tab `DM_VatTu`: trả về lookup **Mã VT** (đã chuẩn hoá
+ * `.trim().toUpperCase()`) → **Loại vật tư**.
+ *
+ * Không bao giờ ném lỗi: nếu thiếu cột bắt buộc thì trả về danh mục rỗng kèm `warning`
+ * nêu rõ tên tab + tên cột không tìm thấy để caller log.
+ */
+export function parseMainCatalog(
+  grid: string[][],
+  tabName: string = MAIN_CATALOG_TAB_NAME,
+): MainCatalogParseResult {
+  const headerRowIndex = findCatalogHeaderRowIndex(grid);
+  const headers = headerRowIndex >= 0 ? (grid[headerRowIndex] ?? []) : [];
+
+  const keyIndex = findHeaderIndexByAliases(headers, MAIN_CATALOG_KEY_HEADERS);
+  if (keyIndex < 0) {
+    return {
+      catalog: new Map<string, string>(),
+      warning: `${tabName}: required column "Mã VT" not found (accepted: "Mã VT", "ID VT", "Mã vật tư") - material catalogue treated as empty`,
+    };
+  }
+
+  const categoryIndex = findHeaderIndexByAliases(
+    headers,
+    MAIN_CATALOG_CATEGORY_HEADERS,
+  );
+  if (categoryIndex < 0) {
+    return {
+      catalog: new Map<string, string>(),
+      warning: `${tabName}: required column "Loại vật tư" not found (accepted: "Loại vật tư", "Loại vật tư, hóa chất") - material catalogue treated as empty`,
+    };
+  }
+
+  const catalog = new Map<string, string>();
+  for (let i = headerRowIndex + 1; i < grid.length; i += 1) {
+    const row = grid[i] ?? [];
+    const key = normalizeCodeKey(row[keyIndex]);
+    if (!key || catalog.has(key)) {
+      // Mã rỗng bị bỏ qua; mã trùng thì giữ dòng đầu tiên.
+      continue;
+    }
+    catalog.set(key, trimText(row[categoryIndex]));
+  }
+
+  return { catalog, warning: null };
 }
 
 function diffUtcDays(fromIso: string, toIso: string): number {
@@ -168,6 +264,7 @@ export function buildMainWarehouseDataset(
   tongHopGrid: string[][],
   nhapKhoGrid: string[][],
   evaluationDate: string = getTodayVnIsoDate(),
+  catalog?: MainCatalogMap,
 ): {
   items: MainWarehouseItem[];
   kpis: MainWarehouseKpis;
@@ -256,6 +353,7 @@ export function buildMainWarehouseDataset(
       tenThuongMai: trimText(row[col.tenThuongMai]),
       specification: trimText(row[col.specification]),
       unit: trimText(row[col.unit]),
+      category: catalog?.get(normalizeCodeKey(maVt)) ?? '',
       openingQty: parseVnNumber(row[col.openingQty]),
       inboundQty: parseVnNumber(row[col.inboundQty]),
       outboundQty: parseVnNumber(row[col.outboundQty]),
@@ -360,6 +458,7 @@ export function buildMainHistory(
   maVt: string,
   evaluationDate: string = getTodayVnIsoDate(),
   filters?: MainHistoryFilter,
+  catalog?: MainCatalogMap,
 ): {
   item: MainWarehouseItem | null;
   inboundReceipts: MainInboundReceipt[];
@@ -371,6 +470,7 @@ export function buildMainHistory(
     tongHopGrid,
     nhapKhoGrid,
     evaluationDate,
+    catalog,
   );
   const matchedItem =
     items.find((entry) => normalizeCodeKey(entry.maVt) === targetKey) ?? null;

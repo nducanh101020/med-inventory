@@ -1,6 +1,7 @@
 import {
   buildMainHistory,
   buildMainWarehouseDataset,
+  parseMainCatalog,
 } from './main-warehouse.parser';
 
 const SAMPLE_TONG_HOP: string[][] = [
@@ -263,6 +264,93 @@ const SAMPLE_XUAT_KHO: string[][] = [
   ['   ', ' ', ' ', '  ', ' ', ' ', ' ', ' ', '  ', '  ', '  ', ' '],
 ];
 
+const SAMPLE_DM_VAT_TU: string[][] = [
+  ['DANH MỤC VẬT TƯ - KHO CHÍNH'],
+  [],
+  [
+    'Mã VT',
+    'Tên dùng chung',
+    'Tên thương mại',
+    'Quy cách',
+    'ĐVT',
+    'Tồn đầu',
+    'Nhập',
+    'Xuất',
+    'Tồn cuối',
+    'Giá trị tồn cuối',
+    'Loại vật tư',
+  ],
+  [
+    '  BỘ 001 ',
+    'Bộ dụng cụ mở khí quản',
+    'Canuy mở khí quản số 7',
+    'Hộp 1 bộ',
+    'Bộ',
+    '10',
+    '5',
+    '0',
+    '15',
+    '750.000,00',
+    'Vật tư',
+  ],
+  [
+    'ure019',
+    'Dây dẫn niệu quản',
+    'Dây JJ 6Fr',
+    'Cái',
+    'Cái',
+    '20',
+    '10',
+    '25',
+    '5',
+    '1.250.000',
+    'Vật tư y dụng cụ khác',
+  ],
+  [
+    'BAN057',
+    'Băng cuộn y tế',
+    'Băng cuộn 10cm',
+    'Cuộn',
+    'Cuộn',
+    '10',
+    '0',
+    '10',
+    '0',
+    '0',
+    'Hóa chất',
+  ],
+  [
+    'MAY001',
+    'Giấy in nhiệt 5,5 cm',
+    'Giấy in nhiệt',
+    'Cuộn',
+    'Cuộn',
+    '30',
+    '0',
+    '5',
+    '25',
+    '250.000',
+    '',
+  ],
+  [
+    'KIM010',
+    'Kim luồn tĩnh mạch',
+    'Kim luồn 20G',
+    'Cái',
+    'Cái',
+    '100',
+    '50',
+    '20',
+    '130',
+    '650.000',
+    'Vật tư',
+  ],
+];
+
+function buildCatalogGrid(headers: string[], rows: string[][]): string[][] {
+  return [['DANH MỤC VẬT TƯ - KHO CHÍNH'], [], headers, ...rows];
+}
+
 describe('main-warehouse.parser', () => {
   it('parses TongHop, picks earliest non-2050 expiry from NhapKho, and classifies 5 expiry + 3 stock tiers', () => {
     const dataset = buildMainWarehouseDataset(
@@ -392,5 +480,152 @@ describe('main-warehouse.parser', () => {
     expect(filtered.inboundReceipts).toHaveLength(2);
     expect(filtered.outboundDispatches).toHaveLength(1);
     expect(filtered.outboundDispatches[0].department).toBe('Kho lẻ tây y');
+  });
+});
+
+describe('main-warehouse catalogue parser (DM_VatTu)', () => {
+  it('detects the header row below the title rows and maps Mã VT to Loại vật tư', () => {
+    const result = parseMainCatalog(SAMPLE_DM_VAT_TU);
+
+    expect(result.warning).toBeNull();
+    expect(result.catalog.size).toBe(5);
+    expect(result.catalog.get('BỘ 001')).toBe('Vật tư');
+    expect(result.catalog.get('URE019')).toBe('Vật tư y dụng cụ khác');
+    expect(result.catalog.get('BAN057')).toBe('Hóa chất');
+    expect(result.catalog.get('MAY001')).toBe('');
+    expect(result.catalog.get('KIM010')).toBe('Vật tư');
+  });
+
+  it.each(['Mã VT', 'ID VT', 'Mã vật tư'])(
+    'accepts "%s" as the catalogue key column',
+    (keyHeader) => {
+      const result = parseMainCatalog(
+        buildCatalogGrid([keyHeader, 'Tên vật tư', 'Loại vật tư'], [
+          ['ure019', 'Dây dẫn niệu quản', 'Vật tư'],
+        ]),
+      );
+
+      expect(result.warning).toBeNull();
+      expect(result.catalog.get('URE019')).toBe('Vật tư');
+    },
+  );
+
+  it.each(['Loại vật tư', 'Loại vật tư, hóa chất'])(
+    'accepts "%s" as the catalogue category column',
+    (categoryHeader) => {
+      const result = parseMainCatalog(
+        buildCatalogGrid(['Mã VT', 'Tên vật tư', categoryHeader], [
+          ['ure019', 'Dây dẫn niệu quản', 'Hóa chất'],
+        ]),
+      );
+
+      expect(result.warning).toBeNull();
+      expect(result.catalog.get('URE019')).toBe('Hóa chất');
+    },
+  );
+
+  it('normalises the join key (trim + upper case) while keeping Vietnamese diacritics', () => {
+    const result = parseMainCatalog(
+      buildCatalogGrid(['Mã VT', 'Loại vật tư'], [
+        ['  bộ 001  ', 'Vật tư'],
+        ['ure019', 'Vật tư'],
+      ]),
+    );
+
+    expect(result.catalog.get('BỘ 001')).toBe('Vật tư');
+    expect(result.catalog.get('URE019')).toBe('Vật tư');
+  });
+
+  it('keeps the first row when the same code appears twice in the catalogue', () => {
+    const result = parseMainCatalog(
+      buildCatalogGrid(['Mã VT', 'Loại vật tư'], [
+        ['ure019', 'Vật tư'],
+        ['URE019', 'Hóa chất'],
+      ]),
+    );
+
+    expect(result.catalog.size).toBe(1);
+    expect(result.catalog.get('URE019')).toBe('Vật tư');
+  });
+
+  it('maps a blank category cell to an empty string', () => {
+    const result = parseMainCatalog(
+      buildCatalogGrid(['Mã VT', 'Loại vật tư'], [['ure019', '']]),
+    );
+
+    expect(result.warning).toBeNull();
+    expect(result.catalog.get('URE019')).toBe('');
+  });
+
+  it('returns an empty catalogue and names the missing key column instead of throwing', () => {
+    const result = parseMainCatalog(
+      buildCatalogGrid(['Tên vật tư', 'Loại vật tư'], [
+        ['Dây dẫn niệu quản', 'Vật tư'],
+      ]),
+    );
+
+    expect(result.catalog.size).toBe(0);
+    expect(result.warning).toContain('DM_VatTu');
+    expect(result.warning).toContain('Mã VT');
+  });
+
+  it('returns an empty catalogue and names the missing category column instead of throwing', () => {
+    const result = parseMainCatalog(
+      buildCatalogGrid(['Mã VT', 'Tên vật tư'], [['ure019', 'Dây dẫn niệu quản']]),
+    );
+
+    expect(result.catalog.size).toBe(0);
+    expect(result.warning).toContain('DM_VatTu');
+    expect(result.warning).toContain('Loại vật tư');
+  });
+});
+
+describe('main-warehouse dataset category enrichment', () => {
+  it('fills every item category from the catalogue', () => {
+    const { catalog } = parseMainCatalog(SAMPLE_DM_VAT_TU);
+
+    const dataset = buildMainWarehouseDataset(
+      SAMPLE_TONG_HOP,
+      SAMPLE_NHAP_KHO,
+      '2026-12-04',
+      catalog,
+    );
+
+    const byCode = new Map(dataset.items.map((item) => [item.maVt, item]));
+    expect(byCode.get('BỘ 001')?.category).toBe('Vật tư');
+    expect(byCode.get('URE019')?.category).toBe('Vật tư y dụng cụ khác');
+    expect(byCode.get('BAN057')?.category).toBe('Hóa chất');
+    expect(byCode.get('KIM010')?.category).toBe('Vật tư');
+  });
+
+  it('leaves the category empty for codes missing from the catalogue', () => {
+    const { catalog } = parseMainCatalog(
+      buildCatalogGrid(['Mã VT', 'Loại vật tư'], [
+        ['  BỘ 001 ', 'Vật tư'],
+      ]),
+    );
+
+    const dataset = buildMainWarehouseDataset(
+      SAMPLE_TONG_HOP,
+      SAMPLE_NHAP_KHO,
+      '2026-12-04',
+      catalog,
+    );
+
+    const byCode = new Map(dataset.items.map((item) => [item.maVt, item]));
+    expect(byCode.get('BỘ 001')?.category).toBe('Vật tư');
+    expect(byCode.get('URE019')?.category).toBe('');
+    expect(byCode.get('MAY001')?.category).toBe('');
+  });
+
+  it('keeps every item category empty when no catalogue is supplied', () => {
+    const dataset = buildMainWarehouseDataset(
+      SAMPLE_TONG_HOP,
+      SAMPLE_NHAP_KHO,
+      '2026-12-04',
+    );
+
+    expect(dataset.items).toHaveLength(5);
+    expect(dataset.items.every((item) => item.category === '')).toBe(true);
   });
 });
