@@ -28,22 +28,22 @@ const MODULES_OVERVIEW = [
   {
     icon: PackageIcon,
     name: 'Kho Lẻ',
-    detail: 'Xuất – nhập – tồn 12 khoa phòng & lịch sử Khoa Ngũ Quan',
+    detail: 'Xuất – nhập – tồn 12 khoa phòng',
   },
   {
     icon: WarehouseIcon,
     name: 'Kho Chính',
-    detail: 'Thẻ kho điện tử, theo dõi lô date nhập và cảnh báo cận hạn',
+    detail: 'Thẻ kho, lô date & cảnh báo cận hạn',
   },
   {
     icon: FileSpreadsheetIcon,
     name: 'Thầu VTTH',
-    detail: 'Tiến độ thực hiện theo Phần, đề xuất gọi hàng và xuất Excel',
+    detail: 'Tiến độ theo Phần & đề xuất gọi hàng',
   },
   {
     icon: FlaskConicalIcon,
     name: 'Hóa chất XN',
-    detail: 'Theo dõi hợp đồng máy xét nghiệm, Tên thương mại & Lot/Date',
+    detail: 'Hợp đồng máy XN & theo dõi Lot/Date',
   },
 ] as const;
 
@@ -139,21 +139,31 @@ export default function LoginPage() {
           className="grid w-full max-w-5xl items-center gap-8 lg:grid-cols-12 lg:gap-12"
         >
           <section className="flex flex-col gap-6 lg:col-span-7">
-            <div className="inline-flex w-fit items-center rounded-xl border border-border bg-white px-3.5 py-2 shadow-xs">
-              <img
-                src="/med-logo.png"
-                alt="Bệnh viện Đa khoa Y học Cổ truyền Hà Nội"
-                className="h-10 w-auto max-w-full object-contain sm:h-11"
-              />
+            <div className="flex items-center gap-3.5">
+              <div className="flex size-13 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-white shadow-xs sm:size-14">
+                <img
+                  src="/hospital-logo.jpg"
+                  alt="Bệnh viện Đa khoa Y học Cổ truyền Hà Nội"
+                  className="size-full scale-[1.04] object-cover"
+                />
+              </div>
+              <div className="flex min-w-0 flex-col">
+                <span className="text-sm font-semibold tracking-tight text-foreground sm:text-base">
+                  Bệnh viện Đa khoa Y học Cổ truyền Hà Nội
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  Hệ thống Quản lý Kho &amp; Thầu Y tế
+                </span>
+              </div>
             </div>
 
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2.5">
               <h1 className="font-heading text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
                 Quản lý kho vật tư, hóa chất &amp; gói thầu y tế.
               </h1>
-              <p className="max-w-[54ch] text-base leading-relaxed text-muted-foreground">
-                Đồng bộ dữ liệu trực tiếp từ hệ thống Google Spreadsheets của
-                bệnh viện với quyền truy cập phân tách theo từng tài khoản.
+              <p className="max-w-[48ch] text-base leading-relaxed text-muted-foreground">
+                Đồng bộ trực tiếp từ Google Sheets của bệnh viện, phân quyền
+                truy cập theo từng tài khoản.
               </p>
             </div>
 
@@ -192,8 +202,7 @@ export default function LoginPage() {
                   Đăng nhập tài khoản bệnh viện
                 </CardTitle>
                 <CardDescription>
-                  Sử dụng tài khoản Google đã được chia sẻ quyền xem bảng dữ
-                  liệu (Kho Lẻ, Kho Chính, Thầu VTTH &amp; Hóa chất XN).
+                  Dùng tài khoản Google đã được cấp quyền xem dữ liệu kho.
                 </CardDescription>
               </CardHeader>
 
@@ -226,11 +235,11 @@ export default function LoginPage() {
               <CardFooter className="flex items-start gap-2 border-t border-border/70 bg-muted/30 py-3.5 text-xs text-muted-foreground">
                 <LockKeyholeIcon className="mt-0.5 size-3.5 shrink-0 text-primary" />
                 <span>
-                  Chỉ yêu cầu quyền đọc Google Sheets (
+                  Chỉ đọc Google Sheets (
                   <code className="font-mono text-foreground">
                     spreadsheets.readonly
                   </code>
-                  ). Phiên chỉ lưu tạm trên tab trình duyệt hiện tại.
+                  ) · Lưu tạm theo tab trình duyệt.
                 </span>
               </CardFooter>
             </Card>

@@ -98,15 +98,23 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
-              className="h-auto! data-[slot=sidebar-menu-button]:p-1!"
+              className="h-auto! data-[slot=sidebar-menu-button]:p-1.5!"
               render={<Link href="/dashboard" />}
             >
-              <div className="flex w-full items-center justify-center rounded-lg border border-border/60 bg-white px-2 py-1.5">
+              <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border/60 bg-white">
                 <img
-                  src="/med-logo.png"
-                  alt="Med Inventory - Bệnh viện Đa khoa Y học Cổ truyền Hà Nội"
-                  className="h-8 w-auto max-w-full object-contain"
+                  src="/hospital-logo.jpg"
+                  alt="Bệnh viện Đa khoa Y học Cổ truyền Hà Nội"
+                  className="size-full scale-[1.04] object-cover"
                 />
+              </div>
+              <div className="grid min-w-0 flex-1 text-left leading-tight">
+                <span className="truncate text-sm font-semibold text-foreground">
+                  Med Inventory
+                </span>
+                <span className="truncate text-[11px] text-muted-foreground">
+                  BV ĐK YHCT Hà Nội
+                </span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
