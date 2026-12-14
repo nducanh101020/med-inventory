@@ -139,19 +139,19 @@ export default function LoginPage() {
           className="grid w-full max-w-5xl items-center gap-8 lg:grid-cols-12 lg:gap-12"
         >
           <section className="flex flex-col gap-6 lg:col-span-7">
-            <div className="flex items-center gap-3.5">
-              <div className="flex size-13 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-white shadow-xs sm:size-14">
+            <div className="flex items-center gap-4">
+              <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-white shadow-xs sm:size-20">
                 <img
                   src="/hospital-logo.jpg"
                   alt="Bệnh viện Đa khoa Y học Cổ truyền Hà Nội"
                   className="size-full scale-[1.04] object-cover"
                 />
               </div>
-              <div className="flex min-w-0 flex-col">
-                <span className="text-sm font-semibold tracking-tight text-foreground sm:text-base">
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
                   Bệnh viện Đa khoa Y học Cổ truyền Hà Nội
                 </span>
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs text-muted-foreground sm:text-sm">
                   Hệ thống Quản lý Kho &amp; Thầu Y tế
                 </span>
               </div>
