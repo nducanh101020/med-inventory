@@ -11,6 +11,7 @@ import { EdgeThrottlerStorage } from './common/throttler/edge-throttler.storage'
 import { AuthModule } from './auth/auth.module';
 import { GoogleAuthGuard } from './auth/google-auth.guard';
 import { AppConfig, appConfig, envValidationSchema } from './config';
+import { DashboardModule } from './dashboard/dashboard.module';
 import { HealthModule } from './health/health.module';
 import { MainWarehouseModule } from './main-warehouse/main-warehouse.module';
 import { RetailWarehouseModule } from './retail-warehouse/retail-warehouse.module';
@@ -54,6 +55,7 @@ import { TendersModule } from './tenders/tenders.module';
     TendersModule,
     RetailWarehouseModule,
     MainWarehouseModule,
+    DashboardModule,
   ],
   controllers: [AppController],
   providers: [

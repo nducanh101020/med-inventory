@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ArrowRightIcon,
   BriefcaseIcon,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
 import useSWR from 'swr';
+import { DashboardOverviewCharts } from '@/components/dashboard/dashboard-overview-charts';
 import { KpiStatCard } from '@/components/shared/kpi-stat-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -30,7 +31,9 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '@/components/ui/chart';
+import { Input } from '@/components/ui/input';
 import { useAuthMe } from '@/hooks/use-auth-me';
+import { useDashboardOverview } from '@/hooks/use-dashboard-overview';
 import { formatVnCurrency, formatVnNumber } from '@/lib/formatters/vn-format';
 import { BUSINESS_MODULE_SCREENS } from '@/lib/nav/screens';
 import type {
@@ -45,6 +48,14 @@ const OVERVIEW_CHART_CONFIG = {
     label: 'Giá trị (VNĐ)',
   },
 } satisfies ChartConfig;
+
+function formatPeriodDate(isoDate: string | null | undefined): string {
+  if (!isoDate) {
+    return '—';
+  }
+  const parts = isoDate.split('-');
+  return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : isoDate;
+}
 
 function renderPermissionBadge(permission: ScreenPermission | undefined) {
   if (!permission) {
@@ -68,8 +79,12 @@ function renderPermissionBadge(permission: ScreenPermission | undefined) {
 
 export default function DashboardPage() {
   const { authMe, isValidating, refreshPermissions } = useAuthMe();
-  // Subscribe only to already-cached module responses so /dashboard never fires
-  // unrequested spreadsheet fetches on initial mount.
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const overview = useDashboardOverview({ from: fromDate, to: toDate });
+
+  // Subscribe only to already-cached module responses so /dashboard preserves
+  // cached module KPIs without triggering redundant module fetches.
   const mainQuery = useSWR<MainWarehouseResponse>('/main-warehouse', null);
   const retailQuery = useSWR<RetailWarehouseResponse>(
     '/retail-warehouse',
@@ -92,21 +107,33 @@ export default function DashboardPage() {
       ? chemicalTendersQuery.data.kpis
       : null;
 
+  const hospitalTotals =
+    overview.data?.hospitalReport.status === 'OK'
+      ? overview.data.hospitalReport.totals
+      : null;
+
+  const resolvedMainClosingVnd =
+    mainKpis?.totalClosingValueVnd ?? hospitalTotals?.closeMainVnd ?? null;
+  const resolvedRetailUsageVnd =
+    retailKpis?.totalUsageValueVnd ?? hospitalTotals?.outboundRetailVnd ?? null;
+  const resolvedRetailClosingVnd =
+    retailKpis?.totalClosingValueVnd ?? hospitalTotals?.closeRetailVnd ?? null;
+
   const comparisonData = useMemo(() => {
     return [
       {
         module: 'Tồn Kho Chính',
-        value: mainKpis?.totalClosingValueVnd ?? 0,
+        value: resolvedMainClosingVnd ?? 0,
         fill: 'var(--chart-1)',
       },
       {
         module: 'Tồn Kho Lẻ',
-        value: retailKpis?.totalClosingValueVnd ?? 0,
+        value: resolvedRetailClosingVnd ?? 0,
         fill: 'var(--chart-2)',
       },
       {
         module: 'Sử dụng Kho Lẻ',
-        value: retailKpis?.totalUsageValueVnd ?? 0,
+        value: resolvedRetailUsageVnd ?? 0,
         fill: 'var(--chart-3)',
       },
       {
@@ -120,31 +147,108 @@ export default function DashboardPage() {
         fill: 'var(--chart-5)',
       },
     ];
-  }, [mainKpis, retailKpis, tenderKpis, chemicalKpis]);
+  }, [
+    resolvedMainClosingVnd,
+    resolvedRetailClosingVnd,
+    resolvedRetailUsageVnd,
+    tenderKpis,
+    chemicalKpis,
+  ]);
+
+  const handleLoadOrRefreshOverview = () => {
+    if (overview.data) {
+      void overview.refreshOverview();
+    } else {
+      void overview.loadOverview();
+    }
+  };
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold tracking-tight">
-            Xin chào, {authMe?.user.name || authMe?.user.email || 'Nhân viên kho'}
-          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-xl font-semibold tracking-tight">
+              Xin chào,{' '}
+              {authMe?.user.name || authMe?.user.email || 'Nhân viên kho'}
+            </h2>
+            {hospitalTotals?.periodFrom || hospitalTotals?.periodTo ? (
+              <Badge variant="secondary" className="tabular-nums">
+                Kỳ BAO_CAO_TOAN_VIEN:{' '}
+                {formatPeriodDate(hospitalTotals.periodFrom)} –{' '}
+                {formatPeriodDate(hospitalTotals.periodTo)}
+              </Badge>
+            ) : null}
+          </div>
           <p className="max-w-[65ch] text-sm text-muted-foreground">
-            Tổng quan số liệu tồn kho liên tuyến, tiến độ gói thầu và trạng thái
-            quyền truy cập Google Spreadsheets.
+            Tổng quan thực trạng sử dụng vật tư, hóa chất toàn bệnh viện, đối
+            chiếu Kho Chính – Kho Lẻ và tiến độ gói thầu.
           </p>
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          disabled={isValidating}
-          onClick={() => void refreshPermissions()}
-        >
-          <RefreshCwIcon className={isValidating ? 'animate-spin' : undefined} />
-          Kiểm tra lại quyền
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 text-xs">
+            <label htmlFor="dashboard-from" className="text-muted-foreground">
+              Từ ngày
+            </label>
+            <Input
+              id="dashboard-from"
+              type="date"
+              value={fromDate}
+              onChange={(event) => setFromDate(event.target.value)}
+              className="h-8 w-36"
+            />
+            <label htmlFor="dashboard-to" className="text-muted-foreground">
+              Đến ngày
+            </label>
+            <Input
+              id="dashboard-to"
+              type="date"
+              value={toDate}
+              onChange={(event) => setToDate(event.target.value)}
+              className="h-8 w-36"
+            />
+          </div>
+
+          <Button
+            type="button"
+            variant="default"
+            size="sm"
+            disabled={overview.isValidating || overview.isLoading}
+            onClick={handleLoadOrRefreshOverview}
+          >
+            <RefreshCwIcon
+              className={
+                overview.isValidating || overview.isLoading
+                  ? 'animate-spin'
+                  : undefined
+              }
+            />
+            {overview.data ? 'Làm mới biểu đồ' : 'Tải biểu đồ toàn viện'}
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={isValidating}
+            onClick={() => void refreshPermissions()}
+          >
+            <RefreshCwIcon className={isValidating ? 'animate-spin' : undefined} />
+            Kiểm tra lại quyền
+          </Button>
+        </div>
       </div>
+
+      {overview.isInvalidRange ? (
+        <div
+          role="alert"
+          className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive"
+        >
+          Khoảng ngày lọc không hợp lệ: &quot;Từ ngày&quot; phải nhỏ hơn hoặc
+          bằng &quot;Đến ngày&quot;.
+        </div>
+      ) : null}
 
       <div
         data-feedback-region="Thẻ KPI Tổng Quan"
@@ -153,14 +257,16 @@ export default function DashboardPage() {
         <KpiStatCard
           title="Tồn kho chính"
           value={
-            mainKpis
-              ? formatVnCurrency(mainKpis.totalClosingValueVnd)
+            resolvedMainClosingVnd !== null
+              ? formatVnCurrency(resolvedMainClosingVnd)
               : '—'
           }
           subtitle={
             mainKpis
               ? `${formatVnNumber(mainKpis.totalItems)} mã vật tư đang theo dõi`
-              : 'Đang tải hoặc chưa cấp quyền Kho Chính'
+              : hospitalTotals
+                ? `${formatVnNumber(hospitalTotals.totalItems)} mã trong BAO_CAO_TOAN_VIEN`
+                : 'Đang tải hoặc chưa cấp quyền Kho Chính'
           }
           icon={<WarehouseIcon className="size-4" />}
           tone="primary"
@@ -168,13 +274,13 @@ export default function DashboardPage() {
         <KpiStatCard
           title="Tiêu thụ Kho Lẻ"
           value={
-            retailKpis
-              ? formatVnCurrency(retailKpis.totalUsageValueVnd)
+            resolvedRetailUsageVnd !== null
+              ? formatVnCurrency(resolvedRetailUsageVnd)
               : '—'
           }
           subtitle={
-            retailKpis
-              ? `Tồn cuối: ${formatVnCurrency(retailKpis.totalClosingValueVnd)}`
+            resolvedRetailClosingVnd !== null
+              ? `Tồn cuối: ${formatVnCurrency(resolvedRetailClosingVnd)}`
               : 'Đang tải hoặc chưa cấp quyền Kho Lẻ'
           }
           icon={<TrendingUpIcon className="size-4" />}
@@ -211,6 +317,94 @@ export default function DashboardPage() {
           tone="primary"
         />
       </div>
+
+      {hospitalTotals ? (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="rounded-lg border bg-card px-4 py-3 text-xs shadow-xs">
+            <div className="text-muted-foreground">Tồn đầu kỳ toàn viện</div>
+            <div className="mt-1 text-base font-semibold tabular-nums">
+              {formatVnCurrency(hospitalTotals.openTotalVnd)}
+            </div>
+            <div className="text-muted-foreground tabular-nums">
+              KC: {formatVnCurrency(hospitalTotals.openMainVnd)} · KL:{' '}
+              {formatVnCurrency(hospitalTotals.openRetailVnd)}
+            </div>
+          </div>
+          <div className="rounded-lg border bg-card px-4 py-3 text-xs shadow-xs">
+            <div className="text-muted-foreground">Nhập mới từ Công ty</div>
+            <div className="mt-1 text-base font-semibold tabular-nums">
+              {formatVnCurrency(hospitalTotals.inboundVnd)}
+            </div>
+            <div className="text-muted-foreground tabular-nums">
+              Luân chuyển KC → KL:{' '}
+              {formatVnCurrency(hospitalTotals.internalTransferVnd)}
+            </div>
+          </div>
+          <div className="rounded-lg border bg-card px-4 py-3 text-xs shadow-xs">
+            <div className="text-muted-foreground">
+              Tổng sử dụng toàn viện
+            </div>
+            <div className="mt-1 text-base font-semibold tabular-nums">
+              {formatVnCurrency(hospitalTotals.totalUsageVnd)}
+            </div>
+            <div className="text-muted-foreground tabular-nums">
+              KC xuất KP: {formatVnCurrency(hospitalTotals.outboundMainVnd)} ·
+              KL: {formatVnCurrency(hospitalTotals.outboundRetailVnd)}
+            </div>
+          </div>
+          <div className="rounded-lg border bg-card px-4 py-3 text-xs shadow-xs">
+            <div className="text-muted-foreground">Tồn cuối kỳ toàn viện</div>
+            <div className="mt-1 text-base font-semibold tabular-nums">
+              {formatVnCurrency(hospitalTotals.closeTotalVnd)}
+            </div>
+            <div className="text-muted-foreground tabular-nums">
+              KC: {formatVnCurrency(hospitalTotals.closeMainVnd)} · KL:{' '}
+              {formatVnCurrency(hospitalTotals.closeRetailVnd)}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {overview.error ? (
+        <div
+          role="alert"
+          className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-xs text-destructive"
+        >
+          Không thể tải báo cáo tổng quan:{' '}
+          {overview.error instanceof Error
+            ? overview.error.message
+            : 'Lỗi kết nối API.'}
+        </div>
+      ) : null}
+
+      {!overview.data && !overview.isLoading ? (
+        <Card className="border-dashed shadow-xs">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 py-4">
+            <div>
+              <CardTitle className="text-base">
+                Biểu đồ so sánh sử dụng vật tư, hóa chất toàn bệnh viện
+              </CardTitle>
+              <CardDescription>
+                Bấm &quot;Tải biểu đồ toàn viện&quot; để tổng hợp dữ liệu từ
+                BAO_CAO_TOAN_VIEN, XuatKho (Kho Chính) và nhap_su_dung kho le.
+              </CardDescription>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              disabled={overview.isValidating || overview.isLoading}
+              onClick={handleLoadOrRefreshOverview}
+            >
+              Tải biểu đồ toàn viện
+            </Button>
+          </CardHeader>
+        </Card>
+      ) : null}
+
+      <DashboardOverviewCharts
+        hospitalReport={overview.data?.hospitalReport}
+        crossDepartmentUsage={overview.data?.crossDepartmentUsage}
+      />
 
       <Card className="shadow-xs">
         <CardHeader className="pb-2">

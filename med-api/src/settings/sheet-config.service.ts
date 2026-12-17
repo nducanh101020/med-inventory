@@ -15,6 +15,7 @@ import {
   MAIN_OUTBOUND_RANGE,
   MAIN_SUMMARY_RANGE,
   RETAIL_HISTORY_RANGE,
+  RETAIL_HOSPITAL_REPORT_RANGE,
   RETAIL_NOTE_BADGES,
   RETAIL_SUMMARY_RANGE,
   TENDERS_CONTRACTS_RANGE,
@@ -61,6 +62,12 @@ export class SheetConfigService {
           spreadsheetId: input.sheets.retailWarehouse.spreadsheetLinkOrId,
           summaryRange: input.sheets.retailWarehouse.summaryRange,
           historyRange: input.sheets.retailWarehouse.historyRange,
+          ...(input.sheets.retailWarehouse.hospitalReportRange
+            ? {
+                hospitalReportRange:
+                  input.sheets.retailWarehouse.hospitalReportRange,
+              }
+            : {}),
         },
         mainWarehouse: {
           spreadsheetId: input.sheets.mainWarehouse.spreadsheetLinkOrId,
@@ -141,6 +148,9 @@ export class SheetConfigService {
             stored?.sheets.retailWarehouse.summaryRange ?? RETAIL_SUMMARY_RANGE,
           historyRange:
             stored?.sheets.retailWarehouse.historyRange ?? RETAIL_HISTORY_RANGE,
+          hospitalReportRange:
+            stored?.sheets.retailWarehouse.hospitalReportRange ??
+            RETAIL_HOSPITAL_REPORT_RANGE,
         },
         mainWarehouse: {
           spreadsheetId: mainId,

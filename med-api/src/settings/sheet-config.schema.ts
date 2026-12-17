@@ -133,6 +133,7 @@ export const updateSheetSettingsSchema = z
             spreadsheetLinkOrId: linkOrIdSchema,
             summaryRange: rangeSchema,
             historyRange: rangeSchema,
+            hospitalReportRange: rangeSchema.optional(),
           })
           .strict(),
         mainWarehouse: z
@@ -176,6 +177,7 @@ export const storedSheetConfigSchema = z.object({
       spreadsheetId: z.string().min(1),
       summaryRange: z.string().min(1),
       historyRange: z.string().min(1),
+      hospitalReportRange: z.string().min(1).optional(),
     }),
     mainWarehouse: z.object({
       spreadsheetId: z.string().min(1),

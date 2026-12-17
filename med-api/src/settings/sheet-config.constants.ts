@@ -5,6 +5,7 @@ export const CHEMICAL_TENDERS_ITEMS_RANGE = 'Ban nhap thong tin HCXN!A1:U';
 
 export const RETAIL_SUMMARY_RANGE = 'XNT_KHOLE!A1:Z';
 export const RETAIL_HISTORY_RANGE = 'nhap_su_dung kho le!A1:O';
+export const RETAIL_HOSPITAL_REPORT_RANGE = 'BAO_CAO_TOAN_VIEN!A1:AA';
 
 export const MAIN_SUMMARY_RANGE = 'TongHop!A1:K';
 export const MAIN_INBOUND_RANGE = 'NhapKho!A1:L';

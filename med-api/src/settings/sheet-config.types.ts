@@ -8,6 +8,7 @@ export interface StoredSheetConfig {
       spreadsheetId: string;
       summaryRange: string;
       historyRange: string;
+      hospitalReportRange?: string;
     };
     mainWarehouse: {
       spreadsheetId: string;
@@ -46,6 +47,7 @@ export interface SheetSettingsResponse {
     retailWarehouse: SheetSettingsModuleInfo & {
       summaryRange: string;
       historyRange: string;
+      hospitalReportRange: string;
     };
     mainWarehouse: SheetSettingsModuleInfo & {
       summaryRange: string;
