@@ -18,9 +18,9 @@
     "semantic_hash": "d235df798736c9a2de127ef44ec17c5c"
   },
   "PLAN_NGHIEP_VU.md": {
-    "mtime": 1797100952.8790047,
-    "seen": 1797102577.2943318,
-    "ast_hash": "f27b736b790971e0f50af3357265b06c",
+    "mtime": 1797876477.9054956,
+    "seen": 1797876573.896414,
+    "ast_hash": "15a370e890753cea3e891cf9579d6926",
     "semantic_hash": ""
   },
   "README.md": {
@@ -2004,8 +2004,8 @@
     "semantic_hash": ""
   },
   "med-ui/app/(protected)/main-warehouse/main-warehouse-config.tsx": {
-    "mtime": 1797129868.502547,
-    "seen": 1797211450.0004015,
+    "mtime": 1797528148.1418114,
+    "seen": 1797876573.896414,
     "ast_hash": "d21a339496d6fc2b0b210de914356f75",
     "semantic_hash": ""
   },
@@ -2535,6 +2535,30 @@
     "mtime": 1797242033.6353693,
     "seen": 1797519094.2835119,
     "ast_hash": "f5fe25798321fd5975f4208ae01842bd",
+    "semantic_hash": ""
+  },
+  "docs/business/01-dashboard-tong-quan.md": {
+    "mtime": 1797876466.8452199,
+    "seen": 1797876573.896414,
+    "ast_hash": "37fe34ddb8f0f94376d2a16e996faeca",
+    "semantic_hash": ""
+  },
+  "docs/business/02-quan-ly-kho-le.md": {
+    "mtime": 1797876466.9522674,
+    "seen": 1797876573.896414,
+    "ast_hash": "914104778166708a7ccbceb459a1866e",
+    "semantic_hash": ""
+  },
+  "docs/business/03-quan-ly-kho-chinh.md": {
+    "mtime": 1797876467.0384908,
+    "seen": 1797876573.896414,
+    "ast_hash": "3dd1637e701e899b70df14a0e307e3ce",
+    "semantic_hash": ""
+  },
+  "docs/business/04-theo-doi-thau-tiep-lieu.md": {
+    "mtime": 1797876467.1267436,
+    "seen": 1797876573.896414,
+    "ast_hash": "70f82cf43b5380958c4ddad612ec4e3b",
     "semantic_hash": ""
   },
   "med-api/package-lock.json": {
