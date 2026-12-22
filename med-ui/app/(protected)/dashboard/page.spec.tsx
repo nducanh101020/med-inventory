@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SWRConfig } from 'swr';
 import { describe, expect, it, vi } from 'vitest';
 import DashboardPage from '@/app/(protected)/dashboard/page';
+import { MonthlyDeptTooltipContent } from '@/components/dashboard/dashboard-overview-charts';
 import type {
   AuthMeResponse,
   DashboardOverviewResponse,
@@ -250,6 +251,68 @@ describe('/dashboard Overview KPI cards & active daily trend chart', () => {
           mainSourceStatus: 'OK',
           retailSourceStatus: 'OK',
         },
+        monthlyDepartmentUsage: {
+          months: ['2026-10', '2026-11'],
+          departments: [
+            {
+              department: 'Khoa Xét nghiệm',
+              totalUsageValueVnd: 120_000_000,
+              totalCatalogCount: 8,
+              points: [
+                { month: '2026-10', usageValueVnd: 50_000_000, catalogCount: 4 },
+                { month: '2026-11', usageValueVnd: 70_000_000, catalogCount: 6 },
+              ],
+            },
+            {
+              department: 'Khoa Sản',
+              totalUsageValueVnd: 80_000_000,
+              totalCatalogCount: 5,
+              points: [
+                { month: '2026-10', usageValueVnd: 35_000_000, catalogCount: 3 },
+                { month: '2026-11', usageValueVnd: 45_000_000, catalogCount: 4 },
+              ],
+            },
+            {
+              department: 'Khoa Nội',
+              totalUsageValueVnd: 60_000_000,
+              totalCatalogCount: 4,
+              points: [
+                { month: '2026-10', usageValueVnd: 25_000_000, catalogCount: 2 },
+                { month: '2026-11', usageValueVnd: 35_000_000, catalogCount: 3 },
+              ],
+            },
+            {
+              department: 'Khoa Ngoại',
+              totalUsageValueVnd: 40_000_000,
+              totalCatalogCount: 3,
+              points: [
+                { month: '2026-10', usageValueVnd: 15_000_000, catalogCount: 2 },
+                { month: '2026-11', usageValueVnd: 25_000_000, catalogCount: 2 },
+              ],
+            },
+            {
+              department: 'Khoa Nhi',
+              totalUsageValueVnd: 20_000_000,
+              totalCatalogCount: 2,
+              points: [
+                { month: '2026-10', usageValueVnd: 12_000_000, catalogCount: 1 },
+                { month: '2026-11', usageValueVnd: 8_000_000, catalogCount: 2 },
+              ],
+            },
+            {
+              department: 'Khoa Lão khoa',
+              totalUsageValueVnd: 10_000_000,
+              totalCatalogCount: 1,
+              points: [
+                { month: '2026-10', usageValueVnd: 4_000_000, catalogCount: 1 },
+                { month: '2026-11', usageValueVnd: 6_000_000, catalogCount: 1 },
+              ],
+            },
+          ],
+          totalUsageVnd: 330_000_000,
+          totalCatalogCount: 18,
+          mainSourceStatus: 'OK',
+        },
         meta: {
           cachedAt: '2026-12-17T00:00:00.000Z',
           retailSpreadsheetId: 'retail-id',
@@ -271,10 +334,114 @@ describe('/dashboard Overview KPI cards & active daily trend chart', () => {
       </SWRConfig>,
     );
 
-    // Active daily trend chart is rendered
+    // Both active charts are rendered in order: monthly dept LineChart ABOVE daily trend AreaChart
+    const monthlyHeading = screen.getByText(
+      /Tiêu thụ từng Khoa\/Phòng theo từng tháng/i,
+    );
+    const dailyHeading = screen.getByText(
+      'Xu hướng giá trị sử dụng toàn viện theo ngày',
+    );
+    expect(monthlyHeading).toBeInTheDocument();
+    expect(dailyHeading).toBeInTheDocument();
     expect(
-      screen.getByText('Xu hướng giá trị sử dụng toàn viện theo ngày'),
+      monthlyHeading.compareDocumentPosition(dailyHeading) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    // Shadcn Alert callout explains exclusion of internal Kho lẻ transfers & department normalization
+    const monthlyCard = monthlyHeading.closest('[data-slot="card"]') as HTMLElement;
+    expect(monthlyCard).not.toBeNull();
+    const exclusionAlert = within(monthlyCard).getByRole('alert');
+    expect(exclusionAlert).toHaveAttribute('data-slot', 'alert');
+    expect(exclusionAlert).toHaveTextContent(/XuatKho/i);
+    expect(exclusionAlert).toHaveTextContent(/Kho lẻ tây y/i);
+    expect(exclusionAlert).toHaveTextContent(/Kho lẻ nội trú/i);
+
+    // Info icon button opens Tooltip for monthly chart with sheet, columns, and formulas
+    const monthlyInfoButton = within(monthlyCard).getByRole('button', {
+      name: /thông tin nguồn dữ liệu biểu đồ tiêu thụ theo tháng/i,
+    });
+    await user.hover(monthlyInfoButton);
+    const monthlyTooltipHeading = await screen.findByText(
+      /Nguồn dữ liệu biểu đồ tiêu thụ Khoa\/Phòng theo tháng/i,
+    );
+    const monthlyTooltipPopup = monthlyTooltipHeading.closest(
+      '[data-slot="tooltip-content"]',
+    );
+    expect(monthlyTooltipPopup).not.toBeNull();
+    expect(monthlyTooltipPopup).toHaveTextContent(/XuatKho/i);
+    expect(monthlyTooltipPopup).toHaveTextContent(/Ngày sử dụng/i);
+    expect(monthlyTooltipPopup).toHaveTextContent(/Khoa phòng/i);
+    expect(monthlyTooltipPopup).toHaveTextContent(/Mã VT/i);
+    expect(monthlyTooltipPopup).toHaveTextContent(/Giá trị sử dụng/i);
+    expect(monthlyTooltipPopup).toHaveTextContent(/Mã VT duy nhất/i);
+    expect(monthlyTooltipPopup).toHaveTextContent(/SUM/i);
+
+    // Default Top 5 selection: Top 5 chips pressed, 6th dept ("Khoa Lão khoa") not pressed and absent from table
+    const deptTable = within(monthlyCard).getByRole('table');
+    expect(
+      within(monthlyCard).getByRole('button', { name: /Khoa Xét nghiệm/i }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      within(monthlyCard).getByRole('button', { name: /Khoa Nhi/i }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      within(monthlyCard).getByRole('button', { name: /Khoa Lão khoa/i }),
+    ).toHaveAttribute('aria-pressed', 'false');
+    expect(within(deptTable).getByText('Khoa Xét nghiệm')).toBeInTheDocument();
+    expect(within(deptTable).queryByText('Khoa Lão khoa')).not.toBeInTheDocument();
+
+    // Detail table shows BOTH VNĐ amount and distinct Mã VT catalog count per point
+    expect(within(deptTable).getByText('10/2026')).toBeInTheDocument();
+    expect(within(deptTable).getByText('11/2026')).toBeInTheDocument();
+    const xrayRow = within(deptTable).getByText('Khoa Xét nghiệm').closest('tr')!;
+    expect(within(xrayRow).getByText('50.000.000 đ')).toBeInTheDocument();
+    expect(within(xrayRow).getByText('4 danh mục')).toBeInTheDocument();
+    expect(within(xrayRow).getByText('70.000.000 đ')).toBeInTheDocument();
+    expect(within(xrayRow).getByText('6 danh mục')).toBeInTheDocument();
+    expect(within(xrayRow).getByText('120.000.000 đ')).toBeInTheDocument();
+    expect(within(xrayRow).getByText('8 danh mục')).toBeInTheDocument();
+
+    // "Tất cả" shows all 6 departments including Khoa Lão khoa
+    await user.click(
+      within(monthlyCard).getByRole('button', { name: /^tất cả$/i }),
+    );
+    expect(
+      within(monthlyCard).getByRole('button', { name: /Khoa Lão khoa/i }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(within(deptTable).getByText('Khoa Lão khoa')).toBeInTheDocument();
+
+    // Toggling down to <= 2 departments enables direct point labels and updates table
+    await user.click(
+      within(monthlyCard).getByRole('button', { name: /^bỏ chọn$/i }),
+    );
+    expect(
+      within(monthlyCard).getByText(
+        /Chọn ít nhất một Khoa\/Phòng để hiển thị biểu đồ đường/i,
+      ),
     ).toBeInTheDocument();
+
+    await user.click(
+      within(monthlyCard).getByRole('button', { name: /Khoa Xét nghiệm/i }),
+    );
+    await user.click(
+      within(monthlyCard).getByRole('button', { name: /Khoa Sản/i }),
+    );
+    expect(
+      monthlyCard.querySelector('[data-direct-labels="true"]'),
+    ).not.toBeNull();
+    const updatedTable = within(monthlyCard).getByRole('table');
+    expect(within(updatedTable).queryByText('Khoa Nội')).not.toBeInTheDocument();
+    expect(within(updatedTable).getByText('Khoa Sản')).toBeInTheDocument();
+
+    // Clicking "Top 5" restores default 5 departments
+    await user.click(
+      within(monthlyCard).getByRole('button', { name: /^top 5$/i }),
+    );
+    expect(within(updatedTable).getByText('Khoa Nhi')).toBeInTheDocument();
+    expect(
+      within(updatedTable).queryByText('Khoa Lão khoa'),
+    ).not.toBeInTheDocument();
 
     // Commented legacy charts, BAO_CAO_TOAN_VIEN summary cards, manual load button, and scale chart are NOT rendered
     expect(
@@ -365,5 +532,155 @@ describe('/dashboard Overview KPI cards & active daily trend chart', () => {
 
     expect(screen.getAllByText('Chưa cấu hình')).toHaveLength(2);
     expect(screen.getAllByText('Chưa cấu hình ID spreadsheet')).toHaveLength(2);
+  });
+
+  it('gracefully handles PERMISSION_DENIED and NOT_CONFIGURED on monthly department chart while keeping daily trend card', () => {
+    mockUseDashboardOverview.mockReturnValue({
+      data: {
+        status: 'OK',
+        hospitalReport: {
+          status: 'EMPTY',
+          message: 'Báo cáo BAO_CAO_TOAN_VIEN tạm ẩn trên Dashboard.',
+        },
+        crossDepartmentUsage: {
+          departments: [],
+          dailyTrend: [
+            {
+              date: '2026-11-05',
+              mainUsageValueVnd: 0,
+              retailUsageValueVnd: 2_000_000,
+              totalUsageValueVnd: 2_000_000,
+            },
+          ],
+          totalMainUsageVnd: 0,
+          totalRetailUsageVnd: 2_000_000,
+          totalUsageVnd: 2_000_000,
+          mainSourceStatus: 'PERMISSION_DENIED',
+          retailSourceStatus: 'OK',
+        },
+        monthlyDepartmentUsage: {
+          months: [],
+          departments: [],
+          totalUsageVnd: 0,
+          totalCatalogCount: 0,
+          mainSourceStatus: 'PERMISSION_DENIED',
+        },
+        meta: {
+          cachedAt: '2026-12-22T00:00:00.000Z',
+          retailSpreadsheetId: 'retail-id',
+          mainSpreadsheetId: 'main-id',
+        },
+      },
+      error: undefined,
+      isInvalidRange: false,
+      isLoading: false,
+      isValidating: false,
+      refreshOverview: vi.fn(),
+    });
+
+    const { rerender } = render(
+      <SWRConfig value={{ provider: () => new Map() }}>
+        <DashboardPage />
+      </SWRConfig>,
+    );
+
+    expect(
+      screen.getByText(/Tiêu thụ từng Khoa\/Phòng theo từng tháng/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/chưa có quyền đọc spreadsheet Kho Chính/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Xu hướng giá trị sử dụng toàn viện theo ngày'),
+    ).toBeInTheDocument();
+
+    mockUseDashboardOverview.mockReturnValue({
+      data: {
+        status: 'OK',
+        hospitalReport: {
+          status: 'EMPTY',
+          message: 'Báo cáo BAO_CAO_TOAN_VIEN tạm ẩn trên Dashboard.',
+        },
+        crossDepartmentUsage: {
+          departments: [],
+          dailyTrend: [],
+          totalMainUsageVnd: 0,
+          totalRetailUsageVnd: 0,
+          totalUsageVnd: 0,
+          mainSourceStatus: 'NOT_CONFIGURED',
+          retailSourceStatus: 'NOT_CONFIGURED',
+        },
+        monthlyDepartmentUsage: {
+          months: [],
+          departments: [],
+          totalUsageVnd: 0,
+          totalCatalogCount: 0,
+          mainSourceStatus: 'NOT_CONFIGURED',
+        },
+        meta: {
+          cachedAt: '2026-12-22T00:00:00.000Z',
+          retailSpreadsheetId: '',
+          mainSpreadsheetId: '',
+        },
+      },
+      error: undefined,
+      isInvalidRange: false,
+      isLoading: false,
+      isValidating: false,
+      refreshOverview: vi.fn(),
+    });
+
+    rerender(
+      <SWRConfig value={{ provider: () => new Map() }}>
+        <DashboardPage />
+      </SWRConfig>,
+    );
+
+    expect(
+      screen.getByText(/Chưa cấu hình spreadsheet Kho Chính/i),
+    ).toBeInTheDocument();
+  });
+
+  it('renders both VNĐ amount and distinct catalog count in MonthlyDeptTooltipContent', () => {
+    render(
+      <MonthlyDeptTooltipContent
+        active
+        payload={[
+          {
+            dataKey: 'dept_0_vnd',
+            payload: {
+              month: '2026-10',
+              monthLabel: '10/2026',
+              dept_0_vnd: 50_000_000,
+              dept_0_count: 4,
+              dept_1_vnd: 35_000_000,
+              dept_1_count: 3,
+            },
+          },
+        ]}
+        entries={[
+          {
+            department: 'Khoa Xét nghiệm',
+            color: 'var(--chart-1)',
+            valueKey: 'dept_0_vnd',
+            countKey: 'dept_0_count',
+          },
+          {
+            department: 'Khoa Sản',
+            color: 'var(--chart-2)',
+            valueKey: 'dept_1_vnd',
+            countKey: 'dept_1_count',
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('Tháng 10/2026')).toBeInTheDocument();
+    expect(screen.getByText('Khoa Xét nghiệm')).toBeInTheDocument();
+    expect(screen.getByText('50.000.000 đ')).toBeInTheDocument();
+    expect(screen.getByText('(4 danh mục)')).toBeInTheDocument();
+    expect(screen.getByText('Khoa Sản')).toBeInTheDocument();
+    expect(screen.getByText('35.000.000 đ')).toBeInTheDocument();
+    expect(screen.getByText('(3 danh mục)')).toBeInTheDocument();
   });
 });

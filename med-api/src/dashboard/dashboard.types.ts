@@ -107,10 +107,32 @@ export interface CrossDepartmentUsageSummary {
   retailSourceStatus: CrossSourceStatus;
 }
 
+export interface MonthlyDepartmentPoint {
+  month: string;
+  usageValueVnd: number;
+  catalogCount: number;
+}
+
+export interface MonthlyDepartmentSeries {
+  department: string;
+  totalUsageValueVnd: number;
+  totalCatalogCount: number;
+  points: MonthlyDepartmentPoint[];
+}
+
+export interface MonthlyDepartmentUsageSummary {
+  months: string[];
+  departments: MonthlyDepartmentSeries[];
+  totalUsageVnd: number;
+  totalCatalogCount: number;
+  mainSourceStatus: CrossSourceStatus;
+}
+
 export interface DashboardOverviewResponse {
   status: 'OK';
   hospitalReport: HospitalReportSection;
   crossDepartmentUsage: CrossDepartmentUsageSummary;
+  monthlyDepartmentUsage: MonthlyDepartmentUsageSummary;
   meta: {
     cachedAt: string;
     retailSpreadsheetId: string;

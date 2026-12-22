@@ -11,7 +11,10 @@ import {
   SHEET_FEED_PORT,
   type SheetFeedPort,
 } from '../sheets/sheet-feed.port';
-import { buildCrossDepartmentUsage } from './dashboard.parser';
+import {
+  buildCrossDepartmentUsage,
+  buildMonthlyDepartmentUsage,
+} from './dashboard.parser';
 import type {
   CrossSourceStatus,
   DashboardOverviewResponse,
@@ -74,12 +77,20 @@ export class DashboardService {
     ]);
 
     const range: RetailDateRange = { from: options.from, to: options.to };
+    const mainOutboundGrid = mainResult.snapshot?.outboundGrid ?? [];
     const crossDepartmentUsage = buildCrossDepartmentUsage(
       retailResult.snapshot?.retailHistoryGrid ?? [],
-      mainResult.snapshot?.outboundGrid ?? [],
+      mainOutboundGrid,
       {
         range,
         retailSourceStatus: retailResult.status,
+        mainSourceStatus: mainResult.status,
+      },
+    );
+    const monthlyDepartmentUsage = buildMonthlyDepartmentUsage(
+      mainOutboundGrid,
+      {
+        range,
         mainSourceStatus: mainResult.status,
       },
     );
@@ -93,6 +104,7 @@ export class DashboardService {
       status: 'OK',
       hospitalReport: HIDDEN_HOSPITAL_REPORT,
       crossDepartmentUsage,
+      monthlyDepartmentUsage,
       meta: {
         cachedAt,
         retailSpreadsheetId,

@@ -91,6 +91,20 @@ describe('DashboardService', () => {
       message: 'Báo cáo BAO_CAO_TOAN_VIEN tạm ẩn trên Dashboard.',
     });
     expect(first.crossDepartmentUsage.totalUsageVnd).toBe(3_000);
+    expect(first.monthlyDepartmentUsage).toEqual({
+      months: ['2026-11'],
+      departments: [
+        {
+          department: 'Khoa Xét nghiệm',
+          totalUsageValueVnd: 1_000,
+          totalCatalogCount: 1,
+          points: [{ month: '2026-11', usageValueVnd: 1_000, catalogCount: 1 }],
+        },
+      ],
+      totalUsageVnd: 1_000,
+      totalCatalogCount: 1,
+      mainSourceStatus: 'OK',
+    });
     expect(fetchSheetRanges).toHaveBeenCalledTimes(2);
     expect(fetchSheetRanges).toHaveBeenCalledWith(
       'token-123',
@@ -146,6 +160,13 @@ describe('DashboardService', () => {
     expect(res.crossDepartmentUsage.retailSourceStatus).toBe('OK');
     expect(res.crossDepartmentUsage.mainSourceStatus).toBe('PERMISSION_DENIED');
     expect(res.crossDepartmentUsage.totalRetailUsageVnd).toBe(2_000);
+    expect(res.monthlyDepartmentUsage).toEqual({
+      months: [],
+      departments: [],
+      totalUsageVnd: 0,
+      totalCatalogCount: 0,
+      mainSourceStatus: 'PERMISSION_DENIED',
+    });
     expect(fetchSheetRanges).toHaveBeenCalledWith(
       'token-123',
       'retail-sheet-1',
@@ -182,6 +203,13 @@ describe('DashboardService', () => {
     });
     expect(res.crossDepartmentUsage.retailSourceStatus).toBe('NOT_CONFIGURED');
     expect(res.crossDepartmentUsage.mainSourceStatus).toBe('NOT_CONFIGURED');
+    expect(res.monthlyDepartmentUsage).toEqual({
+      months: [],
+      departments: [],
+      totalUsageVnd: 0,
+      totalCatalogCount: 0,
+      mainSourceStatus: 'NOT_CONFIGURED',
+    });
     expect(fetchSheetRanges).not.toHaveBeenCalled();
   });
 });

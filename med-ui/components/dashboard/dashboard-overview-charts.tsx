@@ -1,14 +1,19 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { InfoIcon } from 'lucide-react';
 import {
   Area,
   AreaChart,
   CartesianGrid,
+  LabelList,
+  Line,
+  LineChart,
   XAxis,
   YAxis,
 } from 'recharts';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -24,6 +29,14 @@ import {
   type ChartConfig,
 } from '@/components/ui/chart';
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
@@ -33,6 +46,7 @@ import { formatVnCurrency, formatVnNumber } from '@/lib/formatters/vn-format';
 import type {
   CrossDepartmentUsageSummary,
   HospitalReportSection,
+  MonthlyDepartmentUsageSummary,
 } from '@/services/types';
 
 // Legacy chart imports & configs (commented out per dashboard redesign):
@@ -65,6 +79,92 @@ import type {
 const TREND_CHART_CONFIG = {
   totalUsageValueVnd: { label: 'Tổng sử dụng/ngày', color: 'var(--chart-1)' },
 } satisfies ChartConfig;
+
+const MONTHLY_CHART_COLORS = [
+  'var(--chart-1)',
+  'var(--chart-2)',
+  'var(--chart-3)',
+  'var(--chart-4)',
+  'var(--chart-5)',
+] as const;
+
+const DEFAULT_TOP_DEPARTMENTS = 5;
+
+function formatMonthLabel(isoMonth: string): string {
+  const parts = isoMonth.split('-');
+  if (parts.length !== 2) {
+    return isoMonth;
+  }
+  return `${parts[1]}/${parts[0]}`;
+}
+
+interface MonthlyTooltipEntry {
+  department: string;
+  color: string;
+  valueKey: string;
+  countKey: string;
+}
+
+interface MonthlyTooltipPayloadItem {
+  dataKey?: string | number;
+  payload?: Record<string, string | number>;
+}
+
+export function MonthlyDeptTooltipContent({
+  active,
+  payload,
+  entries,
+}: {
+  active?: boolean;
+  payload?: ReadonlyArray<MonthlyTooltipPayloadItem>;
+  entries: ReadonlyArray<MonthlyTooltipEntry>;
+}) {
+  if (!active || !payload?.length) {
+    return null;
+  }
+
+  const row = payload[0]?.payload;
+  if (!row) {
+    return null;
+  }
+
+  const monthLabel = String(row.monthLabel ?? row.month ?? '');
+  return (
+    <div className="grid min-w-56 gap-2 rounded-lg border border-border/50 bg-background px-3 py-2 text-xs shadow-xl">
+      <div className="font-medium">Tháng {monthLabel}</div>
+      <div className="grid gap-1.5">
+        {entries.map((entry) => {
+          const usageValue = Number(row[entry.valueKey] ?? 0);
+          const catalogCount = Number(row[entry.countKey] ?? 0);
+          return (
+            <div
+              key={entry.valueKey}
+              className="flex items-center justify-between gap-4"
+            >
+              <div className="flex items-center gap-2">
+                <span
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: entry.color }}
+                />
+                <span className="text-muted-foreground">
+                  {entry.department}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-right font-mono tabular-nums">
+                <span className="font-medium text-foreground">
+                  {formatVnCurrency(usageValue)}
+                </span>
+                <span className="text-muted-foreground">
+                  ({formatVnNumber(catalogCount)} danh mục)
+                </span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 // const WAREHOUSE_STAGE_CONFIG = {
 //   mainValueVnd: { label: 'Kho Chính', color: 'var(--chart-1)' },
@@ -118,9 +218,11 @@ function formatShortVnDate(isoDate: string): string {
 
 export function DashboardOverviewCharts({
   crossDepartmentUsage,
+  monthlyDepartmentUsage,
 }: {
   hospitalReport?: HospitalReportSection | undefined;
   crossDepartmentUsage: CrossDepartmentUsageSummary | undefined;
+  monthlyDepartmentUsage?: MonthlyDepartmentUsageSummary | undefined;
 }) {
   // Legacy BAO_CAO_TOAN_VIEN & cross-department bar chart memoized data (commented out):
   // const reportOk = hospitalReport?.status === 'OK' ? hospitalReport : null;
@@ -211,9 +313,493 @@ export function DashboardOverviewCharts({
     }));
   }, [crossDepartmentUsage]);
 
+  const monthlyDepartments = useMemo(
+    () => monthlyDepartmentUsage?.departments ?? [],
+    [monthlyDepartmentUsage],
+  );
+  const monthlyMonths = useMemo(
+    () => monthlyDepartmentUsage?.months ?? [],
+    [monthlyDepartmentUsage],
+  );
+
+  const defaultTop5Departments = useMemo(
+    () =>
+      monthlyDepartments
+        .slice(0, DEFAULT_TOP_DEPARTMENTS)
+        .map((dept) => dept.department),
+    [monthlyDepartments],
+  );
+
+  const datasetSignature = useMemo(
+    () =>
+      monthlyDepartments
+        .map((dept) => `${dept.department}:${dept.totalUsageValueVnd}`)
+        .join('|'),
+    [monthlyDepartments],
+  );
+
+  const [selectionState, setSelectionState] = useState<{
+    signature: string;
+    selected: string[];
+  }>(() => ({
+    signature: datasetSignature,
+    selected: defaultTop5Departments,
+  }));
+
+  const activeDepartmentSet = useMemo(() => {
+    const available = new Set(monthlyDepartments.map((d) => d.department));
+    if (selectionState.signature !== datasetSignature) {
+      return new Set(defaultTop5Departments);
+    }
+    return new Set(
+      selectionState.selected.filter((dept) => available.has(dept)),
+    );
+  }, [
+    monthlyDepartments,
+    datasetSignature,
+    defaultTop5Departments,
+    selectionState,
+  ]);
+
+  const departmentConfigs = useMemo(
+    () =>
+      monthlyDepartments.map((dept, index) => ({
+        series: dept,
+        index,
+        valueKey: `dept_${index}_vnd`,
+        countKey: `dept_${index}_count`,
+        color: MONTHLY_CHART_COLORS[index % MONTHLY_CHART_COLORS.length],
+      })),
+    [monthlyDepartments],
+  );
+
+  const activeSeriesConfigs = useMemo(
+    () =>
+      departmentConfigs.filter((cfg) =>
+        activeDepartmentSet.has(cfg.series.department),
+      ),
+    [departmentConfigs, activeDepartmentSet],
+  );
+
+  const monthlyChartConfig = useMemo<ChartConfig>(() => {
+    const config: ChartConfig = {};
+    for (const cfg of activeSeriesConfigs) {
+      config[cfg.valueKey] = {
+        label: cfg.series.department,
+        color: cfg.color,
+      };
+    }
+    return config;
+  }, [activeSeriesConfigs]);
+
+  const monthlyChartRows = useMemo(() => {
+    if (monthlyMonths.length === 0) {
+      return [];
+    }
+    return monthlyMonths.map((month, monthIndex) => {
+      const row: Record<string, string | number> = {
+        month,
+        monthLabel: formatMonthLabel(month),
+      };
+      for (const cfg of departmentConfigs) {
+        const point = cfg.series.points[monthIndex];
+        row[cfg.valueKey] = point?.usageValueVnd ?? 0;
+        row[cfg.countKey] = point?.catalogCount ?? 0;
+      }
+      return row;
+    });
+  }, [monthlyMonths, departmentConfigs]);
+
+  const isTop5Selected = useMemo(
+    () =>
+      activeDepartmentSet.size === defaultTop5Departments.length &&
+      defaultTop5Departments.every((dept) => activeDepartmentSet.has(dept)),
+    [activeDepartmentSet, defaultTop5Departments],
+  );
+
+  const isAllSelected = useMemo(
+    () =>
+      monthlyDepartments.length > 0 &&
+      activeDepartmentSet.size === monthlyDepartments.length,
+    [activeDepartmentSet, monthlyDepartments],
+  );
+
+  const showDirectLabels =
+    activeSeriesConfigs.length >= 1 && activeSeriesConfigs.length <= 2;
+
+  function toggleDepartment(department: string) {
+    const next = new Set(activeDepartmentSet);
+    if (next.has(department)) {
+      next.delete(department);
+    } else {
+      next.add(department);
+    }
+    setSelectionState({
+      signature: datasetSignature,
+      selected: Array.from(next),
+    });
+  }
+
+  function selectTop5Departments() {
+    setSelectionState({
+      signature: datasetSignature,
+      selected: defaultTop5Departments,
+    });
+  }
+
+  function selectAllDepartments() {
+    setSelectionState({
+      signature: datasetSignature,
+      selected: monthlyDepartments.map((d) => d.department),
+    });
+  }
+
+  function clearAllDepartments() {
+    setSelectionState({
+      signature: datasetSignature,
+      selected: [],
+    });
+  }
+
   return (
     <TooltipProvider delay={0}>
       <div className="flex flex-col gap-4">
+        {monthlyDepartmentUsage ? (
+          <Card className="shadow-xs">
+            <CardHeader className="pb-2">
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <CardTitle className="text-base">
+                    Tiêu thụ từng Khoa/Phòng theo từng tháng (Kho Chính —
+                    XuatKho)
+                  </CardTitle>
+                  <CardDescription>
+                    {monthlyDepartmentUsage.mainSourceStatus === 'OK'
+                      ? `Tổng tiêu thụ kỳ lọc: ${formatVnCurrency(monthlyDepartmentUsage.totalUsageVnd)} · ${formatVnNumber(monthlyDepartmentUsage.totalCatalogCount)} danh mục (Mã VT duy nhất)`
+                      : 'Biểu đồ đa tuyến theo dõi số tiền và số danh mục xuất sử dụng của từng Khoa/Phòng'}
+                  </CardDescription>
+                </div>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label="Thông tin nguồn dữ liệu biểu đồ tiêu thụ theo tháng"
+                      />
+                    }
+                  >
+                    <InfoIcon />
+                  </TooltipTrigger>
+                  <TooltipContent
+                    side="left"
+                    className="max-w-sm text-left leading-relaxed"
+                  >
+                    <div className="flex flex-col gap-1">
+                      <span className="font-medium">
+                        Nguồn dữ liệu biểu đồ tiêu thụ Khoa/Phòng theo tháng
+                      </span>
+                      <span>
+                        • Sheet <strong>XuatKho</strong> (Kho Chính), đã loại
+                        trừ <strong>Kho lẻ tây y</strong> và{' '}
+                        <strong>Kho lẻ nội trú</strong>.
+                      </span>
+                      <span>
+                        • Cột đọc: <strong>Ngày sử dụng</strong>,{' '}
+                        <strong>Khoa phòng</strong>,{' '}
+                        <strong>ID VT (Mã VT)</strong>,{' '}
+                        <strong>Giá trị sử dụng</strong>.
+                      </span>
+                      <span>
+                        • Công thức: Nhóm theo (Khoa, tháng MM/YYYY); Số tiền =
+                        SUM(Giá trị sử dụng); Số danh mục = số Mã VT duy nhất
+                        sau chuẩn hóa.
+                      </span>
+                    </div>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-4">
+              <Alert>
+                <InfoIcon />
+                <AlertTitle>
+                  Phạm vi số liệu Kho Chính (XuatKho)
+                </AlertTitle>
+                <AlertDescription>
+                  Dữ liệu chỉ tổng hợp từ sheet <strong>XuatKho</strong> (Kho
+                  Chính), đã loại trừ <strong>Luân chuyển nội bộ Kho Lẻ</strong>{' '}
+                  (<strong>Kho lẻ tây y</strong>,{' '}
+                  <strong>Kho lẻ nội trú</strong>) và chuẩn hóa tên Khoa/Phòng
+                  rút gọn.
+                </AlertDescription>
+              </Alert>
+
+              {monthlyDepartmentUsage.mainSourceStatus === 'NOT_CONFIGURED' ? (
+                <div className="flex h-[200px] items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
+                  Chưa cấu hình spreadsheet Kho Chính (XuatKho) trong Cài đặt.
+                </div>
+              ) : monthlyDepartmentUsage.mainSourceStatus ===
+                'PERMISSION_DENIED' ? (
+                <div className="flex h-[200px] items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
+                  Tài khoản Google hiện tại chưa có quyền đọc spreadsheet Kho
+                  Chính (XuatKho).
+                </div>
+              ) : monthlyMonths.length === 0 ||
+                monthlyDepartments.length === 0 ? (
+                <div className="flex h-[200px] items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
+                  Chưa có phát sinh xuất sử dụng theo Khoa/Phòng trong khoảng
+                  thời gian đang chọn.
+                </div>
+              ) : (
+                <div className="flex flex-col gap-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-medium text-muted-foreground">
+                        Chọn Khoa/Phòng ({activeSeriesConfigs.length}/
+                        {monthlyDepartments.length}):
+                      </span>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant={isTop5Selected ? 'default' : 'outline'}
+                        onClick={selectTop5Departments}
+                      >
+                        Top 5
+                      </Button>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant={isAllSelected ? 'default' : 'outline'}
+                        onClick={selectAllDepartments}
+                      >
+                        Tất cả
+                      </Button>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="ghost"
+                        disabled={activeSeriesConfigs.length === 0}
+                        onClick={clearAllDepartments}
+                      >
+                        Bỏ chọn
+                      </Button>
+                    </div>
+                    {showDirectLabels ? (
+                      <Badge variant="secondary">
+                        Đang hiển thị nhãn số trực tiếp trên điểm
+                      </Badge>
+                    ) : null}
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {departmentConfigs.map((cfg) => {
+                      const isSelected = activeDepartmentSet.has(
+                        cfg.series.department,
+                      );
+                      return (
+                        <Button
+                          key={cfg.series.department}
+                          type="button"
+                          size="xs"
+                          variant={isSelected ? 'secondary' : 'outline'}
+                          aria-pressed={isSelected}
+                          onClick={() =>
+                            toggleDepartment(cfg.series.department)
+                          }
+                        >
+                          <span
+                            className="size-2 shrink-0 rounded-full"
+                            style={{
+                              backgroundColor: isSelected
+                                ? cfg.color
+                                : 'var(--muted-foreground)',
+                            }}
+                          />
+                          <span>{cfg.series.department}</span>
+                        </Button>
+                      );
+                    })}
+                  </div>
+
+                  {activeSeriesConfigs.length === 0 ? (
+                    <div className="flex h-[240px] items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
+                      Chọn ít nhất một Khoa/Phòng để hiển thị biểu đồ đường và
+                      bảng số liệu.
+                    </div>
+                  ) : (
+                    <>
+                      <div
+                        data-direct-labels={
+                          showDirectLabels ? 'true' : 'false'
+                        }
+                      >
+                        <ChartContainer
+                          config={monthlyChartConfig}
+                          className="h-[280px] w-full"
+                        >
+                          <LineChart
+                            data={monthlyChartRows}
+                            margin={{
+                              top: showDirectLabels ? 24 : 12,
+                              right: 16,
+                              left: 0,
+                              bottom: 0,
+                            }}
+                          >
+                            <CartesianGrid
+                              vertical={false}
+                              strokeDasharray="3 3"
+                            />
+                            <XAxis
+                              dataKey="monthLabel"
+                              tickLine={false}
+                              axisLine={false}
+                              tickMargin={8}
+                            />
+                            <YAxis
+                              tickLine={false}
+                              axisLine={false}
+                              tickFormatter={(val) =>
+                                formatCompactVndTick(Number(val))
+                              }
+                            />
+                            <ChartTooltip
+                              content={
+                                <MonthlyDeptTooltipContent
+                                  entries={activeSeriesConfigs.map((cfg) => ({
+                                    department: cfg.series.department,
+                                    color: cfg.color,
+                                    valueKey: cfg.valueKey,
+                                    countKey: cfg.countKey,
+                                  }))}
+                                />
+                              }
+                            />
+                            {activeSeriesConfigs.map((cfg) => (
+                              <Line
+                                key={cfg.valueKey}
+                                type="monotone"
+                                dataKey={cfg.valueKey}
+                                name={cfg.series.department}
+                                stroke={cfg.color}
+                                strokeWidth={2}
+                                dot={{ r: 3.5, fill: cfg.color }}
+                                activeDot={{ r: 5 }}
+                              >
+                                {showDirectLabels ? (
+                                  <LabelList
+                                    dataKey={cfg.valueKey}
+                                    position="top"
+                                    content={(props) => {
+                                      const x = Number(props.x ?? 0);
+                                      const y = Number(props.y ?? 0);
+                                      const index =
+                                        typeof props.index === 'number'
+                                          ? props.index
+                                          : -1;
+                                      const row =
+                                        index >= 0
+                                          ? monthlyChartRows[index]
+                                          : undefined;
+                                      const count = row
+                                        ? Number(row[cfg.countKey] ?? 0)
+                                        : 0;
+                                      const vnd = Number(props.value ?? 0);
+                                      if (
+                                        !Number.isFinite(x) ||
+                                        !Number.isFinite(y)
+                                      ) {
+                                        return null;
+                                      }
+                                      return (
+                                        <text
+                                          x={x}
+                                          y={y - 10}
+                                          textAnchor="middle"
+                                          className="fill-foreground text-[10px] font-medium"
+                                        >
+                                          {`${formatCompactVndTick(vnd)} · ${formatVnNumber(count)} DM`}
+                                        </text>
+                                      );
+                                    }}
+                                  />
+                                ) : null}
+                              </Line>
+                            ))}
+                          </LineChart>
+                        </ChartContainer>
+                      </div>
+
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Khoa/Phòng</TableHead>
+                            {monthlyMonths.map((month) => (
+                              <TableHead key={month} className="text-right">
+                                {formatMonthLabel(month)}
+                              </TableHead>
+                            ))}
+                            <TableHead className="text-right">
+                              Tổng kỳ
+                            </TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {activeSeriesConfigs.map((cfg) => (
+                            <TableRow key={cfg.series.department}>
+                              <TableCell className="font-medium">
+                                <div className="flex items-center gap-2">
+                                  <span
+                                    className="size-2 shrink-0 rounded-full"
+                                    style={{ backgroundColor: cfg.color }}
+                                  />
+                                  <span>{cfg.series.department}</span>
+                                </div>
+                              </TableCell>
+                              {cfg.series.points.map((point) => (
+                                <TableCell
+                                  key={`${cfg.series.department}-${point.month}`}
+                                  className="text-right tabular-nums"
+                                >
+                                  <div className="flex flex-col items-end">
+                                    <span className="font-medium">
+                                      {formatVnCurrency(point.usageValueVnd)}
+                                    </span>
+                                    <span className="text-xs text-muted-foreground">
+                                      {formatVnNumber(point.catalogCount)} danh
+                                      mục
+                                    </span>
+                                  </div>
+                                </TableCell>
+                              ))}
+                              <TableCell className="text-right tabular-nums">
+                                <div className="flex flex-col items-end">
+                                  <span className="font-semibold">
+                                    {formatVnCurrency(
+                                      cfg.series.totalUsageValueVnd,
+                                    )}
+                                  </span>
+                                  <span className="text-xs text-muted-foreground">
+                                    {formatVnNumber(
+                                      cfg.series.totalCatalogCount,
+                                    )}{' '}
+                                    danh mục
+                                  </span>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </>
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        ) : null}
         {/* Legacy BAO_CAO_TOAN_VIEN charts (commented out per dashboard redesign):
         {reportOk ? (
           <>

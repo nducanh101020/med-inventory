@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildCrossDepartmentUsage,
+  buildMonthlyDepartmentUsage,
   parseHospitalReportGrid,
 } from './dashboard.parser';
 
@@ -367,5 +368,125 @@ describe('dashboard.parser', () => {
         totalUsageValueVnd: 100_000,
       },
     ]);
+  });
+
+  it('aggregates monthly department usage from XuatKho with distinct Mã VT, excluding Kho lẻ*, normalizing departments, and zero-filling months', () => {
+    const mainOutboundGrid: string[][] = [
+      [
+        'STT',
+        'Ngày sử dụng',
+        'Số phiếu',
+        'ID VT',
+        'Tên vật tư / hóa chất',
+        'Loại vật tư',
+        'Khoa phòng',
+        'Đơn vị tính',
+        'Số lượng sử dụng',
+        'Đơn giá',
+        'Giá trị sử dụng',
+        'Ghi chú',
+      ],
+      // Internal transfers to Kho lẻ -> excluded
+      ['1', '05/10/2026', 'PX01', 'DAY056', 'Dây truyền', '', 'Kho lẻ tây y', 'Cái', '10', '1.000', '10.000', ''],
+      ['2', '12/11/2026', 'PX02', 'BỘ 001', 'Bộ tiểu phẫu', '', 'Kho lẻ nội trú', 'Bộ', '2', '25.000', '50.000', ''],
+      // Missing/invalid date -> skipped
+      ['3', '', 'PX03', 'FLU009', 'Fluorocell', '', 'Khoa Xét nghiệm', 'Hộp', '1', '100.000', '100.000', ''],
+      // Khoa Sản ("Sản" + "Khoa Sản") in 2026-10: repeated maVt with case/whitespace differences -> 2 distinct codes
+      ['4', '02/10/2026', 'PX04', ' flu009 ', 'Fluorocell', '', 'Sản', 'Hộp', '1', '30.000', '30.000', ''],
+      ['5', '18/10/2026', 'PX05', 'FLU009', 'Fluorocell', '', 'Khoa Sản', 'Hộp', '1', '20.000', '20.000', ''],
+      ['6', '25/10/2026', 'PX06', 'day056', 'Dây truyền', '', 'Sản', 'Cái', '5', '2.000', '10.000', ''],
+      // Khoa Sản in 2026-12: 1 distinct code (same DAY056 as Oct, so totalCatalogCount across range = 2!)
+      ['7', '04/12/2026', 'PX07', 'DAY056', 'Dây truyền', '', 'Khoa Sản', 'Cái', '10', '4.000', '40.000', ''],
+      // Khoa Xét nghiệm in 2026-11: higher total value -> ranked 1st, zero-filled for 2026-10 & 2026-12
+      ['8', '09/11/2026', 'PX08', 'HC001', 'Hóa chất A', '', 'Khoa Xét nghiệm', 'Hộp', '2', '100.000', '200.000', ''],
+      // Khoa Nhi ("Nhi") in 2026-10: smaller value -> ranked 3rd
+      ['9', '15/10/2026', 'PX09', 'VT002', 'Bơm tiêm', '', 'Nhi', 'Cái', '10', '1.500', '15.000', ''],
+    ];
+
+    const summary = buildMonthlyDepartmentUsage(mainOutboundGrid, {
+      mainSourceStatus: 'OK',
+    });
+
+    expect(summary.mainSourceStatus).toBe('OK');
+    expect(summary.months).toEqual(['2026-10', '2026-11', '2026-12']);
+    expect(summary.totalUsageVnd).toBe(315_000);
+    expect(summary.totalCatalogCount).toBe(4); // FLU009, DAY056, HC001, VT002
+    expect(summary.departments).toEqual([
+      {
+        department: 'Khoa Xét nghiệm',
+        totalUsageValueVnd: 200_000,
+        totalCatalogCount: 1,
+        points: [
+          { month: '2026-10', usageValueVnd: 0, catalogCount: 0 },
+          { month: '2026-11', usageValueVnd: 200_000, catalogCount: 1 },
+          { month: '2026-12', usageValueVnd: 0, catalogCount: 0 },
+        ],
+      },
+      {
+        department: 'Khoa Sản',
+        totalUsageValueVnd: 100_000,
+        totalCatalogCount: 2,
+        points: [
+          { month: '2026-10', usageValueVnd: 60_000, catalogCount: 2 },
+          { month: '2026-11', usageValueVnd: 0, catalogCount: 0 },
+          { month: '2026-12', usageValueVnd: 40_000, catalogCount: 1 },
+        ],
+      },
+      {
+        department: 'Khoa Nhi',
+        totalUsageValueVnd: 15_000,
+        totalCatalogCount: 1,
+        points: [
+          { month: '2026-10', usageValueVnd: 15_000, catalogCount: 1 },
+          { month: '2026-11', usageValueVnd: 0, catalogCount: 0 },
+          { month: '2026-12', usageValueVnd: 0, catalogCount: 0 },
+        ],
+      },
+    ]);
+  });
+
+  it('filters monthly department usage by date range and handles PERMISSION_DENIED / NOT_CONFIGURED gracefully', () => {
+    const mainOutboundGrid: string[][] = [
+      ['STT', 'Ngày sử dụng', 'Số phiếu', 'ID VT', 'Tên', 'Loại', 'Khoa phòng', 'ĐVT', 'SL', 'Đơn giá', 'Giá trị sử dụng'],
+      ['1', '15/10/2026', 'PX01', 'A1', 'Vật tư A', '', 'Khoa Nội', 'Cái', '1', '10.000', '10.000'],
+      ['2', '15/11/2026', 'PX02', 'A2', 'Vật tư B', '', 'Khoa Nội', 'Cái', '1', '20.000', '20.000'],
+    ];
+
+    const filtered = buildMonthlyDepartmentUsage(mainOutboundGrid, {
+      range: { from: '2026-11-01', to: '2026-11-30' },
+      mainSourceStatus: 'OK',
+    });
+
+    expect(filtered.months).toEqual(['2026-11']);
+    expect(filtered.totalUsageVnd).toBe(20_000);
+    expect(filtered.totalCatalogCount).toBe(1);
+    expect(filtered.departments).toHaveLength(1);
+    expect(filtered.departments[0]?.points).toEqual([
+      { month: '2026-11', usageValueVnd: 20_000, catalogCount: 1 },
+    ]);
+
+    expect(
+      buildMonthlyDepartmentUsage(mainOutboundGrid, {
+        mainSourceStatus: 'PERMISSION_DENIED',
+      }),
+    ).toEqual({
+      months: [],
+      departments: [],
+      totalUsageVnd: 0,
+      totalCatalogCount: 0,
+      mainSourceStatus: 'PERMISSION_DENIED',
+    });
+
+    expect(
+      buildMonthlyDepartmentUsage([], {
+        mainSourceStatus: 'NOT_CONFIGURED',
+      }),
+    ).toEqual({
+      months: [],
+      departments: [],
+      totalUsageVnd: 0,
+      totalCatalogCount: 0,
+      mainSourceStatus: 'NOT_CONFIGURED',
+    });
   });
 });

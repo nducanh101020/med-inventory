@@ -77,6 +77,22 @@ const dashboardOverviewFixture: DashboardOverviewResponse = {
     mainSourceStatus: 'OK',
     retailSourceStatus: 'OK',
   },
+  monthlyDepartmentUsage: {
+    months: ['2026-11'],
+    departments: [
+      {
+        department: 'Khoa Nội',
+        totalUsageValueVnd: 1_000_000,
+        totalCatalogCount: 2,
+        points: [
+          { month: '2026-11', usageValueVnd: 1_000_000, catalogCount: 2 },
+        ],
+      },
+    ],
+    totalUsageVnd: 1_000_000,
+    totalCatalogCount: 2,
+    mainSourceStatus: 'OK',
+  },
   meta: {
     cachedAt: '2026-12-22T00:00:00.000Z',
     retailSpreadsheetId: 'sheet-retail-1',

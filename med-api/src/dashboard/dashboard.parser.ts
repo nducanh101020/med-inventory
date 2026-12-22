@@ -2,6 +2,7 @@ import { parseXuatKhoRows } from '../main-warehouse/main-warehouse.parser';
 import { parseRetailHistoryRows } from '../retail-warehouse/retail-warehouse.parser';
 import type { RetailDateRange } from '../retail-warehouse/retail-warehouse.types';
 import {
+  normalizeCodeKey,
   parseIsoOrVnDate,
   parseVnNumber,
   resolveHeaderIndex,
@@ -18,6 +19,8 @@ import type {
   HospitalReportItemRank,
   HospitalReportSection,
   HospitalReportTotals,
+  MonthlyDepartmentSeries,
+  MonthlyDepartmentUsageSummary,
 } from './dashboard.types';
 
 interface ParsedHospitalItem {
@@ -596,5 +599,119 @@ export function buildCrossDepartmentUsage(
     totalUsageVnd: roundVnd(totalMainUsageVnd + totalRetailUsageVnd),
     mainSourceStatus: options.mainSourceStatus,
     retailSourceStatus: options.retailSourceStatus,
+  };
+}
+
+/**
+ * Aggregates Main Warehouse (`XuatKho`) dispatches per normalized department and
+ * month (`YYYY-MM`), excluding internal transfers to `Kho lẻ*` and counting
+ * distinct normalized `Mã VT` codes alongside `SUM(Giá trị sử dụng)`.
+ */
+export function buildMonthlyDepartmentUsage(
+  mainOutboundGrid: string[][],
+  options: {
+    range?: RetailDateRange;
+    mainSourceStatus: CrossSourceStatus;
+  },
+): MonthlyDepartmentUsageSummary {
+  if (options.mainSourceStatus !== 'OK') {
+    return {
+      months: [],
+      departments: [],
+      totalUsageVnd: 0,
+      totalCatalogCount: 0,
+      mainSourceStatus: options.mainSourceStatus,
+    };
+  }
+
+  const monthSet = new Set<string>();
+  const globalCatalog = new Set<string>();
+  const deptAcc = new Map<
+    string,
+    {
+      totalUsage: number;
+      catalogKeys: Set<string>;
+      byMonth: Map<string, { usage: number; catalogKeys: Set<string> }>;
+    }
+  >();
+
+  let totalUsage = 0;
+
+  for (const entry of parseXuatKhoRows(mainOutboundGrid)) {
+    if (!entry.date || !isWithinRange(entry.date, options.range)) {
+      continue;
+    }
+    if (isInternalRetailTransferDepartment(entry.department)) {
+      continue;
+    }
+
+    const month = entry.date.slice(0, 7);
+    const dept = normalizeDepartmentDisplay(entry.department);
+    const codeKey = normalizeCodeKey(entry.maVt);
+    const value = entry.totalValueVnd ?? 0;
+
+    monthSet.add(month);
+    totalUsage += value;
+    if (codeKey) {
+      globalCatalog.add(codeKey);
+    }
+
+    let deptBucket = deptAcc.get(dept);
+    if (!deptBucket) {
+      deptBucket = {
+        totalUsage: 0,
+        catalogKeys: new Set<string>(),
+        byMonth: new Map(),
+      };
+      deptAcc.set(dept, deptBucket);
+    }
+
+    deptBucket.totalUsage += value;
+    if (codeKey) {
+      deptBucket.catalogKeys.add(codeKey);
+    }
+
+    let monthBucket = deptBucket.byMonth.get(month);
+    if (!monthBucket) {
+      monthBucket = { usage: 0, catalogKeys: new Set<string>() };
+      deptBucket.byMonth.set(month, monthBucket);
+    }
+    monthBucket.usage += value;
+    if (codeKey) {
+      monthBucket.catalogKeys.add(codeKey);
+    }
+  }
+
+  const months = Array.from(monthSet).sort((a, b) => a.localeCompare(b));
+  const departments: MonthlyDepartmentSeries[] = Array.from(deptAcc.entries())
+    .map(([department, d]) => ({
+      department,
+      totalUsageValueVnd: roundVnd(d.totalUsage),
+      totalCatalogCount: d.catalogKeys.size,
+      points: months.map((month) => {
+        const monthBucket = d.byMonth.get(month);
+        return {
+          month,
+          usageValueVnd: roundVnd(monthBucket?.usage ?? 0),
+          catalogCount: monthBucket?.catalogKeys.size ?? 0,
+        };
+      }),
+    }))
+    .filter(
+      (row) => row.totalUsageValueVnd > 0 || row.totalCatalogCount > 0,
+    )
+    .sort(
+      (a, b) =>
+        b.totalUsageValueVnd - a.totalUsageValueVnd ||
+        b.totalCatalogCount - a.totalCatalogCount ||
+        a.department.localeCompare(b.department, 'vi'),
+    );
+
+  return {
+    months,
+    departments,
+    totalUsageVnd: roundVnd(totalUsage),
+    totalCatalogCount: globalCatalog.size,
+    mainSourceStatus: options.mainSourceStatus,
   };
 }

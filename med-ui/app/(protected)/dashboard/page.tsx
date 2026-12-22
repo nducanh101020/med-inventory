@@ -410,6 +410,7 @@ export default function DashboardPage() {
       <DashboardOverviewCharts
         hospitalReport={overview.data?.hospitalReport}
         crossDepartmentUsage={overview.data?.crossDepartmentUsage}
+        monthlyDepartmentUsage={overview.data?.monthlyDepartmentUsage}
       />
 
       {/* Legacy "So sánh quy mô giá trị các phân hệ (VNĐ)" bar chart (commented out)
