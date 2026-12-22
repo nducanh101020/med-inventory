@@ -1,8 +1,5 @@
 import { CacheModule } from '@nestjs/cache-manager';
-import {
-  ServiceUnavailableException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { UnauthorizedException } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { GOOGLE_TOKEN_VERIFIER } from '../auth/google-token-verifier.port';
@@ -154,16 +151,29 @@ describe('RetailWarehouseService', () => {
     };
   }
 
-  it('throws ServiceUnavailableException when SPREADSHEET_RETAIL_ID is not configured', async () => {
+  it('returns NOT_CONFIGURED cleanly without calling Sheets when SPREADSHEET_RETAIL_ID is empty', async () => {
+    const fetchSheetRanges = vi.fn();
     const sheetFeed: SheetFeedPort = {
-      fetchSheetRanges: vi.fn(),
+      fetchSheetRanges,
       checkAccess: vi.fn(),
     };
     const { moduleRef, service } = await buildService(sheetFeed, '');
 
-    await expect(service.getRetailWarehouse(user)).rejects.toThrow(
-      ServiceUnavailableException,
-    );
+    const listRes = await service.getRetailWarehouse(user);
+    expect(listRes).toMatchObject({
+      status: 'NOT_CONFIGURED',
+      spreadsheetId: '',
+      screen: 'retail-warehouse',
+    });
+
+    const historyRes = await service.getItemHistory(user, 'BOM049');
+    expect(historyRes).toMatchObject({
+      status: 'NOT_CONFIGURED',
+      spreadsheetId: '',
+      screen: 'retail-warehouse',
+    });
+    expect(fetchSheetRanges).not.toHaveBeenCalled();
+
     await moduleRef.close();
   });
 

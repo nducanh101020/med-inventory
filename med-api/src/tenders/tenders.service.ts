@@ -1,8 +1,4 @@
-import {
-  Inject,
-  Injectable,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { AuthenticatedUser } from '../auth/authenticated-user.interface';
 import { TokenSessionService } from '../auth/token-session.service';
 import {
@@ -58,7 +54,8 @@ export class TendersService {
       spreadsheetId,
       contractsRange,
       itemsRange,
-      missingEnvMessage: 'SPREADSHEET_TENDERS_ID is not configured',
+      notConfiguredMessage:
+        'Chưa cấu hình Google Sheet Thầu & Tiếp Liệu (VTTH). Vui lòng thiết lập trong /settings.',
       deniedMessage:
         'Bạn chưa được cấp quyền xem Google Sheet Thầu & Tiếp Liệu.',
       buildDataset: buildTendersDataset,
@@ -81,7 +78,8 @@ export class TendersService {
       spreadsheetId,
       contractsRange,
       itemsRange,
-      missingEnvMessage: 'SPREADSHEET_CHEMICAL_TENDERS_ID is not configured',
+      notConfiguredMessage:
+        'Chưa cấu hình Google Sheet Hóa chất xét nghiệm (HCXN). Vui lòng thiết lập trong /settings.',
       deniedMessage:
         'Bạn chưa được cấp quyền xem Google Sheet Hóa chất xét nghiệm (HCXN).',
       buildDataset: buildChemicalTendersDataset,
@@ -96,12 +94,17 @@ export class TendersService {
     spreadsheetId: string;
     contractsRange: string;
     itemsRange: string;
-    missingEnvMessage: string;
+    notConfiguredMessage: string;
     deniedMessage: string;
     buildDataset: typeof buildTendersDataset;
   }): Promise<TendersResponse> {
     if (!options.spreadsheetId) {
-      throw new ServiceUnavailableException(options.missingEnvMessage);
+      return {
+        status: 'NOT_CONFIGURED',
+        spreadsheetId: '',
+        screen: options.screen,
+        message: options.notConfiguredMessage,
+      };
     }
 
     const cacheKey = `${options.cachePrefix}:${options.spreadsheetId}:${options.contractsRange}|${options.itemsRange}`;

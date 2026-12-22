@@ -1,8 +1,5 @@
 import { CacheModule } from '@nestjs/cache-manager';
-import {
-  ServiceUnavailableException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { UnauthorizedException } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { GOOGLE_TOKEN_VERIFIER } from '../auth/google-token-verifier.port';
@@ -57,16 +54,22 @@ describe('TendersService', () => {
     };
   }
 
-  it('throws ServiceUnavailableException when SPREADSHEET_TENDERS_ID is not configured', async () => {
+  it('returns NOT_CONFIGURED cleanly without calling Sheets when SPREADSHEET_TENDERS_ID is empty', async () => {
+    const fetchSheetRanges = vi.fn();
     const sheetFeed: SheetFeedPort = {
-      fetchSheetRanges: vi.fn(),
+      fetchSheetRanges,
       checkAccess: vi.fn(),
     };
     const { moduleRef, service } = await buildService(sheetFeed, '');
 
-    await expect(service.getTenders(user)).rejects.toThrow(
-      ServiceUnavailableException,
-    );
+    const res = await service.getTenders(user);
+    expect(res).toMatchObject({
+      status: 'NOT_CONFIGURED',
+      spreadsheetId: '',
+      screen: 'tenders',
+    });
+    expect(fetchSheetRanges).not.toHaveBeenCalled();
+
     await moduleRef.close();
   });
 
@@ -117,16 +120,22 @@ describe('TendersService', () => {
     await moduleRef.close();
   });
 
-  it('throws ServiceUnavailableException when SPREADSHEET_CHEMICAL_TENDERS_ID is not configured', async () => {
+  it('returns NOT_CONFIGURED cleanly without calling Sheets when SPREADSHEET_CHEMICAL_TENDERS_ID is empty', async () => {
+    const fetchSheetRanges = vi.fn();
     const sheetFeed: SheetFeedPort = {
-      fetchSheetRanges: vi.fn(),
+      fetchSheetRanges,
       checkAccess: vi.fn(),
     };
     const { moduleRef, service } = await buildService(sheetFeed, 't-id', '');
 
-    await expect(service.getChemicalTenders(user)).rejects.toThrow(
-      ServiceUnavailableException,
-    );
+    const res = await service.getChemicalTenders(user);
+    expect(res).toMatchObject({
+      status: 'NOT_CONFIGURED',
+      spreadsheetId: '',
+      screen: 'chemical-tenders',
+    });
+    expect(fetchSheetRanges).not.toHaveBeenCalled();
+
     await moduleRef.close();
   });
 

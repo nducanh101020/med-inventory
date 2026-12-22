@@ -117,6 +117,12 @@ export type MainWarehouseResponse =
       spreadsheetId: string;
       screen: 'main-warehouse';
       message: string;
+    }
+  | {
+      status: 'NOT_CONFIGURED';
+      spreadsheetId: string;
+      screen: 'main-warehouse';
+      message: string;
     };
 
 export type MainHistoryResponse =
@@ -137,6 +143,12 @@ export type MainHistoryResponse =
     }
   | {
       status: 'PERMISSION_DENIED';
+      spreadsheetId: string;
+      screen: 'main-warehouse';
+      message: string;
+    }
+  | {
+      status: 'NOT_CONFIGURED';
       spreadsheetId: string;
       screen: 'main-warehouse';
       message: string;

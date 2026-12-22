@@ -284,4 +284,29 @@ describe('/tenders/chemicals HCXN screen end-to-end behavior', () => {
     expect(indexOf('đơn vị tính')).toBeGreaterThan(indexOf('tên thương mại'));
     expect(indexOf('đơn giá')).toBeGreaterThan(indexOf('đơn vị tính'));
   });
+
+  it('renders clean NOT_CONFIGURED notice when HCXN tenders sheet is not configured', async () => {
+    globalThis.fetch = vi.fn<typeof fetch>(async () =>
+      new Response(
+        JSON.stringify({
+          status: 'NOT_CONFIGURED',
+          spreadsheetId: '',
+          screen: 'chemical-tenders',
+          message: 'Chưa cấu hình Google Sheet Hóa chất xét nghiệm (HCXN).',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    renderChemicalsPage();
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Chưa cấu hình nguồn dữ liệu Quản Lý Hóa Chất Xét Nghiệm/i),
+      ).toBeInTheDocument();
+    });
+    expect(
+      screen.getByText('Chưa cấu hình Google Sheet Hóa chất xét nghiệm (HCXN).'),
+    ).toBeInTheDocument();
+  });
 });

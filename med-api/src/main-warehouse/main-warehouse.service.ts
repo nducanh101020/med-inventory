@@ -1,9 +1,4 @@
-import {
-  Inject,
-  Injectable,
-  Logger,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { AuthenticatedUser } from '../auth/authenticated-user.interface';
 import { TokenSessionService } from '../auth/token-session.service';
 import {
@@ -81,13 +76,16 @@ export class MainWarehouseService {
     user: AuthenticatedUser,
     options: MainWarehouseOptions = {},
   ): Promise<MainWarehouseResponse> {
-    const { spreadsheetId, summaryDate, catalogTabName, snapshot } =
-      await this.loadRawSnapshot(user, options.refresh ?? false);
+    const loaded = await this.loadRawSnapshot(
+      user,
+      options.refresh ?? false,
+    );
 
-    if (snapshot === null) {
-      return this.buildPermissionDenied(spreadsheetId);
+    if (loaded.status !== 'OK') {
+      return loaded.errorResponse;
     }
 
+    const { spreadsheetId, summaryDate, catalogTabName, snapshot } = loaded;
     const dataset = buildMainWarehouseDataset(
       snapshot.tongHopGrid,
       snapshot.nhapKhoGrid,
@@ -110,13 +108,16 @@ export class MainWarehouseService {
     maVt: string,
     options: MainHistoryOptions = {},
   ): Promise<MainHistoryResponse> {
-    const { spreadsheetId, summaryDate, catalogTabName, snapshot } =
-      await this.loadRawSnapshot(user, options.refresh ?? false);
+    const loaded = await this.loadRawSnapshot(
+      user,
+      options.refresh ?? false,
+    );
 
-    if (snapshot === null) {
-      return this.buildPermissionDenied(spreadsheetId);
+    if (loaded.status !== 'OK') {
+      return loaded.errorResponse;
     }
 
+    const { spreadsheetId, summaryDate, catalogTabName, snapshot } = loaded;
     const filter: MainHistoryFilter = {
       from: options.from,
       to: options.to,
@@ -149,12 +150,24 @@ export class MainWarehouseService {
   private async loadRawSnapshot(
     user: AuthenticatedUser,
     refresh: boolean,
-  ): Promise<{
-    spreadsheetId: string;
-    summaryDate: string;
-    catalogTabName: string;
-    snapshot: CachedMainSnapshot | null;
-  }> {
+  ): Promise<
+    | {
+        status: 'OK';
+        spreadsheetId: string;
+        summaryDate: string;
+        catalogTabName: string;
+        snapshot: CachedMainSnapshot;
+      }
+    | {
+        status: 'UNAVAILABLE';
+        errorResponse: {
+          status: 'PERMISSION_DENIED' | 'NOT_CONFIGURED';
+          spreadsheetId: string;
+          screen: 'main-warehouse';
+          message: string;
+        };
+      }
+  > {
     const settings = await this.sheetConfig.getSettings();
     const {
       spreadsheetId,
@@ -170,9 +183,16 @@ export class MainWarehouseService {
     const summaryDate = settings.summaryDate;
 
     if (!spreadsheetId) {
-      throw new ServiceUnavailableException(
-        'SPREADSHEET_MAIN_ID is not configured',
-      );
+      return {
+        status: 'UNAVAILABLE',
+        errorResponse: {
+          status: 'NOT_CONFIGURED',
+          spreadsheetId: '',
+          screen: 'main-warehouse',
+          message:
+            'Chưa cấu hình Google Sheet Kho Chính. Vui lòng thiết lập trong /settings.',
+        },
+      };
     }
 
     const coreRanges = [summaryRange, inboundRange, outboundRange];
@@ -209,7 +229,14 @@ export class MainWarehouseService {
       { bypassCache: refresh },
     );
 
-    return { spreadsheetId, summaryDate, catalogTabName, snapshot };
+    if (snapshot === null) {
+      return {
+        status: 'UNAVAILABLE',
+        errorResponse: this.buildPermissionDenied(spreadsheetId),
+      };
+    }
+
+    return { status: 'OK', spreadsheetId, summaryDate, catalogTabName, snapshot };
   }
 
   /**

@@ -1,5 +1,18 @@
 import { BadRequestException } from '@nestjs/common';
 import { z } from 'zod';
+import {
+  CHEMICAL_TENDERS_CONTRACTS_RANGE,
+  CHEMICAL_TENDERS_ITEMS_RANGE,
+  MAIN_CATALOG_RANGE,
+  MAIN_INBOUND_RANGE,
+  MAIN_OUTBOUND_RANGE,
+  MAIN_SUMMARY_RANGE,
+  RETAIL_HISTORY_RANGE,
+  RETAIL_HOSPITAL_REPORT_RANGE,
+  RETAIL_SUMMARY_RANGE,
+  TENDERS_CONTRACTS_RANGE,
+  TENDERS_ITEMS_RANGE,
+} from './sheet-config.constants';
 
 const GOOGLE_SHEETS_URL_PATTERN =
   /^https?:\/\/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9-_]+)(?:[/?#].*)?$/i;
@@ -73,22 +86,6 @@ const isoDateSchema = z
     message: 'summaryDate must be a valid YYYY-MM-DD date',
   });
 
-const linkOrIdSchema = z
-  .string()
-  .trim()
-  .min(1, 'Spreadsheet link or ID is required')
-  .transform((value, ctx) => {
-    try {
-      return parseSpreadsheetInput(value);
-    } catch (err) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: err instanceof Error ? err.message : 'Invalid spreadsheet link',
-      });
-      return z.NEVER;
-    }
-  });
-
 const optionalLinkOrIdSchema = z
   .string()
   .trim()
@@ -107,11 +104,13 @@ const optionalLinkOrIdSchema = z
     }
   });
 
-const rangeSchema = z
+const optionalRangeSchema = z
   .string()
   .trim()
-  .min(1, 'Sheet range is required')
   .transform((value, ctx) => {
+    if (!value) {
+      return '';
+    }
     try {
       return normalizeSheetRange(value);
     } catch (err) {
@@ -123,6 +122,32 @@ const rangeSchema = z
     }
   });
 
+/**
+ * Resolves a range field: falls back to `defaultRange` when the module has no
+ * configured spreadsheetId and the range is blank; requires a non-empty range
+ * when a spreadsheetId is provided.
+ */
+function resolveModuleRange(
+  value: string,
+  defaultRange: string,
+  hasSpreadsheet: boolean,
+  fieldName: string,
+  ctx: z.RefinementCtx,
+): string {
+  if (value) {
+    return value;
+  }
+  if (!hasSpreadsheet) {
+    return defaultRange;
+  }
+  ctx.addIssue({
+    code: z.ZodIssueCode.custom,
+    path: [fieldName],
+    message: 'Sheet range is required',
+  });
+  return z.NEVER;
+}
+
 export const updateSheetSettingsSchema = z
   .object({
     summaryDate: isoDateSchema,
@@ -130,35 +155,140 @@ export const updateSheetSettingsSchema = z
       .object({
         retailWarehouse: z
           .object({
-            spreadsheetLinkOrId: linkOrIdSchema,
-            summaryRange: rangeSchema,
-            historyRange: rangeSchema,
-            hospitalReportRange: rangeSchema.optional(),
+            spreadsheetLinkOrId: optionalLinkOrIdSchema,
+            summaryRange: optionalRangeSchema,
+            historyRange: optionalRangeSchema,
+            hospitalReportRange: optionalRangeSchema.optional(),
           })
-          .strict(),
+          .strict()
+          .transform((val, ctx) => {
+            const hasSpreadsheet = Boolean(val.spreadsheetLinkOrId);
+            return {
+              spreadsheetLinkOrId: val.spreadsheetLinkOrId,
+              summaryRange: resolveModuleRange(
+                val.summaryRange,
+                RETAIL_SUMMARY_RANGE,
+                hasSpreadsheet,
+                'summaryRange',
+                ctx,
+              ),
+              historyRange: resolveModuleRange(
+                val.historyRange,
+                RETAIL_HISTORY_RANGE,
+                hasSpreadsheet,
+                'historyRange',
+                ctx,
+              ),
+              ...(val.hospitalReportRange !== undefined
+                ? {
+                    hospitalReportRange: resolveModuleRange(
+                      val.hospitalReportRange,
+                      RETAIL_HOSPITAL_REPORT_RANGE,
+                      hasSpreadsheet,
+                      'hospitalReportRange',
+                      ctx,
+                    ),
+                  }
+                : {}),
+            };
+          }),
         mainWarehouse: z
           .object({
-            spreadsheetLinkOrId: linkOrIdSchema,
-            summaryRange: rangeSchema,
-            inboundRange: rangeSchema,
-            outboundRange: rangeSchema,
-            catalogRange: rangeSchema,
+            spreadsheetLinkOrId: optionalLinkOrIdSchema,
+            summaryRange: optionalRangeSchema,
+            inboundRange: optionalRangeSchema,
+            outboundRange: optionalRangeSchema,
+            catalogRange: optionalRangeSchema,
           })
-          .strict(),
+          .strict()
+          .transform((val, ctx) => {
+            const hasSpreadsheet = Boolean(val.spreadsheetLinkOrId);
+            return {
+              spreadsheetLinkOrId: val.spreadsheetLinkOrId,
+              summaryRange: resolveModuleRange(
+                val.summaryRange,
+                MAIN_SUMMARY_RANGE,
+                hasSpreadsheet,
+                'summaryRange',
+                ctx,
+              ),
+              inboundRange: resolveModuleRange(
+                val.inboundRange,
+                MAIN_INBOUND_RANGE,
+                hasSpreadsheet,
+                'inboundRange',
+                ctx,
+              ),
+              outboundRange: resolveModuleRange(
+                val.outboundRange,
+                MAIN_OUTBOUND_RANGE,
+                hasSpreadsheet,
+                'outboundRange',
+                ctx,
+              ),
+              catalogRange: resolveModuleRange(
+                val.catalogRange,
+                MAIN_CATALOG_RANGE,
+                hasSpreadsheet,
+                'catalogRange',
+                ctx,
+              ),
+            };
+          }),
         tenders: z
           .object({
-            spreadsheetLinkOrId: linkOrIdSchema,
-            contractsRange: rangeSchema,
-            itemsRange: rangeSchema,
+            spreadsheetLinkOrId: optionalLinkOrIdSchema,
+            contractsRange: optionalRangeSchema,
+            itemsRange: optionalRangeSchema,
           })
-          .strict(),
+          .strict()
+          .transform((val, ctx) => {
+            const hasSpreadsheet = Boolean(val.spreadsheetLinkOrId);
+            return {
+              spreadsheetLinkOrId: val.spreadsheetLinkOrId,
+              contractsRange: resolveModuleRange(
+                val.contractsRange,
+                TENDERS_CONTRACTS_RANGE,
+                hasSpreadsheet,
+                'contractsRange',
+                ctx,
+              ),
+              itemsRange: resolveModuleRange(
+                val.itemsRange,
+                TENDERS_ITEMS_RANGE,
+                hasSpreadsheet,
+                'itemsRange',
+                ctx,
+              ),
+            };
+          }),
         chemicalTenders: z
           .object({
             spreadsheetLinkOrId: optionalLinkOrIdSchema,
-            contractsRange: rangeSchema,
-            itemsRange: rangeSchema,
+            contractsRange: optionalRangeSchema,
+            itemsRange: optionalRangeSchema,
           })
           .strict()
+          .transform((val, ctx) => {
+            const hasSpreadsheet = Boolean(val.spreadsheetLinkOrId);
+            return {
+              spreadsheetLinkOrId: val.spreadsheetLinkOrId,
+              contractsRange: resolveModuleRange(
+                val.contractsRange,
+                CHEMICAL_TENDERS_CONTRACTS_RANGE,
+                hasSpreadsheet,
+                'contractsRange',
+                ctx,
+              ),
+              itemsRange: resolveModuleRange(
+                val.itemsRange,
+                CHEMICAL_TENDERS_ITEMS_RANGE,
+                hasSpreadsheet,
+                'itemsRange',
+                ctx,
+              ),
+            };
+          })
           .optional(),
       })
       .strict(),
@@ -174,31 +304,31 @@ export const storedSheetConfigSchema = z.object({
   updatedAt: z.string().min(1),
   sheets: z.object({
     retailWarehouse: z.object({
-      spreadsheetId: z.string().min(1),
-      summaryRange: z.string().min(1),
-      historyRange: z.string().min(1),
-      hospitalReportRange: z.string().min(1).optional(),
+      spreadsheetId: z.string(),
+      summaryRange: z.string(),
+      historyRange: z.string(),
+      hospitalReportRange: z.string().optional(),
     }),
     mainWarehouse: z.object({
-      spreadsheetId: z.string().min(1),
-      summaryRange: z.string().min(1),
-      inboundRange: z.string().min(1),
-      outboundRange: z.string().min(1),
+      spreadsheetId: z.string(),
+      summaryRange: z.string(),
+      inboundRange: z.string(),
+      outboundRange: z.string(),
       // Optional on purpose: configs saved before the DM_VatTu slot existed
       // must still validate, otherwise the KV adapter drops the whole hospital
       // sheet config and the app falls back to empty env defaults.
-      catalogRange: z.string().min(1).optional(),
+      catalogRange: z.string().optional(),
     }),
     tenders: z.object({
-      spreadsheetId: z.string().min(1),
-      contractsRange: z.string().min(1),
-      itemsRange: z.string().min(1),
+      spreadsheetId: z.string(),
+      contractsRange: z.string(),
+      itemsRange: z.string(),
     }),
     chemicalTenders: z
       .object({
         spreadsheetId: z.string(),
-        contractsRange: z.string().min(1),
-        itemsRange: z.string().min(1),
+        contractsRange: z.string(),
+        itemsRange: z.string(),
       })
       .optional(),
   }),

@@ -3,6 +3,7 @@
 import { DownloadIcon, RefreshCwIcon } from 'lucide-react';
 import { Activity, useEffect, useState } from 'react';
 import { toast } from 'sonner';
+import { NotConfiguredCard } from '@/components/shared/not-configured-card';
 import { PermissionDeniedCard } from '@/components/shared/permission-denied-card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -274,6 +275,13 @@ function MainHistoryDrawerBody({
               ? error.message
               : 'Không thể tải lịch sử Kho Chính.'}
           </p>
+        ) : data?.status === 'NOT_CONFIGURED' ? (
+          <NotConfiguredCard
+            screenTitle="Lịch sử Kho Chính"
+            message={data.message}
+            isRetrying={isValidating}
+            onRetry={() => void refreshHistory()}
+          />
         ) : data?.status === 'PERMISSION_DENIED' ? (
           <PermissionDeniedCard
             screenTitle="Lịch sử Kho Chính"

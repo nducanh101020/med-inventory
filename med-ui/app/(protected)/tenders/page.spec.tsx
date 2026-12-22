@@ -368,4 +368,32 @@ describe('/tenders Screen 4 end-to-end behavior', () => {
       { type: Number, value: 67500000, format: '#,##0' },
     ]);
   });
+
+  it('renders clean NOT_CONFIGURED notice when VTTH tenders sheet is not configured', async () => {
+    globalThis.fetch = vi.fn<typeof fetch>(async () =>
+      new Response(
+        JSON.stringify({
+          status: 'NOT_CONFIGURED',
+          spreadsheetId: '',
+          screen: 'tenders',
+          message: 'Chưa cấu hình Google Sheet Thầu & Tiếp Liệu (VTTH).',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    renderTendersScreen();
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Chưa cấu hình nguồn dữ liệu Quản Lý Thầu & Tiếp Liệu/i),
+      ).toBeInTheDocument();
+    });
+    expect(
+      screen.getByText('Chưa cấu hình Google Sheet Thầu & Tiếp Liệu (VTTH).'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /mở cấu hình sheet/i }),
+    ).toHaveAttribute('href', '/settings');
+  });
 });

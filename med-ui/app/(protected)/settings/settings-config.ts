@@ -38,6 +38,19 @@ const TO_CELL_PATTERN = /^[A-Z]{1,3}(?:[1-9]\d*)?$/i;
  */
 const DEFAULT_MAIN_CATALOG_RANGE = 'DM_VatTu!A1:K';
 
+const DEFAULT_MODULE_RANGES = {
+  retailSummary: 'XNT_KHOLE!A1:Z',
+  retailHistory: 'nhap_su_dung kho le!A1:O',
+  mainSummary: 'TongHop!A1:K',
+  mainInbound: 'NhapKho!A1:L',
+  mainOutbound: 'XuatKho!A1:L',
+  mainCatalog: DEFAULT_MAIN_CATALOG_RANGE,
+  tendersContracts: 'Thông tin gói thầu!A1:S',
+  tendersItems: 'Ban nhap thong tin VTTH!A1:N',
+  chemicalTendersContracts: 'Thông tin gói thầu!A1:T',
+  chemicalTendersItems: 'Ban nhap thong tin HCXN!A1:U',
+} as const;
+
 function unquoteTabName(rawTab: string): string {
   const trimmed = rawTab.trim();
   if (trimmed.startsWith("'") && trimmed.endsWith("'") && trimmed.length >= 2) {
@@ -64,10 +77,27 @@ export function splitA1Range(range: string): RangeFieldParts {
 export function joinAndValidateA1Range(
   label: string,
   parts: RangeFieldParts,
+  options?: { defaultRange?: string },
 ): { ok: true; value: string } | { ok: false; error: string } {
   const tab = unquoteTabName(parts.tab);
   const fromCell = parts.fromCell.trim().toUpperCase();
   const toCell = parts.toCell.trim().toUpperCase();
+
+  if (options?.defaultRange && (!tab || !fromCell || !toCell)) {
+    if (fromCell && !FROM_CELL_PATTERN.test(fromCell)) {
+      return {
+        ok: false,
+        error: `${label}: Ô bắt đầu phải bắt đầu ở cột A (ví dụ A1 hoặc A3).`,
+      };
+    }
+    if (toCell && !TO_CELL_PATTERN.test(toCell)) {
+      return {
+        ok: false,
+        error: `${label}: Ô kết thúc không hợp lệ (ví dụ Z hoặc Z500).`,
+      };
+    }
+    return { ok: true, value: options.defaultRange };
+  }
 
   if (!tab) {
     return { ok: false, error: `${label}: Tên tab không được để trống.` };
@@ -91,8 +121,15 @@ export function joinAndValidateA1Range(
 export function getRangeValidationError(
   label: string,
   parts: RangeFieldParts,
+  options?: { allowEmptyWhenUnconfigured?: boolean },
 ): string | null {
-  const result = joinAndValidateA1Range(label, parts);
+  const result = joinAndValidateA1Range(
+    label,
+    parts,
+    options?.allowEmptyWhenUnconfigured
+      ? { defaultRange: 'A1:Z' }
+      : undefined,
+  );
   return result.ok ? null : result.error;
 }
 
@@ -141,53 +178,61 @@ export function buildUpdatePayloadFromForm(
     return { ok: false, error: 'Ngày tổng hợp phải đúng định dạng YYYY-MM-DD.' };
   }
 
-  const urlChecks: Array<{ value: string; label: string; tab: SettingsTabKey }> =
-    [
-      { value: form.retailUrl, label: 'Kho Lẻ', tab: 'retail' },
-      { value: form.mainUrl, label: 'Kho Chính', tab: 'main' },
-      { value: form.tendersUrl, label: 'Thầu & Tiếp Liệu', tab: 'tenders' },
-    ];
-  for (const check of urlChecks) {
-    if (!check.value.trim()) {
-      return {
-        ok: false,
-        error: `Link hoặc ID Google Sheet của ${check.label} không được để trống.`,
-        tab: check.tab,
-      };
-    }
-  }
+  const hasRetail = Boolean(form.retailUrl.trim());
+  const hasMain = Boolean(form.mainUrl.trim());
+  const hasTenders = Boolean(form.tendersUrl.trim());
+  const hasChemicalTenders = Boolean(form.chemicalTendersUrl.trim());
 
   const rangeSpecs = [
-    ['retailSummary', 'Kho Lẻ (XNT_KHOLE)', form.retailSummary, 'retail'],
+    [
+      'retailSummary',
+      'Kho Lẻ (XNT_KHOLE)',
+      form.retailSummary,
+      'retail',
+      hasRetail,
+    ],
     [
       'retailHistory',
       'Kho Lẻ (nhap_su_dung kho le)',
       form.retailHistory,
       'retail',
+      hasRetail,
     ],
-    ['mainSummary', 'Kho Chính (TongHop)', form.mainSummary, 'main'],
-    ['mainInbound', 'Kho Chính (NhapKho)', form.mainInbound, 'main'],
-    ['mainOutbound', 'Kho Chính (XuatKho)', form.mainOutbound, 'main'],
-    ['mainCatalog', 'Kho Chính (DM_VatTu)', form.mainCatalog, 'main'],
-    ['tendersContracts', 'Thầu (Gói thầu)', form.tendersContracts, 'tenders'],
-    ['tendersItems', 'Thầu (VTTH)', form.tendersItems, 'tenders'],
+    ['mainSummary', 'Kho Chính (TongHop)', form.mainSummary, 'main', hasMain],
+    ['mainInbound', 'Kho Chính (NhapKho)', form.mainInbound, 'main', hasMain],
+    ['mainOutbound', 'Kho Chính (XuatKho)', form.mainOutbound, 'main', hasMain],
+    ['mainCatalog', 'Kho Chính (DM_VatTu)', form.mainCatalog, 'main', hasMain],
+    [
+      'tendersContracts',
+      'Thầu (Gói thầu)',
+      form.tendersContracts,
+      'tenders',
+      hasTenders,
+    ],
+    ['tendersItems', 'Thầu (VTTH)', form.tendersItems, 'tenders', hasTenders],
     [
       'chemicalTendersContracts',
       'Hóa chất XN (Gói thầu)',
       form.chemicalTendersContracts,
       'chemicalTenders',
+      hasChemicalTenders,
     ],
     [
       'chemicalTendersItems',
       'Hóa chất XN (HCXN)',
       form.chemicalTendersItems,
       'chemicalTenders',
+      hasChemicalTenders,
     ],
   ] as const;
 
   const normalized: Record<string, string> = {};
-  for (const [key, label, parts, tab] of rangeSpecs) {
-    const res = joinAndValidateA1Range(label, parts);
+  for (const [key, label, parts, tab, hasSpreadsheet] of rangeSpecs) {
+    const res = joinAndValidateA1Range(
+      label,
+      parts,
+      hasSpreadsheet ? undefined : { defaultRange: DEFAULT_MODULE_RANGES[key] },
+    );
     if (!res.ok) {
       return { ok: false, error: res.error, tab };
     }

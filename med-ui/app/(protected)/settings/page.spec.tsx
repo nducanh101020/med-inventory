@@ -504,4 +504,112 @@ describe('/settings dynamic sheet config page', () => {
       fetchSpy.mock.calls.some(([, init]) => init?.method === 'PUT'),
     ).toBe(false);
   });
+
+  it('allows saving when one or all fixed module Google Sheet links are empty and falls back empty ranges for unconfigured modules', async () => {
+    const emptyLinksResponse: SheetSettingsResponse = {
+      ...defaultSettingsFixture,
+      source: 'kv',
+      updatedAt: '2026-12-06T06:00:00.000Z',
+      sheets: {
+        retailWarehouse: {
+          spreadsheetId: '',
+          url: '',
+          summaryRange: 'XNT_KHOLE!A1:Z',
+          historyRange: 'nhap_su_dung kho le!A1:O',
+        },
+        mainWarehouse: {
+          spreadsheetId: '',
+          url: '',
+          summaryRange: 'TongHop!A1:K',
+          inboundRange: 'NhapKho!A1:L',
+          outboundRange: 'XuatKho!A1:L',
+          catalogRange: 'DM_VatTu!A1:K',
+        },
+        tenders: {
+          spreadsheetId: '',
+          url: '',
+          contractsRange: 'Thông tin gói thầu!A1:S',
+          itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+        },
+        chemicalTenders: {
+          spreadsheetId: '',
+          url: '',
+          contractsRange: 'Thông tin gói thầu!A1:T',
+          itemsRange: 'Ban nhap thong tin HCXN!A1:U',
+        },
+      },
+    };
+
+    const fetchSpy = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+      if (url.includes('/auth/me')) {
+        return new Response(JSON.stringify(authMeFixture), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/settings/sheets') && method === 'PUT') {
+        return new Response(JSON.stringify(emptyLinksResponse), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify(defaultSettingsFixture), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    globalThis.fetch = fetchSpy;
+
+    const user = userEvent.setup();
+    renderSettingsPage();
+
+    await waitFor(() => {
+      expect(screen.getByText('Mặc định hệ thống')).toBeInTheDocument();
+    });
+
+    // Clear Kho Lẻ link and its summary tab (since unconfigured, tab falls back safely)
+    await user.clear(screen.getByLabelText('Link hoặc ID Google Sheet Kho Lẻ'));
+    await user.clear(screen.getByLabelText('Tên tab bảng tổng hợp Kho Lẻ'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    // Clear Kho Chính link
+    await user.click(screen.getByRole('tab', { name: 'Kho Chính' }));
+    await user.clear(
+      screen.getByLabelText('Link hoặc ID Google Sheet Kho Chính'),
+    );
+
+    // Clear Thầu & Tiếp Liệu (VTTH) link
+    await user.click(screen.getByRole('tab', { name: /thầu & tiếp liệu/i }));
+    await user.clear(
+      screen.getByLabelText('Link hoặc ID Google Sheet Thầu & Tiếp Liệu'),
+    );
+
+    // Clear Hóa chất XN (HCXN) link
+    await user.click(screen.getByRole('tab', { name: /hóa chất xn \(hcxn\)/i }));
+    await user.clear(
+      screen.getByLabelText('Link hoặc ID Google Sheet Hóa chất XN'),
+    );
+
+    await user.click(screen.getByRole('button', { name: /lưu cấu hình/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Đang dùng cấu hình KV')).toBeInTheDocument();
+    });
+
+    const putCall = fetchSpy.mock.calls.find(
+      ([, init]) => init?.method === 'PUT',
+    );
+    expect(putCall).toBeDefined();
+    const parsedBody = JSON.parse(String(putCall?.[1]?.body));
+    expect(parsedBody.sheets.retailWarehouse).toEqual({
+      spreadsheetLinkOrId: '',
+      summaryRange: 'XNT_KHOLE!A1:Z',
+      historyRange: 'nhap_su_dung kho le!A1:O',
+    });
+    expect(parsedBody.sheets.mainWarehouse.spreadsheetLinkOrId).toBe('');
+    expect(parsedBody.sheets.tenders.spreadsheetLinkOrId).toBe('');
+    expect(parsedBody.sheets.chemicalTenders.spreadsheetLinkOrId).toBe('');
+  });
 });

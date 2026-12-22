@@ -62,4 +62,10 @@ export type TendersResponse =
       spreadsheetId: string;
       screen: 'tenders' | 'chemical-tenders';
       message: string;
+    }
+  | {
+      status: 'NOT_CONFIGURED';
+      spreadsheetId: string;
+      screen: 'tenders' | 'chemical-tenders';
+      message: string;
     };

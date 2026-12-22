@@ -1,8 +1,4 @@
-import {
-  Inject,
-  Injectable,
-  ServiceUnavailableException,
-} from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { AuthenticatedUser } from '../auth/authenticated-user.interface';
 import { TokenSessionService } from '../auth/token-session.service';
 import {
@@ -60,15 +56,16 @@ export class RetailWarehouseService {
     user: AuthenticatedUser,
     options: RetailWarehouseOptions = {},
   ): Promise<RetailWarehouseResponse> {
-    const { spreadsheetId, snapshot } = await this.loadRawSnapshot(
+    const loaded = await this.loadRawSnapshot(
       user,
       options.refresh ?? false,
     );
 
-    if (snapshot === null) {
-      return this.buildPermissionDenied(spreadsheetId);
+    if (loaded.status !== 'OK') {
+      return loaded.errorResponse;
     }
 
+    const { spreadsheetId, snapshot } = loaded;
     const range: RetailDateRange = { from: options.from, to: options.to };
     const dataset = buildRetailWarehouseDataset(
       snapshot.summaryGrid,
@@ -88,15 +85,16 @@ export class RetailWarehouseService {
     idVt: string,
     options: RetailHistoryOptions = {},
   ): Promise<RetailHistoryResponse> {
-    const { spreadsheetId, snapshot } = await this.loadRawSnapshot(
+    const loaded = await this.loadRawSnapshot(
       user,
       options.refresh ?? false,
     );
 
-    if (snapshot === null) {
-      return this.buildPermissionDenied(spreadsheetId);
+    if (loaded.status !== 'OK') {
+      return loaded.errorResponse;
     }
 
+    const { spreadsheetId, snapshot } = loaded;
     const filter: RetailHistoryFilter = {
       from: options.from,
       to: options.to,
@@ -120,15 +118,37 @@ export class RetailWarehouseService {
   private async loadRawSnapshot(
     user: AuthenticatedUser,
     refresh: boolean,
-  ): Promise<{ spreadsheetId: string; snapshot: CachedRetailSnapshot | null }> {
+  ): Promise<
+    | {
+        status: 'OK';
+        spreadsheetId: string;
+        snapshot: CachedRetailSnapshot;
+      }
+    | {
+        status: 'UNAVAILABLE';
+        errorResponse: {
+          status: 'PERMISSION_DENIED' | 'NOT_CONFIGURED';
+          spreadsheetId: string;
+          screen: 'retail-warehouse';
+          message: string;
+        };
+      }
+  > {
     const { spreadsheetId, summaryRange, historyRange } = (
       await this.sheetConfig.getSettings()
     ).sheets.retailWarehouse;
 
     if (!spreadsheetId) {
-      throw new ServiceUnavailableException(
-        'SPREADSHEET_RETAIL_ID is not configured',
-      );
+      return {
+        status: 'UNAVAILABLE',
+        errorResponse: {
+          status: 'NOT_CONFIGURED',
+          spreadsheetId: '',
+          screen: 'retail-warehouse',
+          message:
+            'Chưa cấu hình Google Sheet Kho Lẻ. Vui lòng thiết lập trong /settings.',
+        },
+      };
     }
 
     const cacheKey = `retail:${spreadsheetId}:${summaryRange}|${historyRange}`;
@@ -161,7 +181,14 @@ export class RetailWarehouseService {
       { bypassCache: refresh },
     );
 
-    return { spreadsheetId, snapshot };
+    if (snapshot === null) {
+      return {
+        status: 'UNAVAILABLE',
+        errorResponse: this.buildPermissionDenied(spreadsheetId),
+      };
+    }
+
+    return { status: 'OK', spreadsheetId, snapshot };
   }
 
   private buildMeta(

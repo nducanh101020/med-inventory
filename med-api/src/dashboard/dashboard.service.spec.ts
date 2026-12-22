@@ -16,9 +16,12 @@ import {
 import { DashboardService } from './dashboard.service';
 
 describe('DashboardService', () => {
-  async function createTestHarness(sheetFeed: SheetFeedPort) {
-    process.env.SPREADSHEET_RETAIL_ID = 'retail-sheet-1';
-    process.env.SPREADSHEET_MAIN_ID = 'main-sheet-1';
+  async function createTestHarness(
+    sheetFeed: SheetFeedPort,
+    ids: { retailId?: string; mainId?: string } = {},
+  ) {
+    process.env.SPREADSHEET_RETAIL_ID = ids.retailId ?? 'retail-sheet-1';
+    process.env.SPREADSHEET_MAIN_ID = ids.mainId ?? 'main-sheet-1';
     process.env.SPREADSHEET_TENDERS_ID = 'tenders-sheet-1';
 
     const moduleRef: TestingModule = await Test.createTestingModule({
@@ -146,5 +149,23 @@ describe('DashboardService', () => {
     await expect(service.getOverview(testUser)).rejects.toThrow(
       UnauthorizedException,
     );
+  });
+
+  it('returns NOT_CONFIGURED cleanly when retail or main spreadsheet ID is empty', async () => {
+    const fetchSheetRanges = vi.fn<SheetFeedPort['fetchSheetRanges']>();
+    const { service } = await createTestHarness(
+      {
+        fetchSheetRanges,
+        checkAccess: vi.fn(),
+      },
+      { retailId: '', mainId: '' },
+    );
+
+    const res = await service.getOverview(testUser);
+    expect(res.status).toBe('OK');
+    expect(res.hospitalReport.status).toBe('NOT_CONFIGURED');
+    expect(res.crossDepartmentUsage.retailSourceStatus).toBe('NOT_CONFIGURED');
+    expect(res.crossDepartmentUsage.mainSourceStatus).toBe('NOT_CONFIGURED');
+    expect(fetchSheetRanges).not.toHaveBeenCalled();
   });
 });

@@ -32,6 +32,7 @@ import {
   SELECT_CONTROL_CLASS,
 } from '@/components/shared/inventory-data-table';
 import { KpiStatCard } from '@/components/shared/kpi-stat-card';
+import { NotConfiguredCard } from '@/components/shared/not-configured-card';
 import { PermissionDeniedCard } from '@/components/shared/permission-denied-card';
 import { TendersCharts } from '@/components/tenders/tenders-charts';
 import { Badge } from '@/components/ui/badge';
@@ -285,6 +286,17 @@ export function TendersWorkspace({ variant }: { variant: TendersVariant }) {
 
   if (!data) {
     return null;
+  }
+
+  if (data.status === 'NOT_CONFIGURED') {
+    return (
+      <NotConfiguredCard
+        screenTitle={meta.permissionScreenTitle}
+        message={data.message}
+        isRetrying={isValidating}
+        onRetry={() => void refreshTenders()}
+      />
+    );
   }
 
   if (data.status === 'PERMISSION_DENIED') {

@@ -443,4 +443,102 @@ describe('SheetConfigService + KvSheetConfigAdapter', () => {
     expect(updated.source).toBe('kv');
     expect(updated.sheets.mainWarehouse.spreadsheetId).toBe('m-local');
   });
+
+  it('allows empty spreadsheetLinkOrId for all fixed modules, falls back empty ranges when unconfigured, and preserves KV persistence', async () => {
+    process.env.SPREADSHEET_TENDERS_ID = 't-env';
+    process.env.SPREADSHEET_RETAIL_ID = 'r-env';
+    process.env.SPREADSHEET_MAIN_ID = 'm-env';
+
+    const kv = createMemoryKv();
+    const { service, cache } = await buildTestingContext();
+
+    await workerEnvStorage.run({ env: { MED_CONFIG_KV: kv } }, async () => {
+      const validated = updateSheetSettingsSchema.parse({
+        summaryDate: '2026-12-10',
+        sheets: {
+          retailWarehouse: {
+            spreadsheetLinkOrId: '   ',
+            summaryRange: '',
+            historyRange: '',
+          },
+          mainWarehouse: {
+            spreadsheetLinkOrId: '',
+            summaryRange: '',
+            inboundRange: '',
+            outboundRange: '',
+            catalogRange: '',
+          },
+          tenders: {
+            spreadsheetLinkOrId: 'tenders-only-id',
+            contractsRange: 'Thông tin gói thầu!A1:S',
+            itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+          },
+          chemicalTenders: {
+            spreadsheetLinkOrId: '',
+            contractsRange: '',
+            itemsRange: '',
+          },
+        },
+      });
+
+      const updated = await service.updateSettings(validated);
+      expect(updated.source).toBe('kv');
+      expect(updated.sheets.retailWarehouse.spreadsheetId).toBe('');
+      expect(updated.sheets.retailWarehouse.url).toBe('');
+      expect(updated.sheets.retailWarehouse.summaryRange).toBe(
+        'XNT_KHOLE!A1:Z',
+      );
+      expect(updated.sheets.retailWarehouse.historyRange).toBe(
+        'nhap_su_dung kho le!A1:O',
+      );
+      expect(updated.sheets.mainWarehouse.spreadsheetId).toBe('');
+      expect(updated.sheets.mainWarehouse.summaryRange).toBe('TongHop!A1:K');
+      expect(updated.sheets.mainWarehouse.inboundRange).toBe('NhapKho!A1:L');
+      expect(updated.sheets.mainWarehouse.outboundRange).toBe('XuatKho!A1:L');
+      expect(updated.sheets.mainWarehouse.catalogRange).toBe('DM_VatTu!A1:K');
+      expect(updated.sheets.tenders.spreadsheetId).toBe('tenders-only-id');
+      expect(updated.sheets.chemicalTenders.spreadsheetId).toBe('');
+      expect(updated.sheets.chemicalTenders.contractsRange).toBe(
+        'Thông tin gói thầu!A1:T',
+      );
+      expect(updated.sheets.chemicalTenders.itemsRange).toBe(
+        'Ban nhap thong tin HCXN!A1:U',
+      );
+
+      // Re-reading from KV after cache clear must retain the empty IDs (not drop KV)
+      await cache.del(CONFIG_CACHE_KEY);
+      const reloaded = await service.getSettings();
+      expect(reloaded.source).toBe('kv');
+      expect(reloaded.sheets.retailWarehouse.spreadsheetId).toBe('');
+      expect(reloaded.sheets.mainWarehouse.spreadsheetId).toBe('');
+      expect(reloaded.sheets.tenders.spreadsheetId).toBe('tenders-only-id');
+      expect(reloaded.sheets.chemicalTenders.spreadsheetId).toBe('');
+    });
+
+    // Still rejects malformed URLs or non-A ranges even when optional
+    expect(() =>
+      updateSheetSettingsSchema.parse({
+        summaryDate: '2026-12-10',
+        sheets: {
+          retailWarehouse: {
+            spreadsheetLinkOrId: 'https://example.com/bad-link',
+            summaryRange: 'XNT_KHOLE!A1:Z',
+            historyRange: 'nhap_su_dung kho le!A1:O',
+          },
+          mainWarehouse: {
+            spreadsheetLinkOrId: '',
+            summaryRange: 'TongHop!B1:K',
+            inboundRange: 'NhapKho!A1:L',
+            outboundRange: 'XuatKho!A1:L',
+            catalogRange: 'DM_VatTu!A1:K',
+          },
+          tenders: {
+            spreadsheetLinkOrId: '',
+            contractsRange: 'Thông tin gói thầu!A1:S',
+            itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+          },
+        },
+      }),
+    ).toThrow();
+  });
 });

@@ -69,6 +69,13 @@ function renderPermissionBadge(permission: ScreenPermission | undefined) {
       </Badge>
     );
   }
+  if (permission.reason === 'NOT_CONFIGURED') {
+    return (
+      <Badge variant="outline" className="text-muted-foreground">
+        Chưa cấu hình
+      </Badge>
+    );
+  }
   return (
     <Badge variant="outline" className="gap-1 text-muted-foreground">
       <LockIcon className="size-3.5" aria-label="Chưa có quyền" />

@@ -497,4 +497,32 @@ describe('/main-warehouse Screen 3 end-to-end behavior', () => {
       expect(screen.getByText('Bộ đặt nội khí quản chuẩn')).toBeInTheDocument();
     });
   });
+
+  it('renders clean NOT_CONFIGURED notice when main warehouse sheet is not configured', async () => {
+    globalThis.fetch = vi.fn<typeof fetch>(async () =>
+      new Response(
+        JSON.stringify({
+          status: 'NOT_CONFIGURED',
+          spreadsheetId: '',
+          screen: 'main-warehouse',
+          message: 'Chưa cấu hình Google Sheet Kho Chính.',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    renderMainScreen();
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Chưa cấu hình nguồn dữ liệu Quản Lý Kho Chính/i),
+      ).toBeInTheDocument();
+    });
+    expect(
+      screen.getByText('Chưa cấu hình Google Sheet Kho Chính.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /mở cấu hình sheet/i }),
+    ).toHaveAttribute('href', '/settings');
+  });
 });

@@ -56,6 +56,7 @@ interface RangeRowProps {
   fromLabel: string;
   toLabel: string;
   value: RangeFieldParts;
+  hasSpreadsheet?: boolean;
   onChange: (next: RangeFieldParts) => void;
 }
 
@@ -66,13 +67,16 @@ function RangeFieldRow({
   fromLabel,
   toLabel,
   value,
+  hasSpreadsheet = true,
   onChange,
 }: RangeRowProps) {
   const baseId = useId();
   const tabId = `${baseId}-tab`;
   const fromId = `${baseId}-from`;
   const toId = `${baseId}-to`;
-  const inlineError = getRangeValidationError(validationLabel, value);
+  const inlineError = getRangeValidationError(validationLabel, value, {
+    allowEmptyWhenUnconfigured: !hasSpreadsheet,
+  });
 
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-3">
@@ -150,6 +154,11 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
   const [activeTab, setActiveTab] = useState<SettingsTabKey>('retail');
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const hasRetailUrl = Boolean(form.retailUrl.trim());
+  const hasMainUrl = Boolean(form.mainUrl.trim());
+  const hasTendersUrl = Boolean(form.tendersUrl.trim());
+  const hasChemicalTendersUrl = Boolean(form.chemicalTendersUrl.trim());
 
   const handleSave = async () => {
     const built = buildUpdatePayloadFromForm(form);
@@ -284,8 +293,9 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
             Link Google Sheets &amp; Vùng dữ liệu (Từ ô đến ô)
           </CardTitle>
           <CardDescription className="max-w-[65ch]">
-            Có thể dán nguyên URL Google Sheets hoặc ID file. Vùng lấy dữ liệu
-            yêu cầu bắt đầu tại cột A (ví dụ A1:Z hoặc A3:Z500).
+            Có thể dán nguyên URL Google Sheets, ID file, hoặc để trống nếu phân
+            hệ chưa sử dụng. Vùng lấy dữ liệu yêu cầu bắt đầu tại cột A (ví dụ
+            A1:Z hoặc A3:Z500).
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -312,6 +322,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
                   id="retail-url"
                   aria-label="Link hoặc ID Google Sheet Kho Lẻ"
                   value={form.retailUrl}
+                  placeholder="Để trống nếu chưa dùng hoặc dán link Google Sheets..."
                   onChange={(event) =>
                     setForm((prev) => ({
                       ...prev,
@@ -328,6 +339,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
                 fromLabel="Từ ô bảng tổng hợp Kho Lẻ"
                 toLabel="Đến ô bảng tổng hợp Kho Lẻ"
                 value={form.retailSummary}
+                hasSpreadsheet={hasRetailUrl}
                 onChange={(retailSummary) =>
                   setForm((prev) => ({ ...prev, retailSummary }))
                 }
@@ -339,6 +351,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
                 fromLabel="Từ ô lịch sử Kho Lẻ"
                 toLabel="Đến ô lịch sử Kho Lẻ"
                 value={form.retailHistory}
+                hasSpreadsheet={hasRetailUrl}
                 onChange={(retailHistory) =>
                   setForm((prev) => ({ ...prev, retailHistory }))
                 }
@@ -357,6 +370,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
                   id="main-url"
                   aria-label="Link hoặc ID Google Sheet Kho Chính"
                   value={form.mainUrl}
+                  placeholder="Để trống nếu chưa dùng hoặc dán link Google Sheets..."
                   onChange={(event) =>
                     setForm((prev) => ({
                       ...prev,
@@ -373,6 +387,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
                 fromLabel="Từ ô TongHop Kho Chính"
                 toLabel="Đến ô TongHop Kho Chính"
                 value={form.mainSummary}
+                hasSpreadsheet={hasMainUrl}
                 onChange={(mainSummary) =>
                   setForm((prev) => ({ ...prev, mainSummary }))
                 }
@@ -384,6 +399,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
                 fromLabel="Từ ô NhapKho"
                 toLabel="Đến ô NhapKho"
                 value={form.mainInbound}
+                hasSpreadsheet={hasMainUrl}
                 onChange={(mainInbound) =>
                   setForm((prev) => ({ ...prev, mainInbound }))
                 }
@@ -395,6 +411,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
                 fromLabel="Từ ô XuatKho"
                 toLabel="Đến ô XuatKho"
                 value={form.mainOutbound}
+                hasSpreadsheet={hasMainUrl}
                 onChange={(mainOutbound) =>
                   setForm((prev) => ({ ...prev, mainOutbound }))
                 }
@@ -406,6 +423,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
                 fromLabel="Từ ô DM_VatTu"
                 toLabel="Đến ô DM_VatTu"
                 value={form.mainCatalog}
+                hasSpreadsheet={hasMainUrl}
                 onChange={(mainCatalog) =>
                   setForm((prev) => ({ ...prev, mainCatalog }))
                 }
@@ -424,6 +442,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
                   id="tenders-url"
                   aria-label="Link hoặc ID Google Sheet Thầu & Tiếp Liệu"
                   value={form.tendersUrl}
+                  placeholder="Để trống nếu chưa dùng hoặc dán link Google Sheets..."
                   onChange={(event) =>
                     setForm((prev) => ({
                       ...prev,
@@ -440,6 +459,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
                 fromLabel="Từ ô Gói thầu"
                 toLabel="Đến ô Gói thầu"
                 value={form.tendersContracts}
+                hasSpreadsheet={hasTendersUrl}
                 onChange={(tendersContracts) =>
                   setForm((prev) => ({ ...prev, tendersContracts }))
                 }
@@ -451,6 +471,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
                 fromLabel="Từ ô VTTH"
                 toLabel="Đến ô VTTH"
                 value={form.tendersItems}
+                hasSpreadsheet={hasTendersUrl}
                 onChange={(tendersItems) =>
                   setForm((prev) => ({ ...prev, tendersItems }))
                 }
@@ -486,6 +507,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
                 fromLabel="Từ ô Gói thầu HCXN"
                 toLabel="Đến ô Gói thầu HCXN"
                 value={form.chemicalTendersContracts}
+                hasSpreadsheet={hasChemicalTendersUrl}
                 onChange={(chemicalTendersContracts) =>
                   setForm((prev) => ({ ...prev, chemicalTendersContracts }))
                 }
@@ -497,6 +519,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
                 fromLabel="Từ ô HCXN"
                 toLabel="Đến ô HCXN"
                 value={form.chemicalTendersItems}
+                hasSpreadsheet={hasChemicalTendersUrl}
                 onChange={(chemicalTendersItems) =>
                   setForm((prev) => ({ ...prev, chemicalTendersItems }))
                 }

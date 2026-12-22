@@ -408,4 +408,30 @@ describe('/retail-warehouse Screen 2 end-to-end behavior', () => {
       );
     });
   });
+
+  it('renders clean NOT_CONFIGURED notice when retail warehouse sheet is not configured', async () => {
+    globalThis.fetch = vi.fn<typeof fetch>(async () =>
+      new Response(
+        JSON.stringify({
+          status: 'NOT_CONFIGURED',
+          spreadsheetId: '',
+          screen: 'retail-warehouse',
+          message: 'Chưa cấu hình Google Sheet Kho Lẻ.',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    renderRetailScreen();
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Chưa cấu hình nguồn dữ liệu Quản Lý Kho Lẻ/i),
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByText('Chưa cấu hình Google Sheet Kho Lẻ.')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: /mở cấu hình sheet/i }),
+    ).toHaveAttribute('href', '/settings');
+  });
 });

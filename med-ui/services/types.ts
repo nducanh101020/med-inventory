@@ -88,6 +88,12 @@ export type TendersResponse =
       spreadsheetId: string;
       screen: 'tenders' | 'chemical-tenders';
       message: string;
+    }
+  | {
+      status: 'NOT_CONFIGURED';
+      spreadsheetId: string;
+      screen: 'tenders' | 'chemical-tenders';
+      message: string;
     };
 
 export type ExpiryAlertStatus =
@@ -195,6 +201,12 @@ export type MainWarehouseResponse =
       spreadsheetId: string;
       screen: 'main-warehouse';
       message: string;
+    }
+  | {
+      status: 'NOT_CONFIGURED';
+      spreadsheetId: string;
+      screen: 'main-warehouse';
+      message: string;
     };
 
 export type MainHistoryResponse =
@@ -215,6 +227,12 @@ export type MainHistoryResponse =
     }
   | {
       status: 'PERMISSION_DENIED';
+      spreadsheetId: string;
+      screen: 'main-warehouse';
+      message: string;
+    }
+  | {
+      status: 'NOT_CONFIGURED';
       spreadsheetId: string;
       screen: 'main-warehouse';
       message: string;
@@ -315,6 +333,12 @@ export type RetailWarehouseResponse =
       spreadsheetId: string;
       screen: 'retail-warehouse';
       message: string;
+    }
+  | {
+      status: 'NOT_CONFIGURED';
+      spreadsheetId: string;
+      screen: 'retail-warehouse';
+      message: string;
     };
 
 export type RetailHistoryResponse =
@@ -335,6 +359,12 @@ export type RetailHistoryResponse =
     }
   | {
       status: 'PERMISSION_DENIED';
+      spreadsheetId: string;
+      screen: 'retail-warehouse';
+      message: string;
+    }
+  | {
+      status: 'NOT_CONFIGURED';
       spreadsheetId: string;
       screen: 'retail-warehouse';
       message: string;

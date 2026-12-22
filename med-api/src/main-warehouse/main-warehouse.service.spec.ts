@@ -2,7 +2,6 @@ import { CACHE_MANAGER, CacheModule } from '@nestjs/cache-manager';
 import {
   BadGatewayException,
   Logger,
-  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
@@ -248,16 +247,29 @@ describe('MainWarehouseService', () => {
     };
   }
 
-  it('throws ServiceUnavailableException when SPREADSHEET_MAIN_ID is not configured', async () => {
+  it('returns NOT_CONFIGURED cleanly without calling Sheets when SPREADSHEET_MAIN_ID is empty', async () => {
+    const fetchSheetRanges = vi.fn();
     const sheetFeed: SheetFeedPort = {
-      fetchSheetRanges: vi.fn(),
+      fetchSheetRanges,
       checkAccess: vi.fn(),
     };
     const { moduleRef, service } = await buildService(sheetFeed, '');
 
-    await expect(service.getMainWarehouse(user)).rejects.toThrow(
-      ServiceUnavailableException,
-    );
+    const listRes = await service.getMainWarehouse(user);
+    expect(listRes).toMatchObject({
+      status: 'NOT_CONFIGURED',
+      spreadsheetId: '',
+      screen: 'main-warehouse',
+    });
+
+    const historyRes = await service.getItemHistory(user, 'URE019');
+    expect(historyRes).toMatchObject({
+      status: 'NOT_CONFIGURED',
+      spreadsheetId: '',
+      screen: 'main-warehouse',
+    });
+    expect(fetchSheetRanges).not.toHaveBeenCalled();
+
     await moduleRef.close();
   });
 

@@ -2,25 +2,36 @@ import { render, screen } from '@testing-library/react';
 import { SWRConfig } from 'swr';
 import { describe, expect, it, vi } from 'vitest';
 import DashboardPage from '@/app/(protected)/dashboard/page';
-import type { DashboardOverviewResponse } from '@/services/types';
+import type {
+  AuthMeResponse,
+  DashboardOverviewResponse,
+} from '@/services/types';
+
+const defaultAuthMeValue: {
+  authMe: AuthMeResponse;
+  isValidating: boolean;
+  refreshPermissions: () => void;
+} = {
+  authMe: {
+    user: {
+      sub: 'sub-1',
+      email: 'kho@hospital.vn',
+      name: 'Nhân viên Kho',
+    },
+    permissions: {
+      mainWarehouse: { status: 'granted', spreadsheetId: 'main-id' },
+      retailWarehouse: { status: 'granted', spreadsheetId: 'retail-id' },
+      tenders: { status: 'granted', spreadsheetId: 'tenders-id' },
+    },
+  },
+  isValidating: false,
+  refreshPermissions: vi.fn(),
+};
+
+const mockUseAuthMe = vi.fn(() => defaultAuthMeValue);
 
 vi.mock('@/hooks/use-auth-me', () => ({
-  useAuthMe: () => ({
-    authMe: {
-      user: {
-        sub: 'sub-1',
-        email: 'kho@hospital.vn',
-        name: 'Nhân viên Kho',
-      },
-      permissions: {
-        mainWarehouse: { status: 'granted', spreadsheetId: 'main-id' },
-        retailWarehouse: { status: 'granted', spreadsheetId: 'retail-id' },
-        tenders: { status: 'granted', spreadsheetId: 'tenders-id' },
-      },
-    },
-    isValidating: false,
-    refreshPermissions: vi.fn(),
-  }),
+  useAuthMe: () => mockUseAuthMe(),
 }));
 
 const mockUseDashboardOverview = vi.fn<
@@ -291,5 +302,47 @@ describe('/dashboard Overview KPI cards & comparison charts', () => {
       deptHeading.compareDocumentPosition(categoryCompHeading) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it('shows "Chưa cấu hình" badge for modules whose permission reason is NOT_CONFIGURED', () => {
+    mockUseAuthMe.mockReturnValueOnce({
+      ...defaultAuthMeValue,
+      authMe: {
+        ...defaultAuthMeValue.authMe,
+        permissions: {
+          mainWarehouse: {
+            status: 'denied',
+            spreadsheetId: '',
+            reason: 'NOT_CONFIGURED',
+          },
+          retailWarehouse: { status: 'granted', spreadsheetId: 'retail-id' },
+          tenders: { status: 'granted', spreadsheetId: 'tenders-id' },
+          chemicalTenders: {
+            status: 'denied',
+            spreadsheetId: '',
+            reason: 'NOT_CONFIGURED',
+          },
+        },
+      },
+    });
+    mockUseDashboardOverview.mockReturnValue({
+      data: undefined,
+      error: undefined,
+      isInvalidRange: false,
+      hasRequested: false,
+      isLoading: false,
+      isValidating: false,
+      loadOverview: vi.fn(),
+      refreshOverview: vi.fn(),
+    });
+
+    render(
+      <SWRConfig value={{ provider: () => new Map() }}>
+        <DashboardPage />
+      </SWRConfig>,
+    );
+
+    expect(screen.getAllByText('Chưa cấu hình')).toHaveLength(2);
+    expect(screen.getAllByText('Chưa cấu hình ID spreadsheet')).toHaveLength(2);
   });
 });

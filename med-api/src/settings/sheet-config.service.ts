@@ -145,41 +145,40 @@ export class SheetConfigService {
           spreadsheetId: retailId,
           url: buildSpreadsheetUrl(retailId),
           summaryRange:
-            stored?.sheets.retailWarehouse.summaryRange ?? RETAIL_SUMMARY_RANGE,
+            stored?.sheets.retailWarehouse.summaryRange || RETAIL_SUMMARY_RANGE,
           historyRange:
-            stored?.sheets.retailWarehouse.historyRange ?? RETAIL_HISTORY_RANGE,
+            stored?.sheets.retailWarehouse.historyRange || RETAIL_HISTORY_RANGE,
           hospitalReportRange:
-            stored?.sheets.retailWarehouse.hospitalReportRange ??
+            stored?.sheets.retailWarehouse.hospitalReportRange ||
             RETAIL_HOSPITAL_REPORT_RANGE,
         },
         mainWarehouse: {
           spreadsheetId: mainId,
           url: buildSpreadsheetUrl(mainId),
           summaryRange:
-            stored?.sheets.mainWarehouse.summaryRange ?? MAIN_SUMMARY_RANGE,
+            stored?.sheets.mainWarehouse.summaryRange || MAIN_SUMMARY_RANGE,
           inboundRange:
-            stored?.sheets.mainWarehouse.inboundRange ?? MAIN_INBOUND_RANGE,
+            stored?.sheets.mainWarehouse.inboundRange || MAIN_INBOUND_RANGE,
           outboundRange:
-            stored?.sheets.mainWarehouse.outboundRange ?? MAIN_OUTBOUND_RANGE,
+            stored?.sheets.mainWarehouse.outboundRange || MAIN_OUTBOUND_RANGE,
           catalogRange:
-            stored?.sheets.mainWarehouse.catalogRange ?? MAIN_CATALOG_RANGE,
+            stored?.sheets.mainWarehouse.catalogRange || MAIN_CATALOG_RANGE,
         },
         tenders: {
           spreadsheetId: tendersId,
           url: buildSpreadsheetUrl(tendersId),
           contractsRange:
-            stored?.sheets.tenders.contractsRange ?? TENDERS_CONTRACTS_RANGE,
-          itemsRange:
-            stored?.sheets.tenders.itemsRange ?? TENDERS_ITEMS_RANGE,
+            stored?.sheets.tenders.contractsRange || TENDERS_CONTRACTS_RANGE,
+          itemsRange: stored?.sheets.tenders.itemsRange || TENDERS_ITEMS_RANGE,
         },
         chemicalTenders: {
           spreadsheetId: chemicalTendersId,
           url: buildSpreadsheetUrl(chemicalTendersId),
           contractsRange:
-            stored?.sheets.chemicalTenders?.contractsRange ??
+            stored?.sheets.chemicalTenders?.contractsRange ||
             CHEMICAL_TENDERS_CONTRACTS_RANGE,
           itemsRange:
-            stored?.sheets.chemicalTenders?.itemsRange ??
+            stored?.sheets.chemicalTenders?.itemsRange ||
             CHEMICAL_TENDERS_ITEMS_RANGE,
         },
       },
