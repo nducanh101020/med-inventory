@@ -1,24 +1,24 @@
 # Graph Report - Med Iventory  (2026-12-22)
 
 ## Corpus Check
-- 436 files · ~209,857 words
+- 440 files · ~217,395 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 16 file(s) not represented in the graph (top: (none) 10, .css 2, .example 2)
 
 ## Summary
-- 2654 nodes · 5325 edges · 280 communities (141 shown, 139 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 158 edges (avg confidence: 0.92)
+- 2688 nodes · 5405 edges · 294 communities (140 shown, 154 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 161 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `aabd326a`
+- Built from commit: `c3a515f6`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Màn Hình 2: Quản Lý Kho Lẻ
 - interface
-- trimText
+- main-history-drawer.tsx
 - app.module.ts
 - index.ts
 - ShutdownService
@@ -88,7 +88,7 @@
 - components.json
 - sidebar.tsx
 - dashboard.parser.ts
-- Design Systems from DESIGN.md
+- settings/page.tsx
 - shadcn/ui
 - Design System: Med UI (Apple Design Token System)
 - Codebase Design
@@ -96,10 +96,10 @@
 - Hướng Dẫn Sử Dụng Bộ Skills Trong Dự Án `med-inventory`
 - Test-Driven Development
 - Process
-- med-api/package.json
+- devDependencies
 - to-spec/SKILL.md
 - Process
-- AppModule
+- index.ts
 - interface
 - interface
 - interface
@@ -116,10 +116,10 @@
 - implement-spec/SKILL.md
 - compilerOptions
 - Commands
-- retail-warehouse/page.tsx
+- formatVnNumber
 - tenders-workspace.tsx
 - UI SDK
-- main-history-drawer.tsx
+- dashboard-overview-charts.tsx
 - 5. Re-render Optimization
 - Specification: Cột "Loại vật tư" cho bảng Kho Chính (`main-warehouse-category`)
 - main-warehouse/page.tsx
@@ -131,7 +131,7 @@
 - Stateless Edge Cache, Pure Domain Services, and Client-Side Excel Export
 - Specification: `med-ui` Frontend Core (AuthGate, API Interceptor, Login & Business Screens)
 - Customization & Theming
-- swr
+- api-client.ts
 - Component Composition
 - Styling & Customization
 - use-dashboard-overview.ts
@@ -153,7 +153,7 @@
 - Forms & Inputs
 - 1. Eliminating Waterfalls
 - 2. Bundle Size Optimization
-- settings-config.ts
+- RetailWarehouseService
 - interface
 - Specification: `med-api` Core Backend (Auth, Google Sheets Ingestion, Screens 2, 3, 4)
 - Icons
@@ -241,21 +241,21 @@
 - 05-static-export-cors-and-cleanup.md
 - sheet.tsx
 - app-sidebar.tsx
-- SheetConfigService
+- SheetFeedPort
 - select.tsx
 - vn-parser.ts
-- settings/page.tsx
+- TendersService
 - Ticket 03: `med-ui` — Màn hình `/tenders/chemicals` & Xuất Excel có `Tên thương mại` + `Lot / Date`
 - use-mobile.ts
 - 02-sheet-settings-shadcn-ui.md
 - app/layout.tsx
-- (protected)/layout.tsx
+- med-api/package.json
 - 2. Nguồn dữ liệu & Quy tắc Parse (`med-api`)
 - morph-popover.tsx
-- dashboard-overview-charts.tsx
+- tenders.controller.ts
 - main-warehouse/page.spec.tsx
-- main-warehouse.controller.ts
-- Critical Rules
+- date-range-query.schema.ts
+- Specification: Kế Hoạch Lại Dashboard — Biểu Đồ Đường Tiêu Thụ Khoa/Phòng Theo Tháng (`dashboard-monthly-dept-chart`)
 - eslint.config.mjs
 - unplugin-swc
 - Ticket 02: `med-ui` — Sub-menu Sidebar, `/settings` & `/dashboard` cho HCXN
@@ -271,42 +271,55 @@
 - Web Data Visualization
 - smooth-scroll-provider.tsx
 - interface
-- createModuleSheetUpdateSchema
-- domain.exception.ts
+- AuthenticatedUser
+- SidebarMenuButton
 - toggle-group.tsx
 - Màn Hình 2: Quản Lý Kho Lẻ (`/retail-warehouse`)
 - Màn Hình 3: Quản Lý Kho Chính (`/main-warehouse`)
 - 01-main-catalog-range-config.md
+- 01: Tự động tải `/dashboard` khi mở trang, comment các biểu đồ cũ & bỏ đọc `BAO_CAO_TOAN_VIEN`
 - Comments
 - screens.ts
 - Implementation Decisions
 - Màn Hình 1: Dashboard Tổng Quan Toàn Bệnh Viện (`/dashboard`)
 - Further Notes
 - 02: Quản trị `Nguồn Thầu mở rộng` trong `/settings`, quyền `/auth/me` & màn xem tập trung `/tenders/list`
+- 03: API `/tenders/sources/:sourceId`, parser thích ứng & màn chi tiết `/tenders/custom`
+- Ticket 01: `med-api` — Chemical Tenders Config, Permissions & Parser
+- @cloudflare/workers-types@^5.20261201.1
+- @nestjs/cli@^12.0.0
+- @nestjs/mau@^0.2.6
+- @nestjs/schematics@^12.0.0
+- oxlint@^1.58.0
+- oxlint-tsgolint@^7.0.2001
+- source-map-support@^0.5.21
+- ts-node@^10.9.2
+- tsconfig-paths@^4.2.0
+- wrangler@^4.170.0
 
 ## God Nodes (most connected - your core abstractions)
-1. `react` - 51 edges
+1. `react` - 52 edges
 2. `@nestjs/common` - 48 edges
-3. `trimText()` - 43 edges
-4. `Button()` - 40 edges
-5. `TendersWorkspace()` - 33 edges
-6. `AuthProvider()` - 33 edges
-7. `SheetFeedPort` - 32 edges
-8. `formatVnNumber()` - 32 edges
-9. `Card()` - 32 edges
-10. `CardContent()` - 32 edges
+3. `Button()` - 43 edges
+4. `trimText()` - 43 edges
+5. `DashboardOverviewCharts()` - 35 edges
+6. `formatVnNumber()` - 34 edges
+7. `SheetFeedPort` - 33 edges
+8. `TendersWorkspace()` - 33 edges
+9. `AuthProvider()` - 33 edges
+10. `Card()` - 32 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Phạm vi` --references--> `useChemicalTenders()`  [INFERRED]
-  .scratch/hcxn-tenders/issues/03-med-ui-chemicals-page.md → med-ui/hooks/use-tenders.ts
-- `1. Tổng Quan Kiến Trúc Tài Liệu & Cấu Hình` --references--> `SheetFeedPort`  [INFERRED]
-  GUIDANCE.md → med-api/src/sheets/sheet-feed.port.ts
-- `4. Hướng Dẫn Áp Dụng Ngay Cho Dự Án Hiện Tại` --references--> `SheetFeedPort`  [INFERRED]
-  GUIDANCE.md → med-api/src/sheets/sheet-feed.port.ts
-- `Vòng code-review (sau khi 3 ticket xong)` --references--> `createMemoryKv()`  [INFERRED]
-  .scratch/main-warehouse-category/issues/02-main-warehouse-category-api.md → med-api/src/testing/memory-kv.ts
-- `2. Kiến trúc & Luồng dữ liệu` --references--> `useAuthMe()`  [INFERRED]
-  .scratch/ux-feedback-popover/spec.md → med-ui/hooks/use-auth-me.ts
+- `Comments` --references--> `iterFilteredMainDispatches()`  [INFERRED]
+  .scratch/dashboard-monthly-dept-chart/issues/02-monthly-dept-line-chart-and-shadcn-notes.md → med-api/src/dashboard/dashboard.parser.ts
+- `Further Notes` --references--> `DashboardService`  [INFERRED]
+  .scratch/dashboard-monthly-dept-chart/spec.md → med-api/src/dashboard/dashboard.service.ts
+- `Phạm vi` --references--> `ScreenPermissionMatrix`  [INFERRED]
+  .scratch/hcxn-tenders/issues/01-med-api-chemical-tenders.md → med-ui/services/types.ts
+- `Testing Decisions` --references--> `SheetFeedPort`  [INFERRED]
+  .scratch/dashboard-monthly-dept-chart/spec.md → med-api/src/sheets/sheet-feed.port.ts
+- `Comments` --references--> `TendersController`  [INFERRED]
+  .scratch/dynamic-tender-sources/issues/03-dynamic-tenders-api-adaptive-parser-and-custom-view.md → med-api/src/tenders/tenders.controller.ts
 
 ## Import Cycles
 - None detected.
@@ -315,7 +328,7 @@
 - **Screen 3 Main Warehouse Pipeline** — plan_nghiep_vu_sheet_tonghop, plan_nghiep_vu_sheet_nhapkho, plan_nghiep_vu_sheet_xuatkho, plan_nghiep_vu_canh_bao_date_nhapkho_h [EXTRACTED 1.00]
 - **Spec Ingestion-to-Export Architecture** — spec_sheetfeedport_seam, spec_inventory_dashboard_service, spec_excel_export_service, spec_domain_contracts [EXTRACTED 1.00]
 
-## Communities (280 total, 139 thin omitted)
+## Communities (294 total, 154 thin omitted)
 
 ### Community 0 - "Màn Hình 2: Quản Lý Kho Lẻ"
 Cohesion: 0.11
@@ -325,9 +338,9 @@ Nodes (21): Sheet Ban nhap thong tin VTTH (6 Cột Gốc), Bộ Lọc Tìm Kiế
 Cohesion: 0.33
 Nodes (5): interface, display_name, short_description, policy, allow_implicit_invocation
 
-### Community 2 - "trimText"
-Cohesion: 0.21
-Nodes (19): buildMainHistory(), buildMainWarehouseDataset(), findHeaderRowIndex(), parseNhapKhoRows(), parseXuatKhoRows(), buildRetailHistory(), buildRetailWarehouseDataset(), buildStockItemsWithAmounts() (+11 more)
+### Community 2 - "main-history-drawer.tsx"
+Cohesion: 0.10
+Nodes (34): EXPIRY_ALERT_META, formatExpiryBadgeText(), INBOUND_EXCEL_COLUMNS, OUTBOUND_EXCEL_COLUMNS, HistorySummaryToolbar(), HistorySummaryToolbarProps, MainHistoryDrawer(), MainHistoryDrawerBody() (+26 more)
 
 ### Community 3 - "app.module.ts"
 Cohesion: 0.15
@@ -335,11 +348,11 @@ Nodes (9): Agent skills, Domain docs, Issue tracker, NestJS, Production data: Ne
 
 ### Community 4 - "index.ts"
 Cohesion: 0.09
-Nodes (31): AuthTenderSourcePermission, CachedPermissionProbe, ScreenPermission, GOOGLE_TOKEN_VERIFIER, sha256Hex(), TokenSessionService, CachedDashboardMainSnapshot, CachedDashboardRetailSnapshot (+23 more)
+Nodes (28): CachedPermissionProbe, ScreenPermission, GOOGLE_TOKEN_VERIFIER, VerifiedGoogleUser, sha256Hex(), TokenSessionService, CachedDashboardMainSnapshot, CachedDashboardRetailSnapshot (+20 more)
 
 ### Community 5 - "ShutdownService"
-Cohesion: 0.13
-Nodes (7): @nestjs/terminus@^12.2.0, IS_PUBLIC_KEY, Public(), HealthController, HealthModule, ShutdownService, @nestjs/terminus
+Cohesion: 0.08
+Nodes (18): @nestjs/terminus@^12.2.0, configureApp(), IS_PUBLIC_KEY, Public(), HealthController, HealthModule, ShutdownService, bootstrap() (+10 more)
 
 ### Community 8 - "compilerOptions"
 Cohesion: 0.07
@@ -350,8 +363,8 @@ Cohesion: 0.08
 Nodes (23): 1. Tổng Quan 4 Màn Hình Chính, 2.1. Nguồn Dữ Liệu Đầu Vào, 2.2. Dữ Liệu Tham Chiếu Hiện Có Từ `Thông tin gói thầu`, 2.3. Cấu Trúc Bảng Hiển Thị Chính (7 Cột), 2.4. Bộ Lọc, Tìm Kiếm & Giao Diện Bố Cục Đề Xuất, 2.5. Nghiệp Vụ Xuất File Excel Từ Dữ Liệu Cột Danh Mục, 2. Đặc Tả Chi Tiết Màn Hình 4: Theo Dõi Thầu & Tiếp Liệu, 3.1. Nguồn Dữ Liệu Đầu Vào (+15 more)
 
 ### Community 10 - "main-warehouse.parser.ts"
-Cohesion: 0.10
-Nodes (28): classifyExpiryAlert(), classifyStockStatus(), compareDatesDesc(), diffUtcDays(), findCatalogHeaderRowIndex(), findHeaderIndexByAliases(), isWithinDateRange(), MAIN_CATALOG_CATEGORY_HEADERS (+20 more)
+Cohesion: 0.09
+Nodes (37): buildMainHistory(), buildMainWarehouseDataset(), classifyExpiryAlert(), classifyStockStatus(), compareDatesDesc(), diffUtcDays(), findCatalogHeaderRowIndex(), findHeaderIndexByAliases() (+29 more)
 
 ### Community 11 - "Quick Reference"
 Cohesion: 0.12
@@ -371,19 +384,19 @@ Nodes (11): 10. DevOps & Deployment (devops), 1. Architecture (arch), 2. Depende
 
 ### Community 15 - "app.module.ts"
 Cohesion: 0.09
-Nodes (16): AuthModule, GoogleAuthGuard, AllExceptionsFilter, RequestWithId, LoggingInterceptor, RequestWithId, RequestIdMiddleware, RequestWithId (+8 more)
+Nodes (19): AuthModule, GoogleAuthGuard, DomainException, AllExceptionsFilter, RequestWithId, LoggingInterceptor, RequestWithId, RequestIdMiddleware (+11 more)
 
 ### Community 16 - "auth-context.tsx"
-Cohesion: 0.16
-Nodes (18): authMeFixture, renderProtectedShell(), replaceMock, AuthContext, AuthContextValue, AuthProvider(), AuthStatus, getClientSessionIdSnapshot() (+10 more)
+Cohesion: 0.10
+Nodes (28): hcxnOkFixture, renderChemicalsPage(), toFileMock, writeXlsxMock, renderTendersScreen(), tendersOkFixture, toFileMock, writeXlsxMock (+20 more)
 
 ### Community 17 - ".oxlintrc.json"
 Cohesion: 0.29
 Nodes (6): env, node, rules, typescript/no-explicit-any, typescript/no-floating-promises, $schema
 
 ### Community 60 - "dependencies"
-Cohesion: 0.13
-Nodes (15): dependencies, cache-manager@^7.2.9, helmet@^8.3.0, @nestjs/cache-manager@^12.0.5, @nestjs/common@^12.0.1, @nestjs/config@^12.1.1, @nestjs/core@^12.0.1, @nestjs/platform-express@^12.0.1 (+7 more)
+Cohesion: 0.15
+Nodes (13): dependencies, cache-manager@^7.2.9, helmet@^8.3.0, @nestjs/cache-manager@^12.0.5, @nestjs/common@^12.0.1, @nestjs/config@^12.1.1, @nestjs/core@^12.0.1, @nestjs/throttler@^6.8.0 (+5 more)
 
 ### Community 61 - "nest-cli.json"
 Cohesion: 0.33
@@ -394,20 +407,20 @@ Cohesion: 0.14
 Nodes (12): getInitials(), NavUser(), Avatar(), AvatarFallback(), DropdownMenu(), DropdownMenuContent(), DropdownMenuGroup(), DropdownMenuItem() (+4 more)
 
 ### Community 64 - "types.ts"
-Cohesion: 0.08
-Nodes (31): SettingsEditorProps, MainHistoryQueryOptions, mainWarehouseService, settingsService, AuthTenderSourcePermission, CrossSourceStatus, DailyUsageTrendPoint, DepartmentBreakdownItem (+23 more)
+Cohesion: 0.07
+Nodes (33): MainHistoryQueryOptions, mainWarehouseService, AuthTenderSourcePermission, CrossDepartmentUsageSummary, CrossSourceStatus, DailyUsageTrendPoint, DepartmentBreakdownItem, DepartmentUsageRow (+25 more)
 
 ### Community 65 - "drawer.tsx"
 Cohesion: 0.17
 Nodes (7): DrawerContent(), DrawerContext, DrawerContextProps, DrawerOverlay(), DrawerPortal(), DrawerSwipeHandle(), useDrawer()
 
 ### Community 66 - "dashboard/page.tsx"
-Cohesion: 0.15
-Nodes (37): getReasonSnapshot(), GoogleColorIcon(), LoginPage(), MODULES_OVERVIEW, noopSubscribe(), readLoginQueryParams(), sortMainItems(), MainWarehousePage() (+29 more)
+Cohesion: 0.18
+Nodes (34): getReasonSnapshot(), GoogleColorIcon(), LoginPage(), MODULES_OVERVIEW, noopSubscribe(), readLoginQueryParams(), DashboardPage(), MainWarehousePage() (+26 more)
 
 ### Community 67 - "Injectable"
-Cohesion: 0.33
-Nodes (3): fetch(), getOrCreateHandler(), workerContextStorage
+Cohesion: 0.18
+Nodes (7): fetch(), getOrCreateHandler(), workerContextStorage, Acceptance Criteria, Frontend Plan with shadcn (`/settings` in `med-ui`), Problem Statement, Specification: Dynamic Sheet Config (`sheet-settings` via Cloudflare KV + Nest Cache + shadcn `/settings`)
 
 ### Community 68 - "The Design System Page"
 Cohesion: 0.08
@@ -426,20 +439,20 @@ Cohesion: 0.09
 Nodes (22): aliases, components, hooks, lib, ui, utils, iconLibrary, menuAccent (+14 more)
 
 ### Community 72 - "sidebar.tsx"
-Cohesion: 0.18
-Nodes (11): SidebarContext, SidebarContextProps, SidebarInput(), SidebarMenuButton(), sidebarMenuButtonVariants, SidebarMenuSkeleton(), SidebarRail(), useSidebar() (+3 more)
+Cohesion: 0.17
+Nodes (13): ProtectedLayout(), SiteHeader(), Separator(), SidebarContext, SidebarContextProps, SidebarInput(), SidebarInset(), SidebarMenuSkeleton() (+5 more)
 
 ### Community 73 - "dashboard.parser.ts"
-Cohesion: 0.14
-Nodes (26): BUCKET_LABELS, buildCrossDepartmentUsage(), CANONICAL_DEPARTMENT_ALIASES, classifyMovementBucket(), extractReportPeriod(), findReportHeaderRowIndex(), foldVietnamese(), isInternalRetailTransferDepartment() (+18 more)
+Cohesion: 0.12
+Nodes (32): BUCKET_LABELS, buildCrossDepartmentUsage(), buildMonthlyDepartmentUsage(), CANONICAL_DEPARTMENT_ALIASES, classifyMovementBucket(), extractReportPeriod(), findReportHeaderRowIndex(), foldVietnamese() (+24 more)
 
-### Community 74 - "Design Systems from DESIGN.md"
-Cohesion: 0.10
-Nodes (20): Contents, Coverage check, Dark mode, Design Systems from DESIGN.md, Elevation, Focus, Fonts, Inputs to Confirm (+12 more)
+### Community 74 - "settings/page.tsx"
+Cohesion: 0.07
+Nodes (51): Contents, Coverage check, Dark mode, Design Systems from DESIGN.md, Elevation, Focus, Fonts, Inputs to Confirm (+43 more)
 
 ### Community 75 - "shadcn/ui"
-Cohesion: 0.17
-Nodes (12): Component Docs, Examples, and Usage, Component Selection, Current Project Context, Design Systems from DESIGN.md, Detailed References, Key Fields, Key Patterns, Principles (+4 more)
+Cohesion: 0.10
+Nodes (20): Chat & Messaging → [chat.md](./rules/chat.md), CLI, Component Docs, Examples, and Usage, Component Selection, Component Structure → [composition.md](./rules/composition.md), Critical Rules, Current Project Context, Design Systems from DESIGN.md (+12 more)
 
 ### Community 77 - "Codebase Design"
 Cohesion: 0.09
@@ -461,9 +474,9 @@ Nodes (10): Designing for Mockability, When to Mock, Anti-patterns, Rules of the
 Cohesion: 0.15
 Nodes (12): 1. Gather context, 2. Explore the codebase (optional), 3. Draft vertical slices, 4. Quiz the user, 5. Publish the tickets to the configured tracker, Acceptance criteria, Blocked by, <NN>: <Ticket title> (+4 more)
 
-### Community 82 - "med-api/package.json"
-Cohesion: 0.06
-Nodes (45): author, description, devDependencies, @cloudflare/workers-types@^5.20261201.1, @nestjs/cli@^12.0.0, @nestjs/mau@^0.2.6, @nestjs/schematics@^12.0.0, @nestjs/testing@^12.0.1 (+37 more)
+### Community 82 - "devDependencies"
+Cohesion: 0.12
+Nodes (17): devDependencies, @nestjs/testing@^12.0.1, prettier@^3.4.2, supertest@^7.0.0, @swc/core@^1.16.22, ts-loader@^9.5.2, @types/express@^5.0.0, @types/node@^24.0.0 (+9 more)
 
 ### Community 83 - "to-spec/SKILL.md"
 Cohesion: 0.22
@@ -473,9 +486,9 @@ Nodes (8): Further Notes, Implementation Decisions, Out of Scope, Problem Statem
 Cohesion: 0.25
 Nodes (7): 1. Pin the fixed point, 2. Identify the spec source, 3. Identify the standards sources, 4. Spawn both sub-agents in parallel, 5. Aggregate, Process, Why two axes
 
-### Community 85 - "AppModule"
-Cohesion: 0.12
-Nodes (13): configureApp(), AppModule, AppConfig, appConfig, SpreadsheetConfig, DEFAULT_CORS_ORIGINS, envValidationSchema, bootstrap() (+5 more)
+### Community 85 - "index.ts"
+Cohesion: 0.47
+Nodes (5): AppConfig, appConfig, SpreadsheetConfig, DEFAULT_CORS_ORIGINS, envValidationSchema
 
 ### Community 86 - "interface"
 Cohesion: 0.33
@@ -506,8 +519,8 @@ Cohesion: 0.33
 Nodes (5): Conventions, Issue tracker: Local Markdown, Wayfinding operations, When a skill says "fetch the relevant ticket", When a skill says "publish to the issue tracker"
 
 ### Community 93 - "feedback-popover-morph.tsx"
-Cohesion: 0.09
-Nodes (31): DragOffset, FeedbackPopoverMorph(), MORPH_TRANSITION, PopoverSize, getOAuth2Namespace(), GisTokenClient, GisTokenResponse, GOOGLE_REQUIRED_SCOPES (+23 more)
+Cohesion: 0.16
+Nodes (19): DragOffset, FeedbackPopoverMorph(), MORPH_TRANSITION, PopoverSize, requireFeedbackWebhookUrl(), buildDeviceMeta(), detectFeedbackRegion(), FEEDBACK_NOTE_MAX_LENGTH (+11 more)
 
 ### Community 94 - "interface"
 Cohesion: 0.50
@@ -537,21 +550,21 @@ Nodes (18): compilerOptions, allowJs, esModuleInterop, incremental, isolatedModu
 Cohesion: 0.12
 Nodes (17): `add` — Add components, `apply` — Apply a preset to an existing project, `build` — Build a custom registry, Commands, Contents, `diff` — Check for updates, `docs` — Get component documentation URLs, Dry-Run Mode (+9 more)
 
-### Community 102 - "retail-warehouse/page.tsx"
-Cohesion: 0.12
-Nodes (30): createMainWarehouseColumns(), RetailWarehousePage(), buildMatrixRetailExcelColumns(), buildMatrixRowsWithSummary(), COMPACT_RETAIL_EXCEL_COLUMNS, createRetailWarehouseColumns(), getRetailSearchableText(), RETAIL_EXCEL_CLOSING_TAIL_COLUMNS (+22 more)
+### Community 102 - "formatVnNumber"
+Cohesion: 0.10
+Nodes (35): ProposedQtyCell(), EXPIRY_CHART_CONFIG, MainWarehouseCharts(), truncateLabel(), VALUE_CHART_CONFIG, buildDepartmentUsageSummary(), CATEGORY_CHART_CONFIG, DepartmentUsageDatum (+27 more)
 
 ### Community 103 - "tenders-workspace.tsx"
 Cohesion: 0.05
-Nodes (52): ChemicalTendersPage(), CustomTenderContent(), CustomTenderFallback(), CustomTenderPage(), TendersPage(), AWARDED_QTY_COLUMN, CALLED_QTY_COLUMN, CHEMICAL_TENDER_CHECKLIST_COLUMNS (+44 more)
+Nodes (55): ChemicalTendersPage(), CustomTenderContent(), CustomTenderFallback(), CustomTenderPage(), TendersPage(), AWARDED_QTY_COLUMN, CALLED_QTY_COLUMN, CHEMICAL_TENDER_CHECKLIST_COLUMNS (+47 more)
 
 ### Community 104 - "UI SDK"
 Cohesion: 0.12
 Nodes (17): Accordion and ToggleGroup, Calendar, Checkbox Indeterminate, Combobox Chips, Composition: render, No nativeButton, Contents, Data Attributes, Keep the ui-sdk Layer First (+9 more)
 
-### Community 105 - "main-history-drawer.tsx"
-Cohesion: 0.11
-Nodes (47): Step 5: Map Component Recipes to Variants, AccessStatusFilter, AccessStatusKey, buildGoogleSheetUrl(), renderAccessStatusBadge(), resolveAccessStatusKey(), TenderListEntry, TendersListPage() (+39 more)
+### Community 105 - "dashboard-overview-charts.tsx"
+Cohesion: 0.07
+Nodes (48): renderPermissionBadge(), AccessStatusFilter, AccessStatusKey, buildGoogleSheetUrl(), renderAccessStatusBadge(), resolveAccessStatusKey(), TenderListEntry, TendersListPage() (+40 more)
 
 ### Community 106 - "5. Re-render Optimization"
 Cohesion: 0.12
@@ -562,12 +575,12 @@ Cohesion: 0.20
 Nodes (10): 4 seam được chốt (tất cả là file test đang tồn tại trong repo), Không làm, Nguyên tắc, Out of Scope, Prior art, Problem Statement, Solution, Specification: Cột "Loại vật tư" cho bảng Kho Chính (`main-warehouse-category`) (+2 more)
 
 ### Community 108 - "main-warehouse/page.tsx"
-Cohesion: 0.06
-Nodes (33): getMainSearchableText(), MAIN_WAREHOUSE_EXCEL_COLUMNS, MainSortOption, STOCK_STATUS_META, EXPIRY_ALERT_META, INBOUND_EXCEL_COLUMNS, OUTBOUND_EXCEL_COLUMNS, MainHistoryDrawerProps (+25 more)
+Cohesion: 0.10
+Nodes (25): createMainWarehouseColumns(), getMainSearchableText(), MAIN_WAREHOUSE_EXCEL_COLUMNS, MainSortOption, sortMainItems(), STOCK_STATUS_META, COMPACT_RETAIL_EXCEL_COLUMNS, createRetailWarehouseColumns() (+17 more)
 
 ### Community 109 - "retail-warehouse.parser.ts"
-Cohesion: 0.16
-Nodes (18): DashboardOverviewOptions, BADGE_MATCHERS, extractNoteBadges(), foldVietnamese(), isWithinDateRange(), SAMPLE_RETAIL_HISTORY, SAMPLE_XNT_KHOLE, RetailHistoryOptions (+10 more)
+Cohesion: 0.14
+Nodes (24): DashboardOverviewOptions, BADGE_MATCHERS, buildRetailHistory(), buildRetailWarehouseDataset(), buildStockItemsWithAmounts(), extractNoteBadges(), findSummaryHeaderRowIndex(), foldVietnamese() (+16 more)
 
 ### Community 110 - "7. JavaScript Performance"
 Cohesion: 0.13
@@ -578,11 +591,11 @@ Cohesion: 0.13
 Nodes (14): 1. Eliminating Waterfalls (CRITICAL), 2. Bundle Size Optimization (CRITICAL), 3. Server-Side Performance (HIGH), 4. Client-Side Data Fetching (MEDIUM-HIGH), 5. Re-render Optimization (MEDIUM), 6. Rendering Performance (MEDIUM), 7. JavaScript Performance (LOW-MEDIUM), 8. Advanced Patterns (LOW) (+6 more)
 
 ### Community 115 - "parseVnNumber"
-Cohesion: 0.19
-Nodes (25): normalizeTaxId(), parseVnNumber(), parseVnPercent(), buildChemicalTendersDataset(), normalizeWhitespace(), parseChemicalTenderContracts(), parseChemicalTenderItems(), buildCustomTendersDataset() (+17 more)
+Cohesion: 0.17
+Nodes (30): AuthTenderSourcePermission, TenderSourceFormatPreset, normalizeTaxId(), parseVnNumber(), parseVnPercent(), trimText(), buildChemicalTendersDataset(), normalizeWhitespace() (+22 more)
 
 ### Community 116 - "Language"
-Cohesion: 0.29
+Cohesion: 0.22
 Nodes (5): Language, Medical Inventory & Tender Tracking, Nhóm Kho Chính (Screen 3), Nhóm Kho Lẻ (Screen 2), Nhóm Thầu & Tiếp Liệu (Screen 4: VTTH & HCXN)
 
 ### Community 117 - "Stateless Edge Cache, Pure Domain Services, and Client-Side Excel Export"
@@ -597,9 +610,9 @@ Nodes (14): Authentication, Route Guard & Session Lifecycle, Further Notes, Impl
 Cohesion: 0.14
 Nodes (14): 1. Built-in variants, 2. Tailwind classes via `className`, 3. Add a new variant, 4. Wrapper components, Adding Custom Colors, Border Radius, Changing the Theme, Checking for Updates (+6 more)
 
-### Community 120 - "swr"
-Cohesion: 0.17
-Nodes (11): defaultAuthMeValue, mockUseAuthMe, mockUseDashboardOverview, authMeFixture, catalogSettingsFixture, defaultSettingsFixture, renderSettingsPage(), updatedSettingsFixture (+3 more)
+### Community 120 - "api-client.ts"
+Cohesion: 0.14
+Nodes (19): ApiHttpMethod, apiRequest(), ApiRequestOptions, buildApiUrl(), executeFetch(), parseErrorMessage(), QueryValue, refreshOrThrowExpired() (+11 more)
 
 ### Community 121 - "Component Composition"
 Cohesion: 0.15
@@ -622,16 +635,16 @@ Cohesion: 0.17
 Nodes (12): 6.10 Use React DOM Resource Hints, 6.11 Use useTransition Over Manual Loading States, 6.1 Animate SVG Wrapper Instead of SVG Element, 6.2 CSS content-visibility for Long Lists, 6.3 Hoist Static JSX Elements, 6.4 Optimize SVG Precision, 6.5 Prevent Hydration Mismatch Without Flickering, 6.6 Suppress Expected Hydration Mismatches (+4 more)
 
 ### Community 127 - "MainWarehouseService"
-Cohesion: 0.11
-Nodes (11): MainWarehouseController, resolveCatalogTabName(), describeFailure(), MainWarehouseService, MainHistoryResponse, MainWarehouseResponse, Acceptance Criteria, Frontend Plan with shadcn (`/settings` in `med-ui`) (+3 more)
+Cohesion: 0.14
+Nodes (10): AuthenticatedRequest, HistoryFilterQuery, historyFilterQuerySchema, MainWarehouseController, maVtParamSchema, resolveCatalogTabName(), describeFailure(), MainWarehouseService (+2 more)
 
 ### Community 128 - "ref_vitest"
 Cohesion: 0.08
-Nodes (20): replaceMock, hcxnOkFixture, renderChemicalsPage(), toFileMock, writeXlsxMock, customHcxnFixture, customVtthWithTradeNameFixture, renderCustomTenderPage() (+12 more)
+Nodes (21): replaceMock, defaultAuthMeValue, mockUseAuthMe, mockUseDashboardOverview, authMeFixture, catalogSettingsFixture, defaultSettingsFixture, renderSettingsPage() (+13 more)
 
 ### Community 129 - "SheetFeedPort"
-Cohesion: 0.06
-Nodes (24): Consequences, Considered Options, User-Delegated Google OAuth and Per-Sheet Permission Gating, GoogleTokenVerifierAdapter, GoogleUserInfoPayload, GoogleTokenVerifierPort, VerifiedGoogleUser, BatchGetResponse (+16 more)
+Cohesion: 0.09
+Nodes (10): GoogleTokenVerifierAdapter, GoogleUserInfoPayload, GoogleTokenVerifierPort, BatchGetResponse, GoogleSheetsFeedAdapter, SheetAccessResult, SheetFetchResult, 01: Google OAuth Guard, Auth /me Endpoint & Per-User SheetFeedPort Foundation (+2 more)
 
 ### Community 130 - "Chat & Messaging"
 Cohesion: 0.18
@@ -665,10 +678,6 @@ Nodes (9): Accordion, Base vs Radix, Button / trigger as non-button element (bas
 Cohesion: 0.22
 Nodes (6): components, missing, source, [uiArg, ...roots], uiDir, walk()
 
-### Community 138 - "EdgeThrottlerStorage"
-Cohesion: 0.31
-Nodes (4): @nestjs/throttler@^6.8.0, BucketEntry, EdgeThrottlerStorage, @nestjs/throttler
-
 ### Community 139 - "scripts"
 Cohesion: 0.20
 Nodes (10): scripts, build, deploy, dev, format, lint, start, test (+2 more)
@@ -685,17 +694,17 @@ Nodes (7): 1.1 Check Cheap Conditions Before Async Flags, 1.2 Defer Await Until 
 Cohesion: 0.29
 Nodes (7): 2.1 Avoid Barrel File Imports, 2.2 Conditional Module Loading, 2.3 Defer Non-Critical Third-Party Libraries, 2.4 Dynamic Imports for Heavy Components, 2.5 Prefer Statically Analyzable Paths, 2.6 Preload Based on User Intent, 2. Bundle Size Optimization
 
-### Community 143 - "settings-config.ts"
-Cohesion: 0.26
-Nodes (11): buildFormStateFromResponse(), buildUpdatePayloadFromForm(), DEFAULT_MODULE_RANGES, getRangeValidationError(), joinAndValidateA1Range(), SettingsFormState, SettingsTabKey, splitA1Range() (+3 more)
+### Community 143 - "RetailWarehouseService"
+Cohesion: 0.18
+Nodes (5): RetailHistoryQuery, RetailWarehouseController, RetailWarehouseService, RetailHistoryResponse, RetailWarehouseResponse
 
 ### Community 144 - "interface"
 Cohesion: 0.33
 Nodes (5): interface, display_name, icon_large, icon_small, short_description
 
 ### Community 145 - "Specification: `med-api` Core Backend (Auth, Google Sheets Ingestion, Screens 2, 3, 4)"
-Cohesion: 0.12
-Nodes (14): createNestHttpServer(), syncStringEnvVars(), 05: Edge Cold-Start Verification, Wrangler Dev Probe & Validation Cleanup, Authentication & Per-Sheet Access Gating, Data Ingestion, Normalization & Caching, Further Notes, Out of Scope, Problem Statement (+6 more)
+Cohesion: 0.18
+Nodes (10): Authentication & Per-Sheet Access Gating, Data Ingestion, Normalization & Caching, Out of Scope, Problem Statement, Screen 2 — Quản Lý Kho Lẻ (`retail-warehouse`), Screen 3 — Quản Lý Kho Chính (`main-warehouse`), Screen 4 — Quản Lý Thầu & Tiếp Liệu (`tenders`), Solution (+2 more)
 
 ### Community 146 - "Icons"
 Cohesion: 0.40
@@ -706,8 +715,8 @@ Cohesion: 0.40
 Nodes (5): 8.1 Do Not Put Effect Events in Dependency Arrays, 8.2 Initialize App Once, Not Per Mount, 8.3 Store Event Handlers in Refs, 8.4 useEffectEvent for Stable Callback Refs, 8. Advanced Patterns
 
 ### Community 148 - "auth-context.tsx"
-Cohesion: 0.13
-Nodes (28): ApiHttpMethod, apiRequest(), ApiRequestOptions, buildApiUrl(), executeFetch(), parseErrorMessage(), QueryValue, refreshOrThrowExpired() (+20 more)
+Cohesion: 0.16
+Nodes (22): authMeFixture, dashboardOverviewFixture, renderProtectedShell(), replaceMock, AuthFailureReason, AuthSession, clearAuthSession(), createSessionId() (+14 more)
 
 ### Community 149 - "Specification: Danh Sách Thầu & Tiếp Liệu + Thêm Mới Nguồn Dữ Liệu Tương Đương VTTH / HCXN (`dynamic-tender-sources`)"
 Cohesion: 0.17
@@ -718,20 +727,20 @@ Cohesion: 0.50
 Nodes (3): File-System Paths, Import Paths, Prefer Statically Analyzable Paths
 
 ### Community 153 - "TendersService"
-Cohesion: 0.12
-Nodes (14): KvNamespaceLike, WorkerEnvBindings, workerEnvStorage, WorkerRequestContext, KvSheetConfigAdapter, SHEET_CONFIG_PORT, SheetConfigPort, storedSheetConfigSchema (+6 more)
+Cohesion: 0.09
+Nodes (17): AuthService, KvNamespaceLike, WorkerEnvBindings, workerEnvStorage, WorkerRequestContext, KvSheetConfigAdapter, SHEET_CONFIG_PORT, SheetConfigPort (+9 more)
 
 ### Community 154 - "Next.js template"
 Cohesion: 0.50
 Nodes (3): Adding components, Next.js template, Using components
 
 ### Community 221 - "retail-warehouse/page.spec.tsx"
-Cohesion: 0.19
-Nodes (12): renderRetailScreen(), retailHistoryFixture, retailOkFixture, toFileMock, writeXlsxMock, RETAIL_SWR_OPTIONS, RetailHistoryQueryOptions, RetailWarehouseQueryOptions (+4 more)
+Cohesion: 0.17
+Nodes (14): renderRetailScreen(), retailHistoryFixture, retailOkFixture, toFileMock, writeXlsxMock, normalizeDateRange(), RETAIL_SWR_OPTIONS, useRetailHistory() (+6 more)
 
 ### Community 223 - "sheet-config.service.ts"
-Cohesion: 0.08
-Nodes (36): CachedMainSnapshot, MainWarehouseOptions, SettingsController, CHEMICAL_TENDERS_CONTRACTS_RANGE, CHEMICAL_TENDERS_ITEMS_RANGE, CRITICAL_EXPIRY_DAYS, CUSTOM_VTTH_ITEMS_RANGE, DEFAULT_DEPARTMENT_HEADERS (+28 more)
+Cohesion: 0.07
+Nodes (43): CachedMainSnapshot, MainWarehouseOptions, SettingsController, CHEMICAL_TENDERS_CONTRACTS_RANGE, CHEMICAL_TENDERS_ITEMS_RANGE, CRITICAL_EXPIRY_DAYS, CUSTOM_VTTH_ITEMS_RANGE, DEFAULT_DEPARTMENT_HEADERS (+35 more)
 
 ### Community 231 - "sheet.tsx"
 Cohesion: 0.26
@@ -741,9 +750,9 @@ Nodes (8): Sheet(), SheetContent(), SheetDescription(), SheetHeader(), SheetOver
 Cohesion: 0.21
 Nodes (18): AppSidebar(), SCREEN_ICONS, isNavUrlActive(), NavMain(), NavMainInner(), NavMainItem, NavMainWithSearchParams(), NavSubItem (+10 more)
 
-### Community 233 - "SheetConfigService"
+### Community 233 - "SheetFeedPort"
 Cohesion: 0.07
-Nodes (15): AuthService, AuthenticatedUser, DashboardService, CrossSourceStatus, RetailWarehouseService, SheetConfigService, TendersService, TendersResponse (+7 more)
+Nodes (13): Consequences, Considered Options, User-Delegated Google OAuth and Per-Sheet Permission Gating, AppModule, SheetConfigService, SheetFeedPort, 01: API tổng hợp Dashboard Tổng Quan (/dashboard) từ BAO_CAO_TOAN_VIEN, XuatKho & nhap_su_dung kho le, Comments (+5 more)
 
 ### Community 234 - "select.tsx"
 Cohesion: 0.24
@@ -753,9 +762,9 @@ Nodes (3): SelectContent(), SelectScrollDownButton(), SelectScrollUpButton()
 Cohesion: 0.42
 Nodes (7): FORMULA_ERRORS, isSheetFormulaError(), ParsedVnDate, parseIsoOrVnDate(), parseVnDate(), toFiniteNumber(), toValidCalendarDate()
 
-### Community 236 - "settings/page.tsx"
-Cohesion: 0.24
-Nodes (15): formatUpdatedAt(), RangeFieldRow(), RangeRowProps, SettingsEditor(), createEmptyTenderSourceItem(), getDefaultTenderSourceRanges(), RangeFieldParts, slugifyTenderSourceId() (+7 more)
+### Community 236 - "TendersService"
+Cohesion: 0.25
+Nodes (4): TendersController, TendersService, TendersResponse, Phạm vi
 
 ### Community 237 - "Ticket 03: `med-ui` — Màn hình `/tenders/chemicals` & Xuất Excel có `Tên thương mại` + `Lot / Date`"
 Cohesion: 0.50
@@ -769,33 +778,33 @@ Nodes (4): getServerSnapshot(), getSnapshot(), subscribe(), useIsMobile()
 Cohesion: 0.21
 Nodes (11): geistMono, geistSans, RootLayout(), isTypingTarget(), ThemeHotkey(), onKeyDown(), ThemeProvider(), Toaster() (+3 more)
 
-### Community 241 - "(protected)/layout.tsx"
-Cohesion: 0.36
-Nodes (7): ProtectedLayout(), SiteHeader(), Separator(), SidebarInset(), SidebarProvider(), SidebarSeparator(), SidebarTrigger()
+### Community 241 - "med-api/package.json"
+Cohesion: 0.13
+Nodes (14): author, @nestjs/platform-express@^12.0.1, reflect-metadata@^0.2.2, zod@^4.6.7, description, vitest@^5.1.2, vitest, zod (+6 more)
 
 ### Community 242 - "2. Nguồn dữ liệu & Quy tắc Parse (`med-api`)"
-Cohesion: 0.20
-Nodes (10): 1. Mục tiêu, 2.2. Sheet 1: `Thông tin gói thầu` (HCXN), 2.3. Sheet 2: `Ban nhap thong tin HCXN`, 2.4. Endpoint API, 2. Nguồn dữ liệu & Quy tắc Parse (`med-api`), 3.1. Sidebar Sub-menu Navigation (`AppSidebar` + `NavMain`), 3.2. Màn hình `/tenders/chemicals`, 3.3. Cấu hình & Dashboard (+2 more)
+Cohesion: 0.18
+Nodes (11): 1. Mục tiêu, 2.1. Cấu hình nguồn (`chemicalTenders`), 2.2. Sheet 1: `Thông tin gói thầu` (HCXN), 2.3. Sheet 2: `Ban nhap thong tin HCXN`, 2.4. Endpoint API, 2. Nguồn dữ liệu & Quy tắc Parse (`med-api`), 3.1. Sidebar Sub-menu Navigation (`AppSidebar` + `NavMain`), 3.2. Màn hình `/tenders/chemicals` (+3 more)
 
 ### Community 243 - "morph-popover.tsx"
 Cohesion: 0.16
 Nodes (9): FADE, isMac(), MORPH, MorphPopover(), MorphPopoverProps, Phase, Spinner(), motion@^15.0.1 (+1 more)
 
-### Community 244 - "dashboard-overview-charts.tsx"
-Cohesion: 0.09
-Nodes (38): DashboardPage(), formatPeriodDate(), OVERVIEW_CHART_CONFIG, renderPermissionBadge(), BUCKET_COLORS, CATEGORY_STAGE_CONFIG, CLOSING_TOP_CONFIG, DashboardOverviewCharts() (+30 more)
+### Community 244 - "tenders.controller.ts"
+Cohesion: 0.21
+Nodes (5): AuthController, AuthMeResponse, RefreshQuery, refreshQuerySchema, tenderSourceIdSchema
 
 ### Community 245 - "main-warehouse/page.spec.tsx"
 Cohesion: 0.25
 Nodes (6): getBodyRows(), getRowByMaVt(), mainOkFixture, renderMainScreen(), toFileMock, writeXlsxMock
 
-### Community 246 - "main-warehouse.controller.ts"
-Cohesion: 0.07
-Nodes (24): AuthController, AuthMeResponse, AuthenticatedRequest, dateRangeFields, DateRangeRefreshQuery, dateRangeRefreshQuerySchema, HistoryFilterQuery, historyFilterQuerySchema (+16 more)
+### Community 246 - "date-range-query.schema.ts"
+Cohesion: 0.19
+Nodes (8): dateRangeFields, DateRangeRefreshQuery, dateRangeRefreshQuerySchema, optionalQueryDateSchema, retailHistoryQuerySchema, DashboardController, DashboardOverviewResponse, idVtParamSchema
 
-### Community 247 - "Critical Rules"
-Cohesion: 0.25
-Nodes (8): Chat & Messaging → [chat.md](./rules/chat.md), CLI, Component Structure → [composition.md](./rules/composition.md), Critical Rules, Forms & Inputs → [forms.md](./rules/forms.md), Icons → [icons.md](./rules/icons.md), Styling & Tailwind → [styling.md](./rules/styling.md), Use Components, Not Custom Markup → [composition.md](./rules/composition.md)
+### Community 247 - "Specification: Kế Hoạch Lại Dashboard — Biểu Đồ Đường Tiêu Thụ Khoa/Phòng Theo Tháng (`dashboard-monthly-dept-chart`)"
+Cohesion: 0.18
+Nodes (11): 1. API & Parser Dashboard (`med-api`), 2. Giao diện `/dashboard` & Thứ tự Thành phần (`med-ui`), 3. Đồng bộ Tài liệu Nghiệp vụ, Further Notes, Implementation Decisions, Out of Scope, Problem Statement, Solution (+3 more)
 
 ### Community 248 - "eslint.config.mjs"
 Cohesion: 0.33
@@ -814,7 +823,7 @@ Cohesion: 0.20
 Nodes (9): 1. Mô hình ghi nối dòng & Cấu trúc cột (Append-only Log), 3. OAuth Incremental Scope (`med-ui/lib/auth`), 4. Frontend (`med-ui` — `/tenders`, `/tenders/chemicals`, `/settings`), Implementation Decisions, Out of Scope, Problem Statement, Solution, Specification: Xác nhận gọi hàng trực tiếp lên Google Sheets (`tender-order-confirmation`) (+1 more)
 
 ### Community 253 - "1. Phần A — Vật Tư Tiêu Hao (`VTTH`, `/tenders`)"
-Cohesion: 0.15
+Cohesion: 0.18
 Nodes (11): 1.1. Nguồn Dữ Liệu Đầu Vào, 1.2. Dữ Liệu Tham Chiếu Hiện Có Từ `Thông tin gói thầu`, 1.3. Cấu Trúc Bảng Hiển Thị Chính (7 Cột), 1.4. Bộ Lọc, Tìm Kiếm & Giao Diện Bố Cục, 1.5. Nghiệp Vụ Xuất File Excel Từ Dữ Liệu Cột Danh Mục, 1. Phần A — Vật Tư Tiêu Hao (`VTTH`, `/tenders`), 2. Phần B — Hóa Chất Xét Nghiệm (`HCXN`, `/tenders/chemicals`), 3. Điểm Mở Rộng Cần Hoàn Thiện Thêm (+3 more)
 
 ### Community 254 - "Spec: UX Feedback Popover Morph (`ux-feedback-popover`)"
@@ -845,13 +854,13 @@ Nodes (5): LENIS_OPTIONS, LenisRouteReset(), SmoothScrollProvider(), lenis@^1.3.
 Cohesion: 0.29
 Nodes (6): interface, default_prompt, display_name, short_description, policy, allow_implicit_invocation
 
-### Community 263 - "createModuleSheetUpdateSchema"
-Cohesion: 0.40
-Nodes (4): createModuleSheetUpdateSchema(), resolveModuleRange(), 01: Nới lỏng ràng buộc file trên `/settings` & hỗ trợ trạng thái `NOT_CONFIGURED`, Comments
+### Community 264 - "SidebarMenuButton"
+Cohesion: 0.48
+Nodes (6): ChartSourceInfoTooltip(), SidebarMenuButton(), sidebarMenuButtonVariants, Tooltip(), TooltipContent(), TooltipTrigger()
 
 ### Community 265 - "toggle-group.tsx"
-Cohesion: 0.31
-Nodes (7): ToggleGroupContext, ToggleGroupItem(), Toggle(), toggleVariants, @base-ui/react, class-variance-authority, cn
+Cohesion: 0.16
+Nodes (6): ToggleGroupContext, ToggleGroupItem(), Toggle(), toggleVariants, @base-ui/react, cn
 
 ### Community 266 - "Màn Hình 2: Quản Lý Kho Lẻ (`/retail-warehouse`)"
 Cohesion: 0.25
@@ -874,8 +883,8 @@ Cohesion: 0.25
 Nodes (8): 1. Nguồn dữ liệu & khóa nối, 2. Parse danh mục `DM_VatTu` (tầng domain thuần), 3. Hợp đồng API, 4. Đọc dữ liệu & cache, 5. Cấu hình range của `DM_VatTu` (màn hình `/settings`), 6. Giao diện màn hình `/main-warehouse`, 7. Vận hành, Implementation Decisions
 
 ### Community 273 - "Màn Hình 1: Dashboard Tổng Quan Toàn Bệnh Viện (`/dashboard`)"
-Cohesion: 0.29
-Nodes (5): 1. Mục Tiêu Nghiệp Vụ, 2. Nguồn Dữ Liệu Đầu Vào, 3. Quy Tắc Làm Sạch, Tính Toán & Hợp Nhất, 4. Cấu Trúc KPI & Thứ Tự 6 Biểu Đồ Hiển Thị, Màn Hình 1: Dashboard Tổng Quan Toàn Bệnh Viện (`/dashboard`)
+Cohesion: 0.18
+Nodes (7): 1. Mục Tiêu Nghiệp Vụ, 2. Nguồn Dữ Liệu Đầu Vào, 3. Quy Tắc Làm Sạch, Tính Toán & Hợp Nhất, 4. Hành Vi Tải, KPI & Thứ Tự 2 Biểu Đồ Hiển Thị, Màn Hình 1: Dashboard Tổng Quan Toàn Bệnh Viện (`/dashboard`), 02: Biểu đồ đường tiêu thụ Khoa/Phòng theo từng tháng (`XuatKho`), shadcn `Alert` + `Tooltip` & đồng bộ tài liệu, Comments
 
 ### Community 274 - "Further Notes"
 Cohesion: 0.33
@@ -883,23 +892,23 @@ Nodes (6): Cân nhắc (không làm trong spec này), Further Notes, Rủi ro c�
 
 ## Knowledge Gaps
 - **6 isolated node(s):** `Bộ Lọc, Ẩn Dòng = 0 & Xuất Excel 3 Chế Độ (Màn Hình 2)`, `Nghiệp Vụ Xuất Excel Từ Dữ Liệu Cột Danh Mục`, `ExcelExportService (.xlsx Workbook Generator)`, `SheetFeedPort Testing & Ingestion Seam`, `SPEC: Medical Inventory & Tender Tracking (Screens 2, 3, 4)` (+1 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1363 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **139 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1379 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **154 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Design Systems from DESIGN.md` connect `Design Systems from DESIGN.md` to `main-history-drawer.tsx`, `shadcn/SKILL.md`?**
-  _High betweenness centrality (0.077) - this node is a cross-community bridge._
+- **Why does `Design Systems from DESIGN.md` connect `settings/page.tsx` to `shadcn/SKILL.md`?**
+  _High betweenness centrality (0.081) - this node is a cross-community bridge._
 - **What connects `Bộ Lọc, Ẩn Dòng = 0 & Xuất Excel 3 Chế Độ (Màn Hình 2)`, `Nghiệp Vụ Xuất Excel Từ Dữ Liệu Cột Danh Mục`, `ExcelExportService (.xlsx Workbook Generator)` to the rest of the system?**
   _6 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Màn Hình 2: Quản Lý Kho Lẻ` be split into smaller, more focused modules?**
   _Cohesion score 0.11462450592885376 - nodes in this community are weakly interconnected._
-- **Why does `Step 5: Map Component Recipes to Variants` connect `main-history-drawer.tsx` to `Design Systems from DESIGN.md`, `settings/page.tsx`?**
-  _High betweenness centrality (0.076) - this node is a cross-community bridge._
+- **Why does `Step 5: Map Component Recipes to Variants` connect `settings/page.tsx` to `dashboard-overview-charts.tsx`, `dashboard/page.tsx`?**
+  _High betweenness centrality (0.080) - this node is a cross-community bridge._
+- **Should `main-history-drawer.tsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.10121951219512196 - nodes in this community are weakly interconnected._
+- **Why does `react` connect `dashboard-overview-charts.tsx` to `main-history-drawer.tsx`, `smooth-scroll-provider.tsx`, `toggle-group.tsx`, `auth-context.tsx`, `nav-user.tsx`, `types.ts`, `drawer.tsx`, `dashboard/page.tsx`, `The Design System Page`, `med-ui/package.json`, `dependencies`, `sidebar.tsx`, `settings/page.tsx`, `feedback-popover-morph.tsx`, `retail-warehouse/page.spec.tsx`, `formatVnNumber`, `tenders-workspace.tsx`, `app-sidebar.tsx`, `sheet.tsx`, `select.tsx`, `main-warehouse/page.tsx`, `use-mobile.ts`, `app/layout.tsx`, `morph-popover.tsx`, `use-dashboard-overview.ts`?**
+  _High betweenness centrality (0.065) - this node is a cross-community bridge._
 - **Should `app.module.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.14736842105263157 - nodes in this community are weakly interconnected._
-- **Why does `react` connect `main-history-drawer.tsx` to `smooth-scroll-provider.tsx`, `toggle-group.tsx`, `breadcrumb.tsx`, `auth-context.tsx`, `nav-user.tsx`, `types.ts`, `drawer.tsx`, `dashboard/page.tsx`, `The Design System Page`, `med-ui/package.json`, `dependencies`, `sidebar.tsx`, `feedback-popover-morph.tsx`, `retail-warehouse/page.spec.tsx`, `retail-warehouse/page.tsx`, `tenders-workspace.tsx`, `app-sidebar.tsx`, `sheet.tsx`, `select.tsx`, `settings/page.tsx`, `main-warehouse/page.tsx`, `use-mobile.ts`, `app/layout.tsx`, `morph-popover.tsx`, `dashboard-overview-charts.tsx`, `swr`, `use-dashboard-overview.ts`?**
-  _High betweenness centrality (0.066) - this node is a cross-community bridge._
-- **Should `index.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.09254362771020624 - nodes in this community are weakly interconnected._
