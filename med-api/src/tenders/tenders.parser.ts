@@ -14,7 +14,7 @@ import type {
 const FOOTER_SUPPLIER_LABELS = new Set(['việt đông', 'y khoa', 'lê lợi']);
 const ITEM_DATA_START_ROW_INDEX = 4;
 
-function findHeaderIndices(headers: string[], target: string): number[] {
+export function findHeaderIndices(headers: string[], target: string): number[] {
   const normalizedTarget = trimText(target).toLowerCase();
   const indices: number[] = [];
   for (let i = 0; i < headers.length; i += 1) {

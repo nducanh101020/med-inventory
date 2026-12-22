@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import type { AuthenticatedUser } from '../auth/authenticated-user.interface';
 import { TokenSessionService } from '../auth/token-session.service';
 import {
@@ -17,8 +17,13 @@ import {
   type SheetFeedPort,
 } from '../sheets/sheet-feed.port';
 import { buildChemicalTendersDataset } from './chemical-tenders.parser';
+import { buildCustomTendersDataset } from './custom-tenders.parser';
 import { buildTendersDataset } from './tenders.parser';
-import type { TendersResponse } from './tenders.types';
+import type {
+  TenderSourceSummary,
+  TendersResponse,
+  TendersScreen,
+} from './tenders.types';
 
 export {
   CHEMICAL_TENDERS_CONTRACTS_RANGE,
@@ -86,14 +91,56 @@ export class TendersService {
     });
   }
 
+  async getCustomTenderSource(
+    user: AuthenticatedUser,
+    sourceId: string,
+    refresh = false,
+  ): Promise<TendersResponse> {
+    const settings = await this.sheetConfig.getSettings();
+    const sourceConfig = settings.sheets.tenderSources.find(
+      (item) => item.id === sourceId,
+    );
+    if (!sourceConfig) {
+      throw new NotFoundException(
+        `Không tìm thấy nguồn dữ liệu gói thầu "${sourceId}".`,
+      );
+    }
+
+    const sourceSummary: TenderSourceSummary = {
+      id: sourceConfig.id,
+      name: sourceConfig.name,
+      formatPreset: sourceConfig.formatPreset,
+    };
+
+    return this.loadTendersModule({
+      user,
+      refresh,
+      screen: 'custom-tender',
+      cachePrefix: `tenders:custom:${sourceConfig.id}:${sourceConfig.formatPreset}`,
+      spreadsheetId: sourceConfig.spreadsheetId,
+      contractsRange: sourceConfig.contractsRange,
+      itemsRange: sourceConfig.itemsRange,
+      source: sourceSummary,
+      notConfiguredMessage: `Chưa cấu hình Google Sheet cho nguồn "${sourceConfig.name}". Vui lòng kiểm tra trong /settings.`,
+      deniedMessage: `Bạn chưa được cấp quyền xem Google Sheet "${sourceConfig.name}".`,
+      buildDataset: (contractsGrid, itemsGrid) =>
+        buildCustomTendersDataset(
+          sourceConfig.formatPreset,
+          contractsGrid,
+          itemsGrid,
+        ),
+    });
+  }
+
   private async loadTendersModule(options: {
     user: AuthenticatedUser;
     refresh: boolean;
-    screen: 'tenders' | 'chemical-tenders';
+    screen: TendersScreen;
     cachePrefix: string;
     spreadsheetId: string;
     contractsRange: string;
     itemsRange: string;
+    source?: TenderSourceSummary;
     notConfiguredMessage: string;
     deniedMessage: string;
     buildDataset: typeof buildTendersDataset;
@@ -103,6 +150,7 @@ export class TendersService {
         status: 'NOT_CONFIGURED',
         spreadsheetId: '',
         screen: options.screen,
+        ...(options.source ? { source: options.source } : {}),
         message: options.notConfiguredMessage,
       };
     }
@@ -138,6 +186,7 @@ export class TendersService {
         return {
           status: 'OK',
           ...dataset,
+          ...(options.source ? { source: options.source } : {}),
           meta: {
             spreadsheetId: options.spreadsheetId,
             cachedAt: new Date().toISOString(),
@@ -152,6 +201,7 @@ export class TendersService {
         status: 'PERMISSION_DENIED',
         spreadsheetId: options.spreadsheetId,
         screen: options.screen,
+        ...(options.source ? { source: options.source } : {}),
         message: options.deniedMessage,
       };
     }

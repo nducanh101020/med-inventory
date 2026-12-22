@@ -1,10 +1,13 @@
 import { CacheModule } from '@nestjs/cache-manager';
-import { UnauthorizedException } from '@nestjs/common';
+import { NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { GOOGLE_TOKEN_VERIFIER } from '../auth/google-token-verifier.port';
 import { TokenSessionService } from '../auth/token-session.service';
 import { appConfig } from '../config';
+import { workerEnvStorage } from '../config/worker-env.context';
+import { updateSheetSettingsSchema } from '../settings/sheet-config.schema';
+import { SheetConfigService } from '../settings/sheet-config.service';
 import { SettingsModule } from '../settings/settings.module';
 import { NestSheetCacheAdapter } from '../sheets/nest-sheet-cache.adapter';
 import { SHEET_CACHE_PORT } from '../sheets/sheet-cache.port';
@@ -12,6 +15,8 @@ import {
   SHEET_FEED_PORT,
   type SheetFeedPort,
 } from '../sheets/sheet-feed.port';
+import { createMemoryKv } from '../testing/memory-kv';
+import { TendersController } from './tenders.controller';
 import { TendersService } from './tenders.service';
 
 describe('TendersService', () => {
@@ -35,6 +40,7 @@ describe('TendersService', () => {
         CacheModule.register({ ttl: 60_000 }),
         SettingsModule,
       ],
+      controllers: [TendersController],
       providers: [
         TendersService,
         TokenSessionService,
@@ -49,8 +55,10 @@ describe('TendersService', () => {
 
     return {
       moduleRef,
+      controller: moduleRef.get(TendersController),
       service: moduleRef.get(TendersService),
       tokenSessions: moduleRef.get(TokenSessionService),
+      sheetConfig: moduleRef.get(SheetConfigService),
     };
   }
 
@@ -161,5 +169,260 @@ describe('TendersService', () => {
     ]);
 
     await moduleRef.close();
+  });
+
+  it('throws NotFoundException when custom tender sourceId is not configured', async () => {
+    const kv = createMemoryKv();
+    const fetchSheetRanges = vi.fn();
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges,
+      checkAccess: vi.fn(),
+    };
+
+    await workerEnvStorage.run(
+      { env: { MED_CONFIG_KV: kv } },
+      async () => {
+        const { moduleRef, controller } = await buildService(sheetFeed);
+
+        await expect(
+          controller.getCustomTenderSource(
+            { user } as never,
+            'missing-source',
+            { refresh: false },
+          ),
+        ).rejects.toThrow(NotFoundException);
+        expect(fetchSheetRanges).not.toHaveBeenCalled();
+
+        await moduleRef.close();
+      },
+    );
+  });
+
+  it('loads custom tender source via adaptive parser, caches with sourceId + formatPreset key, and supports ?refresh=true', async () => {
+    const kv = createMemoryKv();
+    const fetchSheetRanges = vi.fn().mockResolvedValue({
+      status: 'OK',
+      ranges: {
+        'Thông tin gói thầu!A1:S': [
+          ['STT', 'Tên gói thầu', 'Các phần trúng thầu', 'Phần', 'Quyết định phê duyệt Kế hoạch', 'Giá trị các phần', 'Quyết định phê duyệt KQLCNT', 'Quyết định phê duyệt KQLCNT (BV)', 'Thương thảo hợp đồng số.. ngày...', 'Đơn vị cung cấp', 'Mã Số Thuế', 'Số Hợp đồng', 'Ngày ký hợp đồng', 'Ngày thanh lý hợp đồng', 'Giá trị các phần', 'Giá trị hàng hóa đã nghiệm thu', 'Thanh lý hợp đồng', 'Còn lại', 'Giá trị hợp đồng bằng chữ'],
+          ['1', 'Gói VTTH 2027', 'Vật tư tim mạch', 'TM27', '10/QĐ', '100.000.000', '20/QĐ', '', '', 'Công ty A', '103657372', 'HD-TM27', '05/02/2027', '', '100.000.000', '0', '', '100.000.000', 'Một trăm triệu'],
+        ],
+        'VTTH_2027!A1:O': [
+          ['GÓI THẦU CHUYÊN KHOA 2027'],
+          ['Đơn vị cung cấp', '', 'Mã', 'Số hợp đồng', 'Đơn vị tính', 'Các khoa dự trù', 'Danh mục', 'Tên thương mại', 'Đơn giá', 'Số lượng trúng thầu', 'Tùy chọn mua thêm', 'Gọi hàng', 'Số lượng đã thực hiện', 'Còn lại thầu', '% đã thực hiện'],
+          ['Công ty A', 'TM27', 'TM27-1', 'HD-TM27', 'Bộ', 'Tim mạch', 'Stent', 'Coroflex ISAR', '10.000.000', '10', '0', '2', '2', '8', '20,00%'],
+        ],
+      },
+    });
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges,
+      checkAccess: vi.fn(),
+    };
+
+    await workerEnvStorage.run(
+      { env: { MED_CONFIG_KV: kv } },
+      async () => {
+        const { moduleRef, controller, sheetConfig } =
+          await buildService(sheetFeed);
+
+        const buildPayload = (formatPreset: 'vtth' | 'hcxn') =>
+          updateSheetSettingsSchema.parse({
+            summaryDate: '2027-03-01',
+            sheets: {
+              retailWarehouse: {
+                spreadsheetLinkOrId: '',
+                summaryRange: 'XNT_KHOLE!A1:Z',
+                historyRange: 'nhap_su_dung kho le!A1:O',
+              },
+              mainWarehouse: {
+                spreadsheetLinkOrId: '',
+                summaryRange: 'TongHop!A1:K',
+                inboundRange: 'NhapKho!A1:L',
+                outboundRange: 'XuatKho!A1:L',
+                catalogRange: 'DM_VatTu!A1:K',
+              },
+              tenders: {
+                spreadsheetLinkOrId: '',
+                contractsRange: 'Thông tin gói thầu!A1:S',
+                itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+              },
+              chemicalTenders: {
+                spreadsheetLinkOrId: '',
+                contractsRange: 'Thông tin gói thầu!A1:T',
+                itemsRange: 'Ban nhap thong tin HCXN!A1:U',
+              },
+              tenderSources: [
+                {
+                  id: 'goi-vtth-2027',
+                  name: 'Gói VTTH 2027',
+                  formatPreset,
+                  spreadsheetLinkOrId: 'custom-sheet-2027',
+                  contractsRange: 'Thông tin gói thầu!A1:S',
+                  itemsRange: 'VTTH_2027!A1:O',
+                  pinnedToSidebar: true,
+                },
+              ],
+            },
+          });
+
+        await sheetConfig.updateSettings(buildPayload('vtth'));
+
+        const first = await controller.getCustomTenderSource(
+          { user } as never,
+          'goi-vtth-2027',
+          { refresh: false },
+        );
+
+        expect(first).toMatchObject({
+          status: 'OK',
+          source: {
+            id: 'goi-vtth-2027',
+            name: 'Gói VTTH 2027',
+            formatPreset: 'vtth',
+          },
+          meta: { spreadsheetId: 'custom-sheet-2027' },
+        });
+        if (first.status === 'OK') {
+          expect(first.items).toHaveLength(1);
+          expect(first.items[0]).toMatchObject({
+            code: 'TM27-1',
+            tradeName: 'Coroflex ISAR',
+          });
+        }
+
+        // Cached hit for same user, sourceId, and formatPreset
+        await controller.getCustomTenderSource(
+          { user } as never,
+          'goi-vtth-2027',
+          { refresh: false },
+        );
+        expect(fetchSheetRanges).toHaveBeenCalledTimes(1);
+
+        // Refresh bypasses cache
+        await controller.getCustomTenderSource(
+          { user } as never,
+          'goi-vtth-2027',
+          { refresh: true },
+        );
+        expect(fetchSheetRanges).toHaveBeenCalledTimes(2);
+
+        // Changing formatPreset on the same sourceId + spreadsheetId + ranges uses a distinct cache key
+        await sheetConfig.updateSettings(buildPayload('hcxn'));
+        const afterPresetChange = await controller.getCustomTenderSource(
+          { user } as never,
+          'goi-vtth-2027',
+          { refresh: false },
+        );
+        expect(afterPresetChange).toMatchObject({
+          status: 'OK',
+          source: { id: 'goi-vtth-2027', formatPreset: 'hcxn' },
+        });
+        expect(fetchSheetRanges).toHaveBeenCalledTimes(3);
+
+        // Different user gets isolated cache entry
+        await controller.getCustomTenderSource(
+          {
+            user: {
+              sub: 'sub-bob',
+              email: 'bob@hospital.vn',
+              accessToken: 'token-bob',
+            },
+          } as never,
+          'goi-vtth-2027',
+          { refresh: false },
+        );
+        expect(fetchSheetRanges).toHaveBeenCalledTimes(4);
+
+        await moduleRef.close();
+      },
+    );
+  });
+
+  it('handles PERMISSION_DENIED (uncached) and UNAUTHENTICATED for custom tender sources', async () => {
+    const kv = createMemoryKv();
+    const fetchSheetRanges = vi
+      .fn()
+      .mockResolvedValueOnce({
+        status: 'PERMISSION_DENIED',
+        spreadsheetId: 'custom-hcxn-sheet',
+        reason: 'FORBIDDEN',
+      })
+      .mockResolvedValueOnce({ status: 'UNAUTHENTICATED' });
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges,
+      checkAccess: vi.fn(),
+    };
+
+    await workerEnvStorage.run(
+      { env: { MED_CONFIG_KV: kv } },
+      async () => {
+        const { moduleRef, service, tokenSessions, sheetConfig } =
+          await buildService(sheetFeed);
+        const invalidateSpy = vi.spyOn(tokenSessions, 'invalidate');
+
+        await sheetConfig.updateSettings(
+          updateSheetSettingsSchema.parse({
+            summaryDate: '2027-03-01',
+            sheets: {
+              retailWarehouse: {
+                spreadsheetLinkOrId: '',
+                summaryRange: 'XNT_KHOLE!A1:Z',
+                historyRange: 'nhap_su_dung kho le!A1:O',
+              },
+              mainWarehouse: {
+                spreadsheetLinkOrId: '',
+                summaryRange: 'TongHop!A1:K',
+                inboundRange: 'NhapKho!A1:L',
+                outboundRange: 'XuatKho!A1:L',
+                catalogRange: 'DM_VatTu!A1:K',
+              },
+              tenders: {
+                spreadsheetLinkOrId: '',
+                contractsRange: 'Thông tin gói thầu!A1:S',
+                itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+              },
+              chemicalTenders: {
+                spreadsheetLinkOrId: '',
+                contractsRange: 'Thông tin gói thầu!A1:T',
+                itemsRange: 'Ban nhap thong tin HCXN!A1:U',
+              },
+              tenderSources: [
+                {
+                  id: 'sinh-pham-2027',
+                  name: 'Sinh phẩm 2027',
+                  formatPreset: 'hcxn',
+                  spreadsheetLinkOrId: 'custom-hcxn-sheet',
+                  contractsRange: 'Thông tin gói thầu!A1:T',
+                  itemsRange: 'Ban nhap thong tin HCXN!A1:U',
+                },
+              ],
+            },
+          }),
+        );
+
+        const denied = await service.getCustomTenderSource(
+          user,
+          'sinh-pham-2027',
+        );
+        expect(denied).toMatchObject({
+          status: 'PERMISSION_DENIED',
+          spreadsheetId: 'custom-hcxn-sheet',
+          screen: 'custom-tender',
+          source: {
+            id: 'sinh-pham-2027',
+            name: 'Sinh phẩm 2027',
+            formatPreset: 'hcxn',
+          },
+        });
+
+        await expect(
+          service.getCustomTenderSource(user, 'sinh-pham-2027'),
+        ).rejects.toThrow(UnauthorizedException);
+        expect(invalidateSpy).toHaveBeenCalledWith('token-alice');
+        expect(fetchSheetRanges).toHaveBeenCalledTimes(2);
+
+        await moduleRef.close();
+      },
+    );
   });
 });

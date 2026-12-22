@@ -36,7 +36,7 @@ import { NotConfiguredCard } from '@/components/shared/not-configured-card';
 import { PermissionDeniedCard } from '@/components/shared/permission-denied-card';
 import { TendersCharts } from '@/components/tenders/tenders-charts';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -46,7 +46,12 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useChemicalTenders, useTenders } from '@/hooks/use-tenders';
+import {
+  useChemicalTenders,
+  useCustomTenderSource,
+  useTenders,
+} from '@/hooks/use-tenders';
+import { ApiError } from '@/lib/api/api-error';
 import {
   buildExportDateStamp,
   exportRowsToXlsx,
@@ -58,7 +63,7 @@ import {
 } from '@/lib/formatters/vn-format';
 import type { TenderItem } from '@/services/types';
 
-export type TendersVariant = 'vtth' | 'hcxn';
+export type TendersVariant = 'vtth' | 'hcxn' | 'custom';
 
 const VARIANT_META = {
   vtth: {
@@ -89,14 +94,41 @@ const VARIANT_META = {
   },
 } as const;
 
-export function TendersWorkspace({ variant }: { variant: TendersVariant }) {
-  const isChemical = variant === 'hcxn';
-  const meta = VARIANT_META[variant];
-  const vtthQuery = useTenders(!isChemical);
-  const hcxnQuery = useChemicalTenders(isChemical);
-  const { data, error, isLoading, isValidating, refreshTenders } = isChemical
-    ? hcxnQuery
-    : vtthQuery;
+export function TendersWorkspace({
+  variant,
+  sourceId = null,
+}: {
+  variant: TendersVariant;
+  sourceId?: string | null;
+}) {
+  const isCustom = variant === 'custom';
+  const normalizedSourceId = isCustom ? sourceId?.trim() || null : null;
+  const vtthQuery = useTenders(variant === 'vtth');
+  const hcxnQuery = useChemicalTenders(variant === 'hcxn');
+  const customQuery = useCustomTenderSource(normalizedSourceId, isCustom);
+  const { data, error, isLoading, isValidating, refreshTenders } = isCustom
+    ? customQuery
+    : variant === 'hcxn'
+      ? hcxnQuery
+      : vtthQuery;
+
+  const effectivePreset: 'vtth' | 'hcxn' = isCustom
+    ? (data?.source?.formatPreset ?? 'vtth')
+    : variant;
+  const baseMeta = VARIANT_META[effectivePreset];
+  const meta = {
+    ...baseMeta,
+    pageTitle: isCustom
+      ? (data?.source?.name ?? 'Chi tiết Gói thầu mở rộng')
+      : baseMeta.pageTitle,
+    permissionScreenTitle: isCustom
+      ? (data?.source?.name ?? 'Gói thầu mở rộng')
+      : baseMeta.permissionScreenTitle,
+    filePrefix:
+      isCustom && data?.source?.id
+        ? data.source.id.replace(/[^a-zA-Z0-9_-]/g, '_').toUpperCase()
+        : baseMeta.filePrefix,
+  };
 
   const [searchValue, setSearchValue] = useState('');
   const [selectedPart, setSelectedPart] = useState('ALL');
@@ -241,6 +273,25 @@ export function TendersWorkspace({ variant }: { variant: TendersVariant }) {
       });
   }, [selectableItems, selectedKeys, proposedQtyByKey]);
 
+  if (isCustom && !normalizedSourceId) {
+    return (
+      <Card className="mx-auto w-full max-w-xl">
+        <CardHeader>
+          <CardTitle>Chưa chọn nguồn gói thầu</CardTitle>
+          <CardDescription>
+            Thiếu tham số <span className="font-mono">?source=</span> trên đường
+            dẫn. Vui lòng chọn một nguồn từ Danh sách gói thầu.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Link href="/tenders/list" className={buttonVariants()}>
+            Quay về Danh sách gói thầu
+          </Link>
+        </CardContent>
+      </Card>
+    );
+  }
+
   if (isLoading && !data) {
     return (
       <div className="flex flex-col gap-6">
@@ -258,10 +309,16 @@ export function TendersWorkspace({ variant }: { variant: TendersVariant }) {
   }
 
   if (error && !data) {
+    const isNotFound =
+      isCustom && error instanceof ApiError && error.status === 404;
     return (
       <Card className="mx-auto w-full max-w-xl">
         <CardHeader>
-          <CardTitle>{meta.errorTitle}</CardTitle>
+          <CardTitle>
+            {isNotFound
+              ? `Không tìm thấy nguồn gói thầu "${normalizedSourceId}"`
+              : meta.errorTitle}
+          </CardTitle>
           <CardDescription>
             {error instanceof Error ? error.message : 'Lỗi kết nối med-api.'}
           </CardDescription>
@@ -270,7 +327,14 @@ export function TendersWorkspace({ variant }: { variant: TendersVariant }) {
           <Button type="button" onClick={() => void refreshTenders()}>
             Thử lại
           </Button>
-          {isChemical ? (
+          {isCustom ? (
+            <Link
+              href="/tenders/list"
+              className={buttonVariants({ variant: 'outline' })}
+            >
+              Quay về Danh sách gói thầu
+            </Link>
+          ) : effectivePreset === 'hcxn' ? (
             <Button
               variant="outline"
               nativeButton={false}
@@ -290,26 +354,51 @@ export function TendersWorkspace({ variant }: { variant: TendersVariant }) {
 
   if (data.status === 'NOT_CONFIGURED') {
     return (
-      <NotConfiguredCard
-        screenTitle={meta.permissionScreenTitle}
-        message={data.message}
-        isRetrying={isValidating}
-        onRetry={() => void refreshTenders()}
-      />
+      <div className="flex flex-col items-center gap-4">
+        <NotConfiguredCard
+          screenTitle={meta.permissionScreenTitle}
+          message={data.message}
+          isRetrying={isValidating}
+          onRetry={() => void refreshTenders()}
+        />
+        {isCustom ? (
+          <Link
+            href="/tenders/list"
+            className={buttonVariants({ variant: 'outline' })}
+          >
+            Quay về Danh sách gói thầu
+          </Link>
+        ) : null}
+      </div>
     );
   }
 
   if (data.status === 'PERMISSION_DENIED') {
     return (
-      <PermissionDeniedCard
-        screenTitle={meta.permissionScreenTitle}
-        spreadsheetId={data.spreadsheetId}
-        message={data.message}
-        isRetrying={isValidating}
-        onRetry={() => void refreshTenders()}
-      />
+      <div className="flex flex-col items-center gap-4">
+        <PermissionDeniedCard
+          screenTitle={meta.permissionScreenTitle}
+          spreadsheetId={data.spreadsheetId}
+          message={data.message}
+          isRetrying={isValidating}
+          onRetry={() => void refreshTenders()}
+        />
+        {isCustom ? (
+          <Link
+            href="/tenders/list"
+            className={buttonVariants({ variant: 'outline' })}
+          >
+            Quay về Danh sách gói thầu
+          </Link>
+        ) : null}
+      </div>
     );
   }
+
+  const hasTradeNameData = data.items.some((item) =>
+    Boolean(item.tradeName?.trim()),
+  );
+  const showChemicalColumns = effectivePreset === 'hcxn' || hasTradeNameData;
 
   const hasExtraFilters =
     selectedPart !== 'ALL' ||
@@ -334,7 +423,7 @@ export function TendersWorkspace({ variant }: { variant: TendersVariant }) {
       await exportRowsToXlsx({
         fileName: `De_xuat_goi_thau_${meta.filePrefix}_${dateStamp}.xlsx`,
         sheetName: 'DeXuatThau',
-        columns: isChemical
+        columns: showChemicalColumns
           ? PROPOSED_CHEMICAL_TENDERS_EXCEL_COLUMNS
           : PROPOSED_TENDERS_EXCEL_COLUMNS,
         rows: selectedExportRows,
@@ -359,7 +448,7 @@ export function TendersWorkspace({ variant }: { variant: TendersVariant }) {
         await exportRowsToXlsx({
           fileName: `Danh_muc_rut_gon_${meta.filePrefix}_${dateStamp}.xlsx`,
           sheetName: 'DanhMucRutGon',
-          columns: isChemical
+          columns: showChemicalColumns
             ? SLIM_CHEMICAL_CATALOG_EXCEL_COLUMNS
             : SLIM_CATALOG_EXCEL_COLUMNS,
           rows: rowsToExport,
@@ -368,7 +457,7 @@ export function TendersWorkspace({ variant }: { variant: TendersVariant }) {
         await exportRowsToXlsx({
           fileName: `Danh_muc_theo_doi_thau_${meta.filePrefix}_${dateStamp}.xlsx`,
           sheetName: 'TheoDoiThau',
-          columns: isChemical
+          columns: showChemicalColumns
             ? FULL_CHEMICAL_TENDERS_EXCEL_COLUMNS
             : FULL_TENDERS_EXCEL_COLUMNS,
           rows: rowsToExport,
@@ -395,15 +484,27 @@ export function TendersWorkspace({ variant }: { variant: TendersVariant }) {
           </p>
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          disabled={isValidating}
-          onClick={() => void refreshTenders()}
-        >
-          <RefreshCwIcon className={isValidating ? 'animate-spin' : undefined} />
-          Làm mới dữ liệu
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {isCustom ? (
+            <Link
+              href="/tenders/list"
+              className={buttonVariants({ variant: 'outline' })}
+            >
+              Danh sách gói thầu
+            </Link>
+          ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isValidating}
+            onClick={() => void refreshTenders()}
+          >
+            <RefreshCwIcon
+              className={isValidating ? 'animate-spin' : undefined}
+            />
+            Làm mới dữ liệu
+          </Button>
+        </div>
       </div>
 
       <div
@@ -442,7 +543,8 @@ export function TendersWorkspace({ variant }: { variant: TendersVariant }) {
       {data.contracts.length > 0 ? (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {data.contracts.map((contract) => {
-            const usesSupplierFilter = isChemical || !contract.partCode;
+            const usesSupplierFilter =
+              effectivePreset === 'hcxn' || !contract.partCode;
             const isSelected = usesSupplierFilter
               ? selectedSupplier === contract.supplier
               : selectedPart === contract.partCode;
@@ -521,7 +623,7 @@ export function TendersWorkspace({ variant }: { variant: TendersVariant }) {
         <InventoryDataTable
           data={filteredItems}
           columns={
-            isChemical
+            showChemicalColumns
               ? CHEMICAL_TENDER_CHECKLIST_COLUMNS
               : TENDER_CHECKLIST_COLUMNS
           }

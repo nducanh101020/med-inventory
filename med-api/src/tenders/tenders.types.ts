@@ -1,3 +1,11 @@
+import type { TenderSourceFormatPreset } from '../settings/sheet-config.types';
+
+export interface TenderSourceSummary {
+  id: string;
+  name: string;
+  formatPreset: TenderSourceFormatPreset;
+}
+
 export interface TenderContract {
   stt: number;
   tenderName: string;
@@ -46,12 +54,15 @@ export interface TenderKpis {
   suppliers: string[];
 }
 
+export type TendersScreen = 'tenders' | 'chemical-tenders' | 'custom-tender';
+
 export type TendersResponse =
   | {
       status: 'OK';
       contracts: TenderContract[];
       items: TenderItem[];
       kpis: TenderKpis;
+      source?: TenderSourceSummary;
       meta: {
         spreadsheetId: string;
         cachedAt: string;
@@ -60,12 +71,14 @@ export type TendersResponse =
   | {
       status: 'PERMISSION_DENIED';
       spreadsheetId: string;
-      screen: 'tenders' | 'chemical-tenders';
+      screen: TendersScreen;
+      source?: TenderSourceSummary;
       message: string;
     }
   | {
       status: 'NOT_CONFIGURED';
       spreadsheetId: string;
-      screen: 'tenders' | 'chemical-tenders';
+      screen: TendersScreen;
+      source?: TenderSourceSummary;
       message: string;
     };

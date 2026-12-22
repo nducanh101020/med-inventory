@@ -55,3 +55,55 @@ export function useChemicalTenders(enabled = true) {
     enabled,
   );
 }
+
+export function useCustomTenderSource(
+  sourceId: string | null,
+  enabled = true,
+) {
+  const { status, sessionId } = useAuth();
+  const normalizedSourceId = sourceId?.trim() || null;
+  const shouldFetch =
+    enabled &&
+    status === 'authenticated' &&
+    Boolean(sessionId) &&
+    Boolean(normalizedSourceId);
+
+  const swrKey = useMemo(
+    () =>
+      shouldFetch
+        ? (['tenders/source', normalizedSourceId, sessionId] as const)
+        : null,
+    [normalizedSourceId, sessionId, shouldFetch],
+  );
+
+  const { data, error, isLoading, isValidating, mutate } =
+    useSWR<TendersResponse>(
+      swrKey,
+      () => tendersService.getCustomTenderSource(normalizedSourceId!, false),
+      {
+        revalidateOnFocus: false,
+        dedupingInterval: 30_000,
+        shouldRetryOnError: false,
+      },
+    );
+
+  const refreshTenders = useCallback(async () => {
+    if (!swrKey || !normalizedSourceId) {
+      return undefined;
+    }
+    return mutate(
+      () => tendersService.getCustomTenderSource(normalizedSourceId, true),
+      {
+        revalidate: false,
+      },
+    );
+  }, [mutate, normalizedSourceId, swrKey]);
+
+  return {
+    data,
+    error,
+    isLoading: shouldFetch ? isLoading : false,
+    isValidating,
+    refreshTenders,
+  };
+}

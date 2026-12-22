@@ -12,4 +12,15 @@ export const tendersService = {
       query: refresh ? { refresh: true } : undefined,
     });
   },
+  getCustomTenderSource(
+    sourceId: string,
+    refresh = false,
+  ): Promise<TendersResponse> {
+    return apiRequest<TendersResponse>(
+      `/tenders/sources/${encodeURIComponent(sourceId)}`,
+      {
+        query: refresh ? { refresh: true } : undefined,
+      },
+    );
+  },
 };

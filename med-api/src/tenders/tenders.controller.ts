@@ -1,4 +1,4 @@
-import { Controller, Get, Query, Req } from '@nestjs/common';
+import { Controller, Get, Param, Query, Req } from '@nestjs/common';
 import {
   type RefreshQuery,
   refreshQuerySchema,
@@ -25,5 +25,18 @@ export class TendersController {
     @Query({ schema: refreshQuerySchema }) query: RefreshQuery,
   ): Promise<TendersResponse> {
     return this.tendersService.getChemicalTenders(request.user, query.refresh);
+  }
+
+  @Get('sources/:sourceId')
+  getCustomTenderSource(
+    @Req() request: AuthenticatedRequest,
+    @Param('sourceId') sourceId: string,
+    @Query({ schema: refreshQuerySchema }) query: RefreshQuery,
+  ): Promise<TendersResponse> {
+    return this.tendersService.getCustomTenderSource(
+      request.user,
+      sourceId,
+      query.refresh,
+    );
   }
 }
