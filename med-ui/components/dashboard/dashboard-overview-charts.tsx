@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { InfoIcon } from 'lucide-react';
 import {
   Area,
@@ -45,7 +45,6 @@ import {
 import { formatVnCurrency, formatVnNumber } from '@/lib/formatters/vn-format';
 import type {
   CrossDepartmentUsageSummary,
-  HospitalReportSection,
   MonthlyDepartmentUsageSummary,
 } from '@/services/types';
 
@@ -216,11 +215,66 @@ function formatShortVnDate(isoDate: string): string {
 //   INACTIVE_ZERO_ALL: 'var(--muted-foreground)',
 // };
 
+function ChartSourceInfoTooltip({
+  ariaLabel,
+  title,
+  children,
+}: {
+  ariaLabel: string;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label={ariaLabel}
+          />
+        }
+      >
+        <InfoIcon />
+      </TooltipTrigger>
+      <TooltipContent side="left" className="max-w-sm">
+        <div className="flex flex-col gap-1 text-left leading-relaxed">
+          <span className="font-medium">{title}</span>
+          {children}
+        </div>
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+function MonthlyValueCell({
+  valueVnd,
+  catalogCount,
+  emphasize = false,
+}: {
+  valueVnd: number;
+  catalogCount: number;
+  emphasize?: boolean;
+}) {
+  return (
+    <TableCell className="text-right tabular-nums">
+      <div className="flex flex-col items-end">
+        <span className={emphasize ? 'font-semibold' : 'font-medium'}>
+          {formatVnCurrency(valueVnd)}
+        </span>
+        <span className="text-xs text-muted-foreground">
+          {formatVnNumber(catalogCount)} danh mục
+        </span>
+      </div>
+    </TableCell>
+  );
+}
+
 export function DashboardOverviewCharts({
   crossDepartmentUsage,
   monthlyDepartmentUsage,
 }: {
-  hospitalReport?: HospitalReportSection | undefined;
   crossDepartmentUsage: CrossDepartmentUsageSummary | undefined;
   monthlyDepartmentUsage?: MonthlyDepartmentUsageSummary | undefined;
 }) {
@@ -479,46 +533,26 @@ export function DashboardOverviewCharts({
                       : 'Biểu đồ đa tuyến theo dõi số tiền và số danh mục xuất sử dụng của từng Khoa/Phòng'}
                   </CardDescription>
                 </div>
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label="Thông tin nguồn dữ liệu biểu đồ tiêu thụ theo tháng"
-                      />
-                    }
-                  >
-                    <InfoIcon />
-                  </TooltipTrigger>
-                  <TooltipContent
-                    side="left"
-                    className="max-w-sm text-left leading-relaxed"
-                  >
-                    <div className="flex flex-col gap-1">
-                      <span className="font-medium">
-                        Nguồn dữ liệu biểu đồ tiêu thụ Khoa/Phòng theo tháng
-                      </span>
-                      <span>
-                        • Sheet <strong>XuatKho</strong> (Kho Chính), đã loại
-                        trừ <strong>Kho lẻ tây y</strong> và{' '}
-                        <strong>Kho lẻ nội trú</strong>.
-                      </span>
-                      <span>
-                        • Cột đọc: <strong>Ngày sử dụng</strong>,{' '}
-                        <strong>Khoa phòng</strong>,{' '}
-                        <strong>ID VT (Mã VT)</strong>,{' '}
-                        <strong>Giá trị sử dụng</strong>.
-                      </span>
-                      <span>
-                        • Công thức: Nhóm theo (Khoa, tháng MM/YYYY); Số tiền =
-                        SUM(Giá trị sử dụng); Số danh mục = số Mã VT duy nhất
-                        sau chuẩn hóa.
-                      </span>
-                    </div>
-                  </TooltipContent>
-                </Tooltip>
+                <ChartSourceInfoTooltip
+                  ariaLabel="Thông tin nguồn dữ liệu biểu đồ tiêu thụ theo tháng"
+                  title="Nguồn dữ liệu biểu đồ tiêu thụ Khoa/Phòng theo tháng"
+                >
+                  <span>
+                    • Sheet <strong>XuatKho</strong> (Kho Chính), đã loại trừ{' '}
+                    <strong>Kho lẻ tây y</strong> và{' '}
+                    <strong>Kho lẻ nội trú</strong>.
+                  </span>
+                  <span>
+                    • Cột đọc: <strong>Ngày sử dụng</strong>,{' '}
+                    <strong>Khoa phòng</strong>, <strong>ID VT (Mã VT)</strong>,{' '}
+                    <strong>Giá trị sử dụng</strong>.
+                  </span>
+                  <span>
+                    • Công thức: Nhóm theo (Khoa, tháng MM/YYYY); Số tiền =
+                    SUM(Giá trị sử dụng); Số danh mục = số Mã VT duy nhất sau
+                    chuẩn hóa.
+                  </span>
+                </ChartSourceInfoTooltip>
               </div>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
@@ -759,36 +793,17 @@ export function DashboardOverviewCharts({
                                 </div>
                               </TableCell>
                               {cfg.series.points.map((point) => (
-                                <TableCell
+                                <MonthlyValueCell
                                   key={`${cfg.series.department}-${point.month}`}
-                                  className="text-right tabular-nums"
-                                >
-                                  <div className="flex flex-col items-end">
-                                    <span className="font-medium">
-                                      {formatVnCurrency(point.usageValueVnd)}
-                                    </span>
-                                    <span className="text-xs text-muted-foreground">
-                                      {formatVnNumber(point.catalogCount)} danh
-                                      mục
-                                    </span>
-                                  </div>
-                                </TableCell>
+                                  valueVnd={point.usageValueVnd}
+                                  catalogCount={point.catalogCount}
+                                />
                               ))}
-                              <TableCell className="text-right tabular-nums">
-                                <div className="flex flex-col items-end">
-                                  <span className="font-semibold">
-                                    {formatVnCurrency(
-                                      cfg.series.totalUsageValueVnd,
-                                    )}
-                                  </span>
-                                  <span className="text-xs text-muted-foreground">
-                                    {formatVnNumber(
-                                      cfg.series.totalCatalogCount,
-                                    )}{' '}
-                                    danh mục
-                                  </span>
-                                </div>
-                              </TableCell>
+                              <MonthlyValueCell
+                                valueVnd={cfg.series.totalUsageValueVnd}
+                                catalogCount={cfg.series.totalCatalogCount}
+                                emphasize
+                              />
                             </TableRow>
                           ))}
                         </TableBody>
@@ -1237,45 +1252,26 @@ export function DashboardOverviewCharts({
                     kho le (Kho Lẻ)
                   </CardDescription>
                 </div>
-                <Tooltip>
-                  <TooltipTrigger
-                    render={
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label="Thông tin nguồn dữ liệu biểu đồ xu hướng theo ngày"
-                      />
-                    }
-                  >
-                    <InfoIcon />
-                  </TooltipTrigger>
-                  <TooltipContent
-                    side="left"
-                    className="max-w-sm text-left leading-relaxed"
-                  >
-                    <div className="flex flex-col gap-1">
-                      <span className="font-medium">
-                        Nguồn dữ liệu biểu đồ xu hướng theo ngày
-                      </span>
-                      <span>
-                        • Sheet <strong>XuatKho</strong> (Kho Chính, trừ{' '}
-                        <strong>Kho lẻ tây y</strong> /{' '}
-                        <strong>Kho lẻ nội trú</strong>) + Sheet{' '}
-                        <strong>nhap_su_dung kho le</strong> (Kho Lẻ).
-                      </span>
-                      <span>
-                        • Cột đọc: <strong>Ngày sử dụng</strong>,{' '}
-                        <strong>Khoa phòng</strong>,{' '}
-                        <strong>Giá trị sử dụng</strong>.
-                      </span>
-                      <span>
-                        • Công thức: Nhóm theo ngày sử dụng, cộng tổng Giá trị
-                        sử dụng toàn viện mỗi ngày.
-                      </span>
-                    </div>
-                  </TooltipContent>
-                </Tooltip>
+                <ChartSourceInfoTooltip
+                  ariaLabel="Thông tin nguồn dữ liệu biểu đồ xu hướng theo ngày"
+                  title="Nguồn dữ liệu biểu đồ xu hướng theo ngày"
+                >
+                  <span>
+                    • Sheet <strong>XuatKho</strong> (Kho Chính, trừ{' '}
+                    <strong>Kho lẻ tây y</strong> /{' '}
+                    <strong>Kho lẻ nội trú</strong>) + Sheet{' '}
+                    <strong>nhap_su_dung kho le</strong> (Kho Lẻ).
+                  </span>
+                  <span>
+                    • Cột đọc: <strong>Ngày sử dụng</strong>,{' '}
+                    <strong>Khoa phòng</strong>,{' '}
+                    <strong>Giá trị sử dụng</strong>.
+                  </span>
+                  <span>
+                    • Công thức: Nhóm theo ngày sử dụng, cộng tổng Giá trị sử
+                    dụng toàn viện mỗi ngày.
+                  </span>
+                </ChartSourceInfoTooltip>
               </div>
             </CardHeader>
             <CardContent>

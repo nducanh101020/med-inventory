@@ -1,4 +1,5 @@
 import { parseXuatKhoRows } from '../main-warehouse/main-warehouse.parser';
+import type { MainOutboundDispatch } from '../main-warehouse/main-warehouse.types';
 import { parseRetailHistoryRows } from '../retail-warehouse/retail-warehouse.parser';
 import type { RetailDateRange } from '../retail-warehouse/retail-warehouse.types';
 import {
@@ -500,6 +501,25 @@ function isWithinRange(
 }
 
 /**
+ * Iterates clinical Main Warehouse (`XuatKho`) dispatches within `range`,
+ * excluding internal transfers to `Kho lẻ*`.
+ */
+function* iterFilteredMainDispatches(
+  mainOutboundGrid: string[][],
+  range?: RetailDateRange,
+): Iterable<MainOutboundDispatch> {
+  for (const entry of parseXuatKhoRows(mainOutboundGrid)) {
+    if (!isWithinRange(entry.date, range)) {
+      continue;
+    }
+    if (isInternalRetailTransferDepartment(entry.department)) {
+      continue;
+    }
+    yield entry;
+  }
+}
+
+/**
  * Combines clinical/ward dispatches from Main Warehouse (`XuatKho`, excluding
  * internal transfers to `Kho lẻ`) with Retail Warehouse (`nhap_su_dung kho le`)
  * into department rankings and daily consumption trend points.
@@ -542,14 +562,10 @@ export function buildCrossDepartmentUsage(
   }
 
   if (options.mainSourceStatus === 'OK') {
-    const mainEntries = parseXuatKhoRows(mainOutboundGrid);
-    for (const entry of mainEntries) {
-      if (!isWithinRange(entry.date, options.range)) {
-        continue;
-      }
-      if (isInternalRetailTransferDepartment(entry.department)) {
-        continue;
-      }
+    for (const entry of iterFilteredMainDispatches(
+      mainOutboundGrid,
+      options.range,
+    )) {
       const value = entry.totalValueVnd ?? 0;
       const dept = normalizeDepartmentDisplay(entry.department);
       const d = deptAcc.get(dept) ?? { main: 0, retail: 0, txCount: 0 };
@@ -637,11 +653,11 @@ export function buildMonthlyDepartmentUsage(
 
   let totalUsage = 0;
 
-  for (const entry of parseXuatKhoRows(mainOutboundGrid)) {
-    if (!entry.date || !isWithinRange(entry.date, options.range)) {
-      continue;
-    }
-    if (isInternalRetailTransferDepartment(entry.department)) {
+  for (const entry of iterFilteredMainDispatches(
+    mainOutboundGrid,
+    options.range,
+  )) {
+    if (!entry.date) {
       continue;
     }
 

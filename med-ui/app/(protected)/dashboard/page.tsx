@@ -51,13 +51,14 @@ import type {
 //   },
 // } satisfies ChartConfig;
 
-function formatPeriodDate(isoDate: string | null | undefined): string {
-  if (!isoDate) {
-    return '—';
-  }
-  const parts = isoDate.split('-');
-  return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : isoDate;
-}
+// Legacy BAO_CAO_TOAN_VIEN period formatter (commented out per dashboard redesign):
+// function formatPeriodDate(isoDate: string | null | undefined): string {
+//   if (!isoDate) {
+//     return '—';
+//   }
+//   const parts = isoDate.split('-');
+//   return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : isoDate;
+// }
 
 function renderPermissionBadge(permission: ScreenPermission | undefined) {
   if (!permission) {
@@ -116,17 +117,15 @@ export default function DashboardPage() {
       ? chemicalTendersQuery.data.kpis
       : null;
 
-  const hospitalTotals =
-    overview.data?.hospitalReport?.status === 'OK'
-      ? overview.data.hospitalReport.totals
-      : null;
+  // Legacy BAO_CAO_TOAN_VIEN totals fallback (commented out per dashboard redesign):
+  // const hospitalTotals =
+  //   overview.data?.hospitalReport?.status === 'OK'
+  //     ? overview.data.hospitalReport.totals
+  //     : null;
 
-  const resolvedMainClosingVnd =
-    mainKpis?.totalClosingValueVnd ?? hospitalTotals?.closeMainVnd ?? null;
-  const resolvedRetailUsageVnd =
-    retailKpis?.totalUsageValueVnd ?? hospitalTotals?.outboundRetailVnd ?? null;
-  const resolvedRetailClosingVnd =
-    retailKpis?.totalClosingValueVnd ?? hospitalTotals?.closeRetailVnd ?? null;
+  const resolvedMainClosingVnd = mainKpis?.totalClosingValueVnd ?? null;
+  const resolvedRetailUsageVnd = retailKpis?.totalUsageValueVnd ?? null;
+  const resolvedRetailClosingVnd = retailKpis?.totalClosingValueVnd ?? null;
 
   // Legacy module scale comparison chart data (temporarily hidden on /dashboard):
   // const comparisonData = useMemo(() => {
@@ -174,6 +173,7 @@ export default function DashboardPage() {
               Xin chào,{' '}
               {authMe?.user.name || authMe?.user.email || 'Nhân viên kho'}
             </h2>
+            {/* Legacy BAO_CAO_TOAN_VIEN period badge (commented out per dashboard redesign):
             {hospitalTotals?.periodFrom || hospitalTotals?.periodTo ? (
               <Badge variant="secondary" className="tabular-nums">
                 Kỳ BAO_CAO_TOAN_VIEN:{' '}
@@ -181,6 +181,7 @@ export default function DashboardPage() {
                 {formatPeriodDate(hospitalTotals.periodTo)}
               </Badge>
             ) : null}
+            */}
           </div>
           <p className="max-w-[65ch] text-sm text-muted-foreground">
             Tổng quan thực trạng sử dụng vật tư, hóa chất toàn bệnh viện, đối
@@ -220,6 +221,7 @@ export default function DashboardPage() {
             onClick={() => void overview.refreshOverview()}
           >
             <RefreshCwIcon
+              data-icon="inline-start"
               className={
                 overview.isValidating || overview.isLoading
                   ? 'animate-spin'
@@ -236,7 +238,10 @@ export default function DashboardPage() {
             disabled={isValidating}
             onClick={() => void refreshPermissions()}
           >
-            <RefreshCwIcon className={isValidating ? 'animate-spin' : undefined} />
+            <RefreshCwIcon
+              data-icon="inline-start"
+              className={isValidating ? 'animate-spin' : undefined}
+            />
             Kiểm tra lại quyền
           </Button>
         </div>
@@ -266,9 +271,7 @@ export default function DashboardPage() {
           subtitle={
             mainKpis
               ? `${formatVnNumber(mainKpis.totalItems)} mã vật tư đang theo dõi`
-              : hospitalTotals
-                ? `${formatVnNumber(hospitalTotals.totalItems)} mã trong BAO_CAO_TOAN_VIEN`
-                : 'Đang tải hoặc chưa cấp quyền Kho Chính'
+              : 'Đang tải hoặc chưa cấp quyền Kho Chính'
           }
           icon={<WarehouseIcon className="size-4" />}
           tone="primary"
@@ -408,7 +411,6 @@ export default function DashboardPage() {
       */}
 
       <DashboardOverviewCharts
-        hospitalReport={overview.data?.hospitalReport}
         crossDepartmentUsage={overview.data?.crossDepartmentUsage}
         monthlyDepartmentUsage={overview.data?.monthlyDepartmentUsage}
       />
