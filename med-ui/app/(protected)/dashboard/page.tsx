@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
   ArrowRightIcon,
   BriefcaseIcon,
@@ -11,7 +11,9 @@ import {
   TrendingUpIcon,
   WarehouseIcon,
 } from 'lucide-react';
-import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
+// Legacy module scale bar chart imports (temporarily hidden on /dashboard):
+// import { useMemo } from 'react';
+// import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from 'recharts';
 import useSWR from 'swr';
 import { DashboardOverviewCharts } from '@/components/dashboard/dashboard-overview-charts';
 import { KpiStatCard } from '@/components/shared/kpi-stat-card';
@@ -25,12 +27,12 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from '@/components/ui/chart';
+// import {
+//   ChartContainer,
+//   ChartTooltip,
+//   ChartTooltipContent,
+//   type ChartConfig,
+// } from '@/components/ui/chart';
 import { Input } from '@/components/ui/input';
 import { useAuthMe } from '@/hooks/use-auth-me';
 import { useDashboardOverview } from '@/hooks/use-dashboard-overview';
@@ -43,11 +45,11 @@ import type {
   TendersResponse,
 } from '@/services/types';
 
-const OVERVIEW_CHART_CONFIG = {
-  value: {
-    label: 'Giá trị (VNĐ)',
-  },
-} satisfies ChartConfig;
+// const OVERVIEW_CHART_CONFIG = {
+//   value: {
+//     label: 'Giá trị (VNĐ)',
+//   },
+// } satisfies ChartConfig;
 
 function formatPeriodDate(isoDate: string | null | undefined): string {
   if (!isoDate) {
@@ -115,7 +117,7 @@ export default function DashboardPage() {
       : null;
 
   const hospitalTotals =
-    overview.data?.hospitalReport.status === 'OK'
+    overview.data?.hospitalReport?.status === 'OK'
       ? overview.data.hospitalReport.totals
       : null;
 
@@ -126,49 +128,42 @@ export default function DashboardPage() {
   const resolvedRetailClosingVnd =
     retailKpis?.totalClosingValueVnd ?? hospitalTotals?.closeRetailVnd ?? null;
 
-  const comparisonData = useMemo(() => {
-    return [
-      {
-        module: 'Tồn Kho Chính',
-        value: resolvedMainClosingVnd ?? 0,
-        fill: 'var(--chart-1)',
-      },
-      {
-        module: 'Tồn Kho Lẻ',
-        value: resolvedRetailClosingVnd ?? 0,
-        fill: 'var(--chart-2)',
-      },
-      {
-        module: 'Sử dụng Kho Lẻ',
-        value: resolvedRetailUsageVnd ?? 0,
-        fill: 'var(--chart-3)',
-      },
-      {
-        module: 'Hợp đồng VTTH',
-        value: tenderKpis?.totalContractValueVnd ?? 0,
-        fill: 'var(--chart-4)',
-      },
-      {
-        module: 'Hợp đồng HCXN',
-        value: chemicalKpis?.totalContractValueVnd ?? 0,
-        fill: 'var(--chart-5)',
-      },
-    ];
-  }, [
-    resolvedMainClosingVnd,
-    resolvedRetailClosingVnd,
-    resolvedRetailUsageVnd,
-    tenderKpis,
-    chemicalKpis,
-  ]);
-
-  const handleLoadOrRefreshOverview = () => {
-    if (overview.data) {
-      void overview.refreshOverview();
-    } else {
-      void overview.loadOverview();
-    }
-  };
+  // Legacy module scale comparison chart data (temporarily hidden on /dashboard):
+  // const comparisonData = useMemo(() => {
+  //   return [
+  //     {
+  //       module: 'Tồn Kho Chính',
+  //       value: resolvedMainClosingVnd ?? 0,
+  //       fill: 'var(--chart-1)',
+  //     },
+  //     {
+  //       module: 'Tồn Kho Lẻ',
+  //       value: resolvedRetailClosingVnd ?? 0,
+  //       fill: 'var(--chart-2)',
+  //     },
+  //     {
+  //       module: 'Sử dụng Kho Lẻ',
+  //       value: resolvedRetailUsageVnd ?? 0,
+  //       fill: 'var(--chart-3)',
+  //     },
+  //     {
+  //       module: 'Hợp đồng VTTH',
+  //       value: tenderKpis?.totalContractValueVnd ?? 0,
+  //       fill: 'var(--chart-4)',
+  //     },
+  //     {
+  //       module: 'Hợp đồng HCXN',
+  //       value: chemicalKpis?.totalContractValueVnd ?? 0,
+  //       fill: 'var(--chart-5)',
+  //     },
+  //   ];
+  // }, [
+  //   resolvedMainClosingVnd,
+  //   resolvedRetailClosingVnd,
+  //   resolvedRetailUsageVnd,
+  //   tenderKpis,
+  //   chemicalKpis,
+  // ]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -222,7 +217,7 @@ export default function DashboardPage() {
             variant="default"
             size="sm"
             disabled={overview.isValidating || overview.isLoading}
-            onClick={handleLoadOrRefreshOverview}
+            onClick={() => void overview.refreshOverview()}
           >
             <RefreshCwIcon
               className={
@@ -231,7 +226,7 @@ export default function DashboardPage() {
                   : undefined
               }
             />
-            {overview.data ? 'Làm mới biểu đồ' : 'Tải biểu đồ toàn viện'}
+            Làm mới
           </Button>
 
           <Button
@@ -325,6 +320,7 @@ export default function DashboardPage() {
         />
       </div>
 
+      {/* Legacy BAO_CAO_TOAN_VIEN 4 summary cards (commented out per dashboard redesign)
       {hospitalTotals ? (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <div className="rounded-lg border bg-card px-4 py-3 text-xs shadow-xs">
@@ -371,6 +367,7 @@ export default function DashboardPage() {
           </div>
         </div>
       ) : null}
+      */}
 
       {overview.error ? (
         <div
@@ -384,6 +381,7 @@ export default function DashboardPage() {
         </div>
       ) : null}
 
+      {/* Legacy manual "Tải biểu đồ toàn viện" prompt card (replaced by auto-load on mount)
       {!overview.data && !overview.isLoading ? (
         <Card className="border-dashed shadow-xs">
           <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 py-4">
@@ -407,12 +405,14 @@ export default function DashboardPage() {
           </CardHeader>
         </Card>
       ) : null}
+      */}
 
       <DashboardOverviewCharts
         hospitalReport={overview.data?.hospitalReport}
         crossDepartmentUsage={overview.data?.crossDepartmentUsage}
       />
 
+      {/* Legacy "So sánh quy mô giá trị các phân hệ (VNĐ)" bar chart (commented out)
       <Card className="shadow-xs">
         <CardHeader className="pb-2">
           <CardTitle className="text-base">
@@ -466,6 +466,7 @@ export default function DashboardPage() {
           </ChartContainer>
         </CardContent>
       </Card>
+      */}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {BUSINESS_MODULE_SCREENS.map((card) => {

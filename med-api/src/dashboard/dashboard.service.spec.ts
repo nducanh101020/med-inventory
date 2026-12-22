@@ -12,6 +12,7 @@ import { SHEET_CACHE_PORT } from '../sheets/sheet-cache.port';
 import {
   SHEET_FEED_PORT,
   type SheetFeedPort,
+  type SheetFetchResult,
 } from '../sheets/sheet-feed.port';
 import { DashboardService } from './dashboard.service';
 
@@ -53,21 +54,13 @@ describe('DashboardService', () => {
     accessToken: 'token-123',
   };
 
-  it('loads BAO_CAO_TOAN_VIEN + history + XuatKho and caches per user unless refresh=true', async () => {
+  it('loads retail history + XuatKho without BAO_CAO_TOAN_VIEN and caches per user unless refresh=true', async () => {
     const fetchSheetRanges = vi.fn<SheetFeedPort['fetchSheetRanges']>(
-      async (_token, spreadsheetId) => {
+      async (_token, spreadsheetId): Promise<SheetFetchResult> => {
         if (spreadsheetId === 'retail-sheet-1') {
           return {
             status: 'OK',
             ranges: {
-              'BAO_CAO_TOAN_VIEN!A1:AA': [
-                ['BÁO CÁO'],
-                [],
-                ['Từ ngày:', '01/11/2026', 'Đến ngày:', '30/11/2026'],
-                [],
-                ['ID VT', 'Tên vật tư / hóa chất', 'Loại vật tư', 'ĐVT'],
-                ['FLU009', 'Fluorocell', 'Hóa chất', 'Hộp', '1.000', '1', '1.000', '0', '0', '0', '0', '0', '0', '1', '1.000', '0', '0', '0', '0', '0', '0', '0', '0'],
-              ],
               'nhap_su_dung kho le!A1:O': [
                 ['STT', 'Ngày sử dụng', 'Số phiếu', 'ID VT', 'Tên', 'Loại', 'Khoa phòng', 'SL', 'Hoàn', 'Đơn giá', 'Giá trị sử dụng'],
                 ['1', '05/11/2026', 'KL1', 'DAY1', 'Dây', 'Vật tư', 'Khoa Nội', '2', '0', '1.000', '2.000'],
@@ -93,9 +86,25 @@ describe('DashboardService', () => {
     });
 
     const first = await service.getOverview(testUser);
-    expect(first.hospitalReport.status).toBe('OK');
+    expect(first.hospitalReport).toEqual({
+      status: 'EMPTY',
+      message: 'Báo cáo BAO_CAO_TOAN_VIEN tạm ẩn trên Dashboard.',
+    });
     expect(first.crossDepartmentUsage.totalUsageVnd).toBe(3_000);
     expect(fetchSheetRanges).toHaveBeenCalledTimes(2);
+    expect(fetchSheetRanges).toHaveBeenCalledWith(
+      'token-123',
+      'retail-sheet-1',
+      ['nhap_su_dung kho le!A1:O'],
+    );
+    expect(fetchSheetRanges).toHaveBeenCalledWith(
+      'token-123',
+      'main-sheet-1',
+      ['XuatKho!A1:L'],
+    );
+    for (const [, , ranges] of fetchSheetRanges.mock.calls) {
+      expect(ranges).not.toContain('BAO_CAO_TOAN_VIEN!A1:AA');
+    }
 
     // Cached call
     await service.getOverview(testUser);
@@ -108,12 +117,11 @@ describe('DashboardService', () => {
 
   it('gracefully degrades when main warehouse returns PERMISSION_DENIED while retail succeeds', async () => {
     const fetchSheetRanges = vi.fn<SheetFeedPort['fetchSheetRanges']>(
-      async (_token, spreadsheetId) => {
+      async (_token, spreadsheetId): Promise<SheetFetchResult> => {
         if (spreadsheetId === 'retail-sheet-1') {
           return {
             status: 'OK',
             ranges: {
-              'BAO_CAO_TOAN_VIEN!A1:AA': [],
               'nhap_su_dung kho le!A1:O': [
                 ['STT', 'Ngày sử dụng', 'Số phiếu', 'ID VT', 'Tên', 'Loại', 'Khoa phòng', 'SL', 'Hoàn', 'Đơn giá', 'Giá trị sử dụng'],
                 ['1', '05/11/2026', 'KL1', 'DAY1', 'Dây', 'Vật tư', 'Khoa Nội', '2', '0', '1.000', '2.000'],
@@ -138,6 +146,11 @@ describe('DashboardService', () => {
     expect(res.crossDepartmentUsage.retailSourceStatus).toBe('OK');
     expect(res.crossDepartmentUsage.mainSourceStatus).toBe('PERMISSION_DENIED');
     expect(res.crossDepartmentUsage.totalRetailUsageVnd).toBe(2_000);
+    expect(fetchSheetRanges).toHaveBeenCalledWith(
+      'token-123',
+      'retail-sheet-1',
+      ['nhap_su_dung kho le!A1:O'],
+    );
   });
 
   it('throws UnauthorizedException when Google Sheets returns UNAUTHENTICATED', async () => {
@@ -163,7 +176,10 @@ describe('DashboardService', () => {
 
     const res = await service.getOverview(testUser);
     expect(res.status).toBe('OK');
-    expect(res.hospitalReport.status).toBe('NOT_CONFIGURED');
+    expect(res.hospitalReport).toEqual({
+      status: 'EMPTY',
+      message: 'Báo cáo BAO_CAO_TOAN_VIEN tạm ẩn trên Dashboard.',
+    });
     expect(res.crossDepartmentUsage.retailSourceStatus).toBe('NOT_CONFIGURED');
     expect(res.crossDepartmentUsage.mainSourceStatus).toBe('NOT_CONFIGURED');
     expect(fetchSheetRanges).not.toHaveBeenCalled();

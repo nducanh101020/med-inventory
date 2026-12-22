@@ -11,7 +11,10 @@ import {
   notifyAuthExpired,
   setAuthSession,
 } from '@/lib/auth/token-store';
-import type { AuthMeResponse } from '@/services/types';
+import type {
+  AuthMeResponse,
+  DashboardOverviewResponse,
+} from '@/services/types';
 
 const replaceMock = vi.fn();
 let currentPathname = '/dashboard';
@@ -41,6 +44,43 @@ const authMeFixture: AuthMeResponse = {
     },
     tenders: { status: 'granted', spreadsheetId: 'sheet-tenders-3' },
     chemicalTenders: { status: 'granted', spreadsheetId: 'sheet-hcxn-4' },
+  },
+};
+
+const dashboardOverviewFixture: DashboardOverviewResponse = {
+  status: 'OK',
+  hospitalReport: {
+    status: 'EMPTY',
+    message: 'Báo cáo BAO_CAO_TOAN_VIEN tạm ẩn trên Dashboard.',
+  },
+  crossDepartmentUsage: {
+    departments: [
+      {
+        department: 'Khoa Nội',
+        mainUsageValueVnd: 1_000_000,
+        retailUsageValueVnd: 500_000,
+        totalUsageValueVnd: 1_500_000,
+        transactionCount: 2,
+      },
+    ],
+    dailyTrend: [
+      {
+        date: '2026-11-05',
+        mainUsageValueVnd: 1_000_000,
+        retailUsageValueVnd: 500_000,
+        totalUsageValueVnd: 1_500_000,
+      },
+    ],
+    totalMainUsageVnd: 1_000_000,
+    totalRetailUsageVnd: 500_000,
+    totalUsageVnd: 1_500_000,
+    mainSourceStatus: 'OK',
+    retailSourceStatus: 'OK',
+  },
+  meta: {
+    cachedAt: '2026-12-22T00:00:00.000Z',
+    retailSpreadsheetId: 'sheet-retail-1',
+    mainSpreadsheetId: 'sheet-main-2',
   },
 };
 
@@ -91,16 +131,28 @@ describe('AuthGate, protected sidebar navigation, and /dashboard shell', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it('loads /auth/me on /dashboard, refreshes permissions (?refresh=true), preserves identity across silent token rotation, and purges SWR cache on sign out', async () => {
+  it('loads /auth/me and auto-loads /dashboard on /dashboard, refreshes permissions and overview (?refresh=true), preserves identity across silent token rotation, and purges SWR cache on sign out', async () => {
     setAuthSession('valid-token-abc', 3600);
     const cacheMap = new Map<string, { data?: unknown }>();
 
-    const fetchSpy = vi.fn<typeof fetch>(async () =>
-      new Response(JSON.stringify(authMeFixture), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      }),
-    );
+    const fetchSpy = vi.fn<typeof fetch>(async (input) => {
+      const url = String(input);
+      if (url.includes('/auth/me')) {
+        return new Response(JSON.stringify(authMeFixture), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.includes('/dashboard')) {
+        return new Response(JSON.stringify(dashboardOverviewFixture), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify({ message: 'Unexpected URL' }), {
+        status: 404,
+      });
+    });
     globalThis.fetch = fetchSpy;
 
     const user = userEvent.setup();
@@ -108,13 +160,22 @@ describe('AuthGate, protected sidebar navigation, and /dashboard shell', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Nguyễn Văn Kho')).toBeInTheDocument();
+      expect(
+        screen.getByText('Xu hướng giá trị sử dụng toàn viện theo ngày'),
+      ).toBeInTheDocument();
     });
 
-    // Only /auth/me is called — never /tenders, /retail-warehouse, or /main-warehouse
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
-    expect(String(fetchSpy.mock.calls[0]?.[0])).toBe(
+    // Only /auth/me and /dashboard are called — never /tenders, /retail-warehouse, or /main-warehouse
+    const calledUrls = fetchSpy.mock.calls.map(([input]) => String(input));
+    expect(calledUrls).toEqual([
       'https://api.example.test/api/v1/auth/me',
-    );
+      'https://api.example.test/api/v1/dashboard',
+    ]);
+    for (const url of calledUrls) {
+      expect(url).not.toContain('/tenders');
+      expect(url).not.toContain('/retail-warehouse');
+      expect(url).not.toContain('/main-warehouse');
+    }
 
     // Sidebar preserves all routes and marks denied module with a lock indicator
     expect(screen.getByRole('link', { name: /kho lẻ/i })).toHaveAttribute(
@@ -137,14 +198,23 @@ describe('AuthGate, protected sidebar navigation, and /dashboard shell', () => {
     ).toHaveAttribute('href', '/tenders/chemicals');
     expect(screen.getAllByLabelText(/chưa có quyền/i).length).toBeGreaterThanOrEqual(1);
 
-    // Silent token refresh keeps authMe mounted with zero extra /auth/me call
+    // Silent token refresh keeps authMe mounted with zero extra /auth/me or /dashboard calls
     act(() => {
       setAuthSession('silently-rotated-token', 3600);
     });
     expect(screen.getByText('Nguyễn Văn Kho')).toBeInTheDocument();
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
 
-    // Clicking "Kiểm tra lại quyền" triggers ?refresh=true
+    // Clicking "Làm mới" triggers /dashboard?refresh=true
+    await user.click(screen.getByRole('button', { name: /^làm mới$/i }));
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://api.example.test/api/v1/dashboard?refresh=true',
+        expect.anything(),
+      );
+    });
+
+    // Clicking "Kiểm tra lại quyền" triggers /auth/me?refresh=true
     await user.click(screen.getByRole('button', { name: /kiểm tra lại quyền/i }));
     await waitFor(() => {
       expect(fetchSpy).toHaveBeenCalledWith(
@@ -166,7 +236,9 @@ describe('AuthGate, protected sidebar navigation, and /dashboard shell', () => {
     expect(getAccessToken()).toBeNull();
     expect(
       [...cacheMap.entries()].every(
-        ([key, state]) => !key.includes('auth/me') || state?.data === undefined,
+        ([key, state]) =>
+          (!key.includes('auth/me') && !key.includes('dashboard-overview')) ||
+          state?.data === undefined,
       ),
     ).toBe(true);
   });
@@ -175,12 +247,19 @@ describe('AuthGate, protected sidebar navigation, and /dashboard shell', () => {
     setAuthSession('active-token', 3600);
     currentPathname = '/dashboard';
 
-    globalThis.fetch = vi.fn<typeof fetch>(async () =>
-      new Response(JSON.stringify(authMeFixture), {
+    globalThis.fetch = vi.fn<typeof fetch>(async (input) => {
+      const url = String(input);
+      if (url.includes('/dashboard')) {
+        return new Response(JSON.stringify(dashboardOverviewFixture), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify(authMeFixture), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
-      }),
-    );
+      });
+    });
 
     renderProtectedShell(<DashboardPage />);
 

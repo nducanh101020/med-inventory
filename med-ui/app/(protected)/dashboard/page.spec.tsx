@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { SWRConfig } from 'swr';
 import { describe, expect, it, vi } from 'vitest';
 import DashboardPage from '@/app/(protected)/dashboard/page';
@@ -39,20 +40,16 @@ const mockUseDashboardOverview = vi.fn<
     data?: DashboardOverviewResponse;
     error?: unknown;
     isInvalidRange: boolean;
-    hasRequested: boolean;
     isLoading: boolean;
     isValidating: boolean;
-    loadOverview: () => void;
     refreshOverview: () => void;
   }
 >(() => ({
   data: undefined,
   error: undefined,
   isInvalidRange: false,
-  hasRequested: false,
   isLoading: false,
   isValidating: false,
-  loadOverview: vi.fn(),
   refreshOverview: vi.fn(),
 }));
 
@@ -60,16 +57,14 @@ vi.mock('@/hooks/use-dashboard-overview', () => ({
   useDashboardOverview: () => mockUseDashboardOverview(),
 }));
 
-describe('/dashboard Overview KPI cards & comparison charts', () => {
+describe('/dashboard Overview KPI cards & active daily trend chart', () => {
   it('renders Tồn kho chính, Tiêu thụ Kho Lẻ, and Tổng giá trị Gói thầu without Cảnh báo date Kho Chính', () => {
     mockUseDashboardOverview.mockReturnValue({
       data: undefined,
       error: undefined,
       isInvalidRange: false,
-      hasRequested: false,
       isLoading: false,
       isValidating: false,
-      loadOverview: vi.fn(),
       refreshOverview: vi.fn(),
     });
 
@@ -130,7 +125,8 @@ describe('/dashboard Overview KPI cards & comparison charts', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('renders all 6 comparison charts with concrete values and places the Kho Chính/Kho Lẻ & Nhóm hàng charts at the bottom', () => {
+  it('renders daily trend chart with info tooltip, hides commented legacy charts/cards, and triggers refreshOverview on Làm mới', async () => {
+    const refreshOverviewMock = vi.fn();
     mockUseDashboardOverview.mockReturnValue({
       data: {
         status: 'OK',
@@ -262,13 +258,12 @@ describe('/dashboard Overview KPI cards & comparison charts', () => {
       },
       error: undefined,
       isInvalidRange: false,
-      hasRequested: true,
       isLoading: false,
       isValidating: false,
-      loadOverview: vi.fn(),
-      refreshOverview: vi.fn(),
+      refreshOverview: refreshOverviewMock,
     });
 
+    const user = userEvent.setup();
     const cacheMap = new Map<string, { data?: unknown }>();
     render(
       <SWRConfig value={{ provider: () => cacheMap }}>
@@ -276,32 +271,60 @@ describe('/dashboard Overview KPI cards & comparison charts', () => {
       </SWRConfig>,
     );
 
-    const topUsageHeading = screen.getByText(
-      /Top 10 vật tư \/ hóa chất sử dụng cao nhất toàn viện vs Tồn cuối/i,
-    );
-    const deptHeading = screen.getByText(
-      /So sánh chi phí sử dụng theo Khoa\/Phòng \(Kho Chính \+ Kho Lẻ\)/i,
-    );
-    const warehouseCompHeading = screen.getByText(
-      /So sánh Kho Chính vs Kho Lẻ \(Tồn đầu · Nhập · Xuất sử dụng · Tồn cuối\)/i,
-    );
-    const categoryCompHeading = screen.getByText(
-      /So sánh Nhập · Sử dụng · Tồn cuối theo Nhóm hàng/i,
-    );
-
-    expect(screen.getByText(/FLU009 — Fluorocell WDF/)).toBeInTheDocument();
-    expect(screen.getByText('Tồn: 0 đ')).toBeInTheDocument();
-    expect(screen.getByText(/18 mã lệch cân đối/i)).toBeInTheDocument();
-
-    // Verify Top 10 & Cross-Dept charts appear BEFORE the bottom 2 comparison charts
+    // Active daily trend chart is rendered
     expect(
-      topUsageHeading.compareDocumentPosition(warehouseCompHeading) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+      screen.getByText('Xu hướng giá trị sử dụng toàn viện theo ngày'),
+    ).toBeInTheDocument();
+
+    // Commented legacy charts, BAO_CAO_TOAN_VIEN summary cards, manual load button, and scale chart are NOT rendered
     expect(
-      deptHeading.compareDocumentPosition(categoryCompHeading) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+      screen.queryByText(/Top 10 vật tư \/ hóa chất sử dụng cao nhất toàn viện vs Tồn cuối/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Top 5 tiêu thụ Kho Lẻ lớn nhất/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Top 5 tồn kho cuối kỳ lớn nhất toàn viện/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Cơ cấu trạng thái vận động danh mục/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/So sánh chi phí sử dụng theo Khoa\/Phòng/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/So sánh Kho Chính vs Kho Lẻ/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/So sánh Nhập · Sử dụng · Tồn cuối theo Nhóm hàng/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/So sánh quy mô giá trị các phân hệ \(VNĐ\)/i),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText('Tồn đầu kỳ toàn viện')).not.toBeInTheDocument();
+    expect(screen.queryByText('Tải biểu đồ toàn viện')).not.toBeInTheDocument();
+
+    // Info icon button opens Tooltip with exact data sources & aggregation rules
+    const infoButton = screen.getByRole('button', {
+      name: /thông tin nguồn dữ liệu biểu đồ xu hướng/i,
+    });
+    await user.hover(infoButton);
+    const tooltipHeading = await screen.findByText(
+      /Nguồn dữ liệu biểu đồ xu hướng theo ngày/i,
+    );
+    const tooltipPopup = tooltipHeading.closest('[data-slot="tooltip-content"]');
+    expect(tooltipPopup).not.toBeNull();
+    expect(tooltipPopup).toHaveTextContent(/XuatKho/i);
+    expect(tooltipPopup).toHaveTextContent(/Kho lẻ tây y/i);
+    expect(tooltipPopup).toHaveTextContent(/Kho lẻ nội trú/i);
+    expect(tooltipPopup).toHaveTextContent(/nhap_su_dung kho le/i);
+    expect(tooltipPopup).toHaveTextContent(/Ngày sử dụng/i);
+    expect(tooltipPopup).toHaveTextContent(/Khoa phòng/i);
+    expect(tooltipPopup).toHaveTextContent(/Giá trị sử dụng/i);
+
+    // Clicking "Làm mới" triggers refreshOverview
+    await user.click(screen.getByRole('button', { name: /^làm mới$/i }));
+    expect(refreshOverviewMock).toHaveBeenCalledTimes(1);
   });
 
   it('shows "Chưa cấu hình" badge for modules whose permission reason is NOT_CONFIGURED', () => {
@@ -329,10 +352,8 @@ describe('/dashboard Overview KPI cards & comparison charts', () => {
       data: undefined,
       error: undefined,
       isInvalidRange: false,
-      hasRequested: false,
       isLoading: false,
       isValidating: false,
-      loadOverview: vi.fn(),
       refreshOverview: vi.fn(),
     });
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import useSWR from 'swr';
 import { useOptionalAuth } from '@/lib/auth/auth-context';
 import { dashboardService } from '@/services/dashboard.service';
@@ -26,7 +26,6 @@ export function useDashboardOverview(
   const auth = useOptionalAuth();
   const authStatus = auth?.status;
   const sessionId = auth?.sessionId ?? null;
-  const [hasRequested, setHasRequested] = useState(false);
 
   const {
     from: normalizedFrom,
@@ -50,40 +49,20 @@ export function useDashboardOverview(
     [isAuthenticated, sessionId, normalizedFrom, normalizedTo],
   );
 
-  const fetcher = useMemo(
+  const fetcher = useCallback(
     () =>
-      hasRequested
-        ? () =>
-            dashboardService.getOverview({
-              from: normalizedFrom,
-              to: normalizedTo,
-              refresh: false,
-            })
-        : null,
-    [hasRequested, normalizedFrom, normalizedTo],
+      dashboardService.getOverview({
+        from: normalizedFrom,
+        to: normalizedTo,
+        refresh: false,
+      }),
+    [normalizedFrom, normalizedTo],
   );
 
   const { data, error, isLoading, isValidating, mutate } =
     useSWR<DashboardOverviewResponse>(swrKey, fetcher, DASHBOARD_SWR_OPTIONS);
 
-  const loadOverview = useCallback(async () => {
-    setHasRequested(true);
-    if (!swrKey) {
-      return undefined;
-    }
-    return mutate(
-      () =>
-        dashboardService.getOverview({
-          from: normalizedFrom,
-          to: normalizedTo,
-          refresh: false,
-        }),
-      { revalidate: false },
-    );
-  }, [mutate, swrKey, normalizedFrom, normalizedTo]);
-
   const refreshOverview = useCallback(async () => {
-    setHasRequested(true);
     if (!swrKey) {
       return undefined;
     }
@@ -102,10 +81,8 @@ export function useDashboardOverview(
     data,
     error,
     isInvalidRange,
-    hasRequested,
-    isLoading: hasRequested && Boolean(swrKey) ? isLoading : false,
+    isLoading: Boolean(swrKey) ? isLoading : false,
     isValidating,
-    loadOverview,
     refreshOverview,
   };
 }

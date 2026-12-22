@@ -11,10 +11,7 @@ import {
   SHEET_FEED_PORT,
   type SheetFeedPort,
 } from '../sheets/sheet-feed.port';
-import {
-  buildCrossDepartmentUsage,
-  parseHospitalReportGrid,
-} from './dashboard.parser';
+import { buildCrossDepartmentUsage } from './dashboard.parser';
 import type {
   CrossSourceStatus,
   DashboardOverviewResponse,
@@ -25,9 +22,13 @@ export interface DashboardOverviewOptions extends RetailDateRange {
   refresh?: boolean;
 }
 
+const HIDDEN_HOSPITAL_REPORT: HospitalReportSection = {
+  status: 'EMPTY',
+  message: 'Báo cáo BAO_CAO_TOAN_VIEN tạm ẩn trên Dashboard.',
+};
+
 interface CachedDashboardRetailSnapshot {
   cachedAt: string;
-  hospitalReportGrid: string[][];
   retailHistoryGrid: string[][];
 }
 
@@ -58,7 +59,6 @@ export class DashboardService {
     const {
       spreadsheetId: retailSpreadsheetId,
       historyRange: retailHistoryRange,
-      hospitalReportRange,
     } = settings.sheets.retailWarehouse;
     const { spreadsheetId: mainSpreadsheetId, outboundRange } =
       settings.sheets.mainWarehouse;
@@ -67,14 +67,12 @@ export class DashboardService {
       this.loadRetailSnapshot(
         user,
         retailSpreadsheetId,
-        hospitalReportRange,
         retailHistoryRange,
         refresh,
       ),
       this.loadMainSnapshot(user, mainSpreadsheetId, outboundRange, refresh),
     ]);
 
-    const hospitalReport = this.resolveHospitalReport(retailResult);
     const range: RetailDateRange = { from: options.from, to: options.to };
     const crossDepartmentUsage = buildCrossDepartmentUsage(
       retailResult.snapshot?.retailHistoryGrid ?? [],
@@ -93,7 +91,7 @@ export class DashboardService {
 
     return {
       status: 'OK',
-      hospitalReport,
+      hospitalReport: HIDDEN_HOSPITAL_REPORT,
       crossDepartmentUsage,
       meta: {
         cachedAt,
@@ -105,30 +103,9 @@ export class DashboardService {
     };
   }
 
-  private resolveHospitalReport(retailResult: {
-    status: CrossSourceStatus;
-    snapshot: CachedDashboardRetailSnapshot | null;
-  }): HospitalReportSection {
-    if (retailResult.status === 'NOT_CONFIGURED') {
-      return {
-        status: 'NOT_CONFIGURED',
-        message: 'Chưa cấu hình Google Sheet Kho Lẻ (SPREADSHEET_RETAIL_ID).',
-      };
-    }
-    if (retailResult.status === 'PERMISSION_DENIED' || !retailResult.snapshot) {
-      return {
-        status: 'PERMISSION_DENIED',
-        message:
-          'Bạn không có quyền truy cập file Kho lẻ (BAO_CAO_TOAN_VIEN) trên Google Sheets.',
-      };
-    }
-    return parseHospitalReportGrid(retailResult.snapshot.hospitalReportGrid);
-  }
-
   private async loadRetailSnapshot(
     user: AuthenticatedUser,
     spreadsheetId: string,
-    hospitalReportRange: string,
     historyRange: string,
     refresh: boolean,
   ): Promise<{
@@ -139,7 +116,7 @@ export class DashboardService {
       return { status: 'NOT_CONFIGURED', snapshot: null };
     }
 
-    const cacheKey = `dashboard:retail:${spreadsheetId}:${hospitalReportRange}|${historyRange}`;
+    const cacheKey = `dashboard:retail:${spreadsheetId}:${historyRange}`;
     const snapshot = await this.sheetCache.getOrLoadForUser<
       CachedDashboardRetailSnapshot | null
     >(
@@ -149,7 +126,7 @@ export class DashboardService {
         const result = await this.sheetFeed.fetchSheetRanges(
           user.accessToken,
           spreadsheetId,
-          [hospitalReportRange, historyRange],
+          [historyRange],
         );
 
         if (result.status === 'UNAUTHENTICATED') {
@@ -162,7 +139,6 @@ export class DashboardService {
 
         return {
           cachedAt: new Date().toISOString(),
-          hospitalReportGrid: result.ranges[hospitalReportRange] ?? [],
           retailHistoryGrid: result.ranges[historyRange] ?? [],
         };
       },
