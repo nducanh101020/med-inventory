@@ -612,4 +612,234 @@ describe('/settings dynamic sheet config page', () => {
     expect(parsedBody.sheets.tenders.spreadsheetLinkOrId).toBe('');
     expect(parsedBody.sheets.chemicalTenders.spreadsheetLinkOrId).toBe('');
   });
+
+  it('adds a custom tenderSource in Nguồn Thầu mở rộng, auto-fills preset ranges on VTTH/HCXN change, toggles Ghim lên Sidebar, saves via PUT, and refreshes /auth/me', async () => {
+    const savedWithCustomSource: SheetSettingsResponse = {
+      ...defaultSettingsFixture,
+      source: 'kv',
+      updatedAt: '2026-12-20T08:00:00.000Z',
+      sheets: {
+        ...defaultSettingsFixture.sheets,
+        tenderSources: [
+          {
+            id: 'sinh-pham-2027',
+            name: 'Sinh phẩm 2027',
+            formatPreset: 'hcxn',
+            spreadsheetId: 'sheet-sp-2027',
+            url: 'https://docs.google.com/spreadsheets/d/sheet-sp-2027/edit',
+            contractsRange: 'Thông tin gói thầu!A2:T120',
+            itemsRange: 'Ban nhap thong tin HCXN!A1:U',
+            pinnedToSidebar: true,
+          },
+        ],
+      },
+    };
+
+    const fetchSpy = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+      if (url.includes('/auth/me')) {
+        return new Response(JSON.stringify(authMeFixture), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/settings/sheets') && method === 'PUT') {
+        return new Response(JSON.stringify(savedWithCustomSource), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify(defaultSettingsFixture), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    globalThis.fetch = fetchSpy;
+
+    const user = userEvent.setup();
+    renderSettingsPage();
+
+    await waitFor(() => {
+      expect(screen.getByText('Mặc định hệ thống')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('tab', { name: /nguồn thầu mở rộng/i }));
+    await user.click(screen.getByRole('button', { name: /thêm nguồn thầu/i }));
+
+    await user.type(screen.getByLabelText(/tên nguồn thầu 1/i), 'Sinh phẩm 2027');
+    expect(screen.getByLabelText(/mã định danh 1/i)).toHaveValue('sinh-pham-2027');
+
+    // Default preset is VTTH -> switching to HCXN auto-fills HCXN default ranges
+    expect(screen.getByLabelText(/tên tab danh mục nguồn 1/i)).toHaveValue(
+      'Ban nhap thong tin VTTH',
+    );
+    await user.selectOptions(
+      screen.getByLabelText(/mẫu định dạng nguồn 1/i),
+      'hcxn',
+    );
+    expect(screen.getByLabelText(/tên tab danh mục nguồn 1/i)).toHaveValue(
+      'Ban nhap thong tin HCXN',
+    );
+    expect(screen.getByLabelText(/đến ô gói thầu nguồn 1/i)).toHaveValue('T');
+
+    // Ranges remain editable after auto-fill
+    const contractsFrom = screen.getByLabelText(/từ ô gói thầu nguồn 1/i);
+    await user.clear(contractsFrom);
+    await user.type(contractsFrom, 'A2');
+    const contractsTo = screen.getByLabelText(/đến ô gói thầu nguồn 1/i);
+    await user.clear(contractsTo);
+    await user.type(contractsTo, 'T120');
+
+    await user.type(
+      screen.getByLabelText(/link hoặc id google sheet nguồn 1/i),
+      'https://docs.google.com/spreadsheets/d/sheet-sp-2027/edit',
+    );
+
+    await user.click(screen.getByRole('checkbox', { name: /ghim lên sidebar/i }));
+    await user.click(screen.getByRole('button', { name: /lưu cấu hình/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Đang dùng cấu hình KV')).toBeInTheDocument();
+    });
+
+    const putCall = fetchSpy.mock.calls.find(
+      ([, init]) => init?.method === 'PUT',
+    );
+    expect(putCall).toBeDefined();
+    const parsedBody = JSON.parse(String(putCall?.[1]?.body));
+    expect(parsedBody.sheets.tenderSources).toEqual([
+      {
+        id: 'sinh-pham-2027',
+        name: 'Sinh phẩm 2027',
+        formatPreset: 'hcxn',
+        spreadsheetLinkOrId:
+          'https://docs.google.com/spreadsheets/d/sheet-sp-2027/edit',
+        contractsRange: 'Thông tin gói thầu!A2:T120',
+        itemsRange: 'Ban nhap thong tin HCXN!A1:U',
+        pinnedToSidebar: true,
+      },
+    ]);
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'https://api.example.test/api/v1/auth/me?refresh=true',
+      expect.anything(),
+    );
+  });
+
+  it('edits and deletes existing tenderSources while keeping persisted id immutable, and validates required fields before PUT', async () => {
+    const withExistingSources: SheetSettingsResponse = {
+      ...defaultSettingsFixture,
+      source: 'kv',
+      updatedAt: '2026-12-20T08:00:00.000Z',
+      sheets: {
+        ...defaultSettingsFixture.sheets,
+        tenderSources: [
+          {
+            id: 'vtth-2027',
+            name: 'VTTH 2027',
+            formatPreset: 'vtth',
+            spreadsheetId: 'sheet-vtth-2027',
+            url: 'https://docs.google.com/spreadsheets/d/sheet-vtth-2027/edit',
+            contractsRange: 'Thông tin gói thầu!A1:S',
+            itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+            pinnedToSidebar: false,
+          },
+          {
+            id: 'to-delete',
+            name: 'Nguồn cũ cần xóa',
+            formatPreset: 'hcxn',
+            spreadsheetId: 'sheet-old',
+            url: 'https://docs.google.com/spreadsheets/d/sheet-old/edit',
+            contractsRange: 'Thông tin gói thầu!A1:T',
+            itemsRange: 'Ban nhap thong tin HCXN!A1:U',
+            pinnedToSidebar: true,
+          },
+        ],
+      },
+    };
+
+    const fetchSpy = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+      if (url.includes('/auth/me')) {
+        return new Response(JSON.stringify(authMeFixture), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/settings/sheets') && method === 'PUT') {
+        return new Response(JSON.stringify(withExistingSources), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify(withExistingSources), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    globalThis.fetch = fetchSpy;
+
+    const user = userEvent.setup();
+    renderSettingsPage();
+
+    await waitFor(() => {
+      expect(screen.getByText('Đang dùng cấu hình KV')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('tab', { name: /nguồn thầu mở rộng/i }));
+
+    // Persisted ID is read-only / disabled
+    expect(screen.getByLabelText(/mã định danh 1/i)).toBeDisabled();
+
+    // Edit first source name & pin, delete second source
+    const nameInput = screen.getByLabelText(/tên nguồn thầu 1/i);
+    await user.clear(nameInput);
+    await user.type(nameInput, 'VTTH Chuyên khoa 2027');
+    await user.click(
+      screen.getByRole('checkbox', { name: /ghim lên sidebar.*vtth/i }),
+    );
+    await user.click(
+      screen.getByRole('button', { name: /xóa nguồn.*nguồn cũ cần xóa/i }),
+    );
+    expect(
+      screen.queryByLabelText(/tên nguồn thầu 2/i),
+    ).not.toBeInTheDocument();
+
+    // Clearing Google Sheet link of remaining custom source blocks PUT with validation alert
+    const linkInput = screen.getByLabelText(/link hoặc id google sheet nguồn 1/i);
+    await user.clear(linkInput);
+    await user.click(screen.getByRole('button', { name: /lưu cấu hình/i }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(/link hoặc id/i);
+    expect(
+      fetchSpy.mock.calls.some(([, init]) => init?.method === 'PUT'),
+    ).toBe(false);
+
+    // Restore valid link and save
+    await user.type(linkInput, 'sheet-vtth-2027-v2');
+    await user.click(screen.getByRole('button', { name: /lưu cấu hình/i }));
+
+    await waitFor(() => {
+      expect(
+        fetchSpy.mock.calls.some(([, init]) => init?.method === 'PUT'),
+      ).toBe(true);
+    });
+
+    const putCall = fetchSpy.mock.calls.find(
+      ([, init]) => init?.method === 'PUT',
+    );
+    const parsedBody = JSON.parse(String(putCall?.[1]?.body));
+    expect(parsedBody.sheets.tenderSources).toEqual([
+      {
+        id: 'vtth-2027',
+        name: 'VTTH Chuyên khoa 2027',
+        formatPreset: 'vtth',
+        spreadsheetLinkOrId: 'sheet-vtth-2027-v2',
+        contractsRange: 'Thông tin gói thầu!A1:S',
+        itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+        pinnedToSidebar: true,
+      },
+    ]);
+  });
 });

@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { SheetConfigService } from '../settings/sheet-config.service';
+import type { TenderSourceFormatPreset } from '../settings/sheet-config.types';
 import {
   SHEET_CACHE_PORT,
   type SheetCachePort,
@@ -20,6 +21,15 @@ export type ScreenPermission =
       reason: 'FORBIDDEN' | 'NOT_FOUND' | 'NOT_CONFIGURED';
     };
 
+export interface AuthTenderSourcePermission {
+  id: string;
+  name: string;
+  formatPreset: TenderSourceFormatPreset;
+  spreadsheetId: string;
+  pinnedToSidebar: boolean;
+  permission: ScreenPermission;
+}
+
 export interface AuthMeResponse {
   user: {
     sub: string;
@@ -32,6 +42,12 @@ export interface AuthMeResponse {
     retailWarehouse: ScreenPermission;
     mainWarehouse: ScreenPermission;
   };
+  tenderSources: AuthTenderSourcePermission[];
+}
+
+interface CachedPermissionProbe {
+  permissions: AuthMeResponse['permissions'];
+  tenderSourcePermissions: Record<string, ScreenPermission>;
 }
 
 @Injectable()
@@ -55,22 +71,49 @@ export class AuthService {
       resolvedSettings.sheets.chemicalTenders.spreadsheetId;
     const retailId = resolvedSettings.sheets.retailWarehouse.spreadsheetId;
     const mainId = resolvedSettings.sheets.mainWarehouse.spreadsheetId;
+    const customSources = resolvedSettings.sheets.tenderSources;
+    const tenderSourcesCacheSegment = customSources
+      .map((source) => `${source.id}=${source.spreadsheetId}`)
+      .join(',');
 
-    const permissions = await this.sheetCache.getOrLoadForUser(
-      user.sub,
-      `auth:permissions:${tendersId}:${chemicalTendersId}:${retailId}:${mainId}`,
-      async () => {
-        const [tenders, chemicalTenders, retailWarehouse, mainWarehouse] =
-          await Promise.all([
+    const cachedProbe =
+      await this.sheetCache.getOrLoadForUser<CachedPermissionProbe>(
+        user.sub,
+        `auth:permissions:${tendersId}:${chemicalTendersId}:${retailId}:${mainId}:${tenderSourcesCacheSegment}`,
+        async () => {
+          const [
+            tenders,
+            chemicalTenders,
+            retailWarehouse,
+            mainWarehouse,
+            ...customPermissions
+          ] = await Promise.all([
             this.probeSpreadsheet(user.accessToken, tendersId),
             this.probeSpreadsheet(user.accessToken, chemicalTendersId),
             this.probeSpreadsheet(user.accessToken, retailId),
             this.probeSpreadsheet(user.accessToken, mainId),
+            ...customSources.map((source) =>
+              this.probeSpreadsheet(user.accessToken, source.spreadsheetId),
+            ),
           ]);
-        return { tenders, chemicalTenders, retailWarehouse, mainWarehouse };
-      },
-      { bypassCache: refresh },
-    );
+
+          const tenderSourcePermissions: Record<string, ScreenPermission> = {};
+          customSources.forEach((source, index) => {
+            tenderSourcePermissions[source.id] = customPermissions[index];
+          });
+
+          return {
+            permissions: {
+              tenders,
+              chemicalTenders,
+              retailWarehouse,
+              mainWarehouse,
+            },
+            tenderSourcePermissions,
+          };
+        },
+        { bypassCache: refresh },
+      );
 
     return {
       user: {
@@ -78,7 +121,19 @@ export class AuthService {
         email: user.email,
         ...(user.name ? { name: user.name } : {}),
       },
-      permissions,
+      permissions: cachedProbe.permissions,
+      tenderSources: customSources.map((source) => ({
+        id: source.id,
+        name: source.name,
+        formatPreset: source.formatPreset,
+        spreadsheetId: source.spreadsheetId,
+        pinnedToSidebar: source.pinnedToSidebar,
+        permission: cachedProbe.tenderSourcePermissions[source.id] ?? {
+          status: 'denied',
+          spreadsheetId: source.spreadsheetId,
+          reason: 'NOT_CONFIGURED',
+        },
+      })),
     };
   }
 

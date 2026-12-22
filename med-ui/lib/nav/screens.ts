@@ -5,7 +5,7 @@ export type ScreenPermissionKey =
   | 'chemicalTenders';
 
 export interface AppScreenDefinition {
-  id: 'dashboard' | 'settings' | ScreenPermissionKey;
+  id: 'dashboard' | 'settings' | 'tenderList' | ScreenPermissionKey;
   title: string;
   navTitle?: string;
   headerTitle: string;
@@ -39,6 +39,15 @@ export const APP_SCREENS: readonly AppScreenDefinition[] = [
     subtitle: 'Quản lý TongHop, Cảnh báo date NhapKho & xuất XuatKho',
     href: '/main-warehouse',
     permissionKey: 'mainWarehouse',
+  },
+  {
+    id: 'tenderList',
+    title: 'Danh sách gói thầu',
+    navTitle: 'Danh sách gói thầu',
+    headerTitle: 'Danh sách Gói thầu',
+    subtitle: 'Xem tập trung toàn bộ gói thầu VTTH, HCXN và các nguồn mở rộng',
+    href: '/tenders/list',
+    parentId: 'tenders',
   },
   {
     id: 'tenders',
@@ -81,6 +90,9 @@ export const BUSINESS_MODULE_SCREENS = APP_SCREENS.filter(
 export function getScreenTitleByPathname(pathname: string | null): string {
   if (!pathname) {
     return 'Med Inventory';
+  }
+  if (pathname === '/tenders/custom') {
+    return 'Chi tiết Gói thầu mở rộng';
   }
   const matched = APP_SCREENS.find((screen) => screen.href === pathname);
   return matched?.headerTitle ?? 'Med Inventory';

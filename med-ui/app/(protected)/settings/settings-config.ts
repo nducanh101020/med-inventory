@@ -1,14 +1,34 @@
 import type {
   SheetSettingsResponse,
+  TenderSourceFormatPreset,
   UpdateSheetSettingsPayload,
+  UpdateTenderSourcePayload,
 } from '@/services/types';
 
-export type SettingsTabKey = 'retail' | 'main' | 'tenders' | 'chemicalTenders';
+export type SettingsTabKey =
+  | 'retail'
+  | 'main'
+  | 'tenders'
+  | 'chemicalTenders'
+  | 'tenderSources';
 
 export interface RangeFieldParts {
   tab: string;
   fromCell: string;
   toCell: string;
+}
+
+export interface TenderSourceFormItem {
+  key: string;
+  id: string;
+  isPersisted: boolean;
+  idManuallyEdited?: boolean;
+  name: string;
+  formatPreset: TenderSourceFormatPreset;
+  spreadsheetUrl: string;
+  contractsRange: RangeFieldParts;
+  itemsRange: RangeFieldParts;
+  pinnedToSidebar: boolean;
 }
 
 export interface SettingsFormState {
@@ -27,10 +47,12 @@ export interface SettingsFormState {
   chemicalTendersUrl: string;
   chemicalTendersContracts: RangeFieldParts;
   chemicalTendersItems: RangeFieldParts;
+  tenderSources: TenderSourceFormItem[];
 }
 
 const FROM_CELL_PATTERN = /^A[1-9]\d*$/i;
 const TO_CELL_PATTERN = /^[A-Z]{1,3}(?:[1-9]\d*)?$/i;
+const SLUG_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 
 /**
  * Range mặc định của tab danh mục `DM_VatTu` (cột `K` = `Loại vật tư`).
@@ -50,6 +72,52 @@ const DEFAULT_MODULE_RANGES = {
   chemicalTendersContracts: 'Thông tin gói thầu!A1:T',
   chemicalTendersItems: 'Ban nhap thong tin HCXN!A1:U',
 } as const;
+
+export function slugifyTenderSourceId(name: string): string {
+  return name
+    .trim()
+    .replace(/[đĐ]/g, 'd')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export function getDefaultTenderSourceRanges(
+  formatPreset: TenderSourceFormatPreset,
+): { contractsRange: RangeFieldParts; itemsRange: RangeFieldParts } {
+  return formatPreset === 'hcxn'
+    ? {
+        contractsRange: splitA1Range(
+          DEFAULT_MODULE_RANGES.chemicalTendersContracts,
+        ),
+        itemsRange: splitA1Range(DEFAULT_MODULE_RANGES.chemicalTendersItems),
+      }
+    : {
+        contractsRange: splitA1Range(DEFAULT_MODULE_RANGES.tendersContracts),
+        itemsRange: splitA1Range(DEFAULT_MODULE_RANGES.tendersItems),
+      };
+}
+
+export function createEmptyTenderSourceItem(
+  index: number,
+  formatPreset: TenderSourceFormatPreset = 'vtth',
+): TenderSourceFormItem {
+  const defaults = getDefaultTenderSourceRanges(formatPreset);
+  return {
+    key: `new-source-${Date.now()}-${index}`,
+    id: '',
+    isPersisted: false,
+    idManuallyEdited: false,
+    name: '',
+    formatPreset,
+    spreadsheetUrl: '',
+    contractsRange: defaults.contractsRange,
+    itemsRange: defaults.itemsRange,
+    pinnedToSidebar: false,
+  };
+}
 
 function unquoteTabName(rawTab: string): string {
   const trimmed = rawTab.trim();
@@ -166,6 +234,18 @@ export function buildFormStateFromResponse(
       data.sheets.chemicalTenders?.itemsRange ??
         'Ban nhap thong tin HCXN!A1:U',
     ),
+    tenderSources: (data.sheets.tenderSources ?? []).map((src, index) => ({
+      key: `persisted-${src.id}-${index}`,
+      id: src.id,
+      isPersisted: true,
+      idManuallyEdited: true,
+      name: src.name,
+      formatPreset: src.formatPreset,
+      spreadsheetUrl: src.url || src.spreadsheetId,
+      contractsRange: splitA1Range(src.contractsRange),
+      itemsRange: splitA1Range(src.itemsRange),
+      pinnedToSidebar: Boolean(src.pinnedToSidebar),
+    })),
   };
 }
 
@@ -239,6 +319,72 @@ export function buildUpdatePayloadFromForm(
     normalized[key] = res.value;
   }
 
+  const tenderSourcesPayload: UpdateTenderSourcePayload[] = [];
+  const seenSourceIds = new Set<string>();
+  for (let i = 0; i < form.tenderSources.length; i += 1) {
+    const src = form.tenderSources[i];
+    const displayIndex = i + 1;
+    const name = src.name.trim();
+    if (!name) {
+      return {
+        ok: false,
+        error: `Nguồn thầu mở rộng #${displayIndex}: Tên nguồn không được để trống.`,
+        tab: 'tenderSources',
+      };
+    }
+
+    const id = src.id.trim().toLowerCase();
+    if (!SLUG_ID_PATTERN.test(id)) {
+      return {
+        ok: false,
+        error: `Nguồn thầu mở rộng "${name}": Mã định danh (slug) chỉ được chứa a-z, 0-9 và "-".`,
+        tab: 'tenderSources',
+      };
+    }
+    if (seenSourceIds.has(id)) {
+      return {
+        ok: false,
+        error: `Nguồn thầu mở rộng: Mã định danh "${id}" bị trùng lặp.`,
+        tab: 'tenderSources',
+      };
+    }
+    seenSourceIds.add(id);
+
+    const linkOrId = src.spreadsheetUrl.trim();
+    if (!linkOrId) {
+      return {
+        ok: false,
+        error: `Nguồn thầu mở rộng "${name}": Link hoặc ID Google Sheet không được để trống.`,
+        tab: 'tenderSources',
+      };
+    }
+
+    const contractsRes = joinAndValidateA1Range(
+      `${name} (Gói thầu)`,
+      src.contractsRange,
+    );
+    if (!contractsRes.ok) {
+      return { ok: false, error: contractsRes.error, tab: 'tenderSources' };
+    }
+    const itemsRes = joinAndValidateA1Range(
+      `${name} (Danh mục)`,
+      src.itemsRange,
+    );
+    if (!itemsRes.ok) {
+      return { ok: false, error: itemsRes.error, tab: 'tenderSources' };
+    }
+
+    tenderSourcesPayload.push({
+      id,
+      name,
+      formatPreset: src.formatPreset,
+      spreadsheetLinkOrId: linkOrId,
+      contractsRange: contractsRes.value,
+      itemsRange: itemsRes.value,
+      pinnedToSidebar: src.pinnedToSidebar,
+    });
+  }
+
   return {
     ok: true,
     payload: {
@@ -266,6 +412,7 @@ export function buildUpdatePayloadFromForm(
           contractsRange: normalized.chemicalTendersContracts,
           itemsRange: normalized.chemicalTendersItems,
         },
+        tenderSources: tenderSourcesPayload,
       },
     },
   };

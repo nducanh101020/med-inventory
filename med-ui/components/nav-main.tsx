@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import * as NextNavigation from 'next/navigation';
 import { LockIcon } from 'lucide-react';
+import * as React from 'react';
 import {
   SidebarGroup,
   SidebarGroupContent,
@@ -28,8 +29,37 @@ export interface NavMainItem {
   children?: NavSubItem[];
 }
 
-export function NavMain({ items }: { items: NavMainItem[] }) {
-  const pathname = usePathname();
+const useOptionalSearchParams: () => URLSearchParams | null =
+  typeof NextNavigation.useSearchParams === 'function'
+    ? NextNavigation.useSearchParams
+    : () => null;
+
+function isNavUrlActive(
+  pathname: string | null,
+  sourceParam: string | null,
+  targetUrl: string,
+): boolean {
+  if (!pathname) {
+    return false;
+  }
+  const queryIndex = targetUrl.indexOf('?');
+  if (queryIndex === -1) {
+    return pathname === targetUrl;
+  }
+  const targetPath = targetUrl.slice(0, queryIndex);
+  const targetParams = new URLSearchParams(targetUrl.slice(queryIndex + 1));
+  const targetSource = targetParams.get('source');
+  return pathname === targetPath && Boolean(targetSource) && sourceParam === targetSource;
+}
+
+function NavMainInner({
+  items,
+  sourceParam,
+}: {
+  items: NavMainItem[];
+  sourceParam: string | null;
+}) {
+  const pathname = NextNavigation.usePathname();
 
   return (
     <SidebarGroup>
@@ -38,7 +68,10 @@ export function NavMain({ items }: { items: NavMainItem[] }) {
           {items.map((item) => {
             const hasChildren = Boolean(item.children?.length);
             const isParentActive = hasChildren
-              ? item.children?.some((sub) => pathname === sub.url)
+              ? item.children?.some((sub) =>
+                  isNavUrlActive(pathname, sourceParam, sub.url),
+                ) ||
+                (item.url === '/tenders' && pathname === '/tenders/custom')
               : pathname === item.url;
 
             return (
@@ -63,7 +96,11 @@ export function NavMain({ items }: { items: NavMainItem[] }) {
                     {item.children?.map((sub) => (
                       <SidebarMenuSubItem key={sub.url}>
                         <SidebarMenuSubButton
-                          isActive={pathname === sub.url}
+                          isActive={isNavUrlActive(
+                            pathname,
+                            sourceParam,
+                            sub.url,
+                          )}
                           render={<Link href={sub.url} />}
                         >
                           <span className="flex-1 truncate">{sub.title}</span>
@@ -84,5 +121,21 @@ export function NavMain({ items }: { items: NavMainItem[] }) {
         </SidebarMenu>
       </SidebarGroupContent>
     </SidebarGroup>
+  );
+}
+
+function NavMainWithSearchParams({ items }: { items: NavMainItem[] }) {
+  const searchParams = useOptionalSearchParams();
+  const sourceParam = searchParams?.get('source') ?? null;
+  return <NavMainInner items={items} sourceParam={sourceParam} />;
+}
+
+export function NavMain({ items }: { items: NavMainItem[] }) {
+  return (
+    <React.Suspense
+      fallback={<NavMainInner items={items} sourceParam={null} />}
+    >
+      <NavMainWithSearchParams items={items} />
+    </React.Suspense>
   );
 }

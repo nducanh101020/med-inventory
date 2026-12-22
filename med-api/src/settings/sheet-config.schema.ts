@@ -17,9 +17,24 @@ import {
 const GOOGLE_SHEETS_URL_PATTERN =
   /^https?:\/\/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9-_]+)(?:[/?#].*)?$/i;
 const RAW_SPREADSHEET_ID_PATTERN = /^[a-zA-Z0-9-_]+$/;
+const TENDER_SOURCE_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const A1_RANGE_PATTERN =
   /^([^!]+)!(A[1-9]\d*):([A-Z]{1,3}(?:[1-9]\d*)?)$/i;
+
+export function getTenderSourceDefaultRanges(
+  formatPreset: 'vtth' | 'hcxn',
+): { contractsRange: string; itemsRange: string } {
+  return formatPreset === 'hcxn'
+    ? {
+        contractsRange: CHEMICAL_TENDERS_CONTRACTS_RANGE,
+        itemsRange: CHEMICAL_TENDERS_ITEMS_RANGE,
+      }
+    : {
+        contractsRange: TENDERS_CONTRACTS_RANGE,
+        itemsRange: TENDERS_ITEMS_RANGE,
+      };
+}
 
 function isValidIsoCalendarDate(value: string): boolean {
   if (!ISO_DATE_PATTERN.test(value)) {
@@ -120,6 +135,70 @@ const optionalRangeSchema = z
       });
       return z.NEVER;
     }
+  });
+
+const requiredLinkOrIdSchema = z
+  .string()
+  .trim()
+  .transform((value, ctx) => {
+    try {
+      return parseSpreadsheetInput(value);
+    } catch (err) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: err instanceof Error ? err.message : 'Invalid spreadsheet link',
+      });
+      return z.NEVER;
+    }
+  });
+
+const tenderSourceUpdateSchema = z
+  .object({
+    id: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .refine((value) => TENDER_SOURCE_ID_PATTERN.test(value), {
+        message:
+          'Tender source id must be a lowercase slug containing only a-z, 0-9, and "-"',
+      }),
+    name: z.string().trim().min(1, 'Tender source name must not be empty'),
+    formatPreset: z.enum(['vtth', 'hcxn']),
+    spreadsheetLinkOrId: requiredLinkOrIdSchema,
+    contractsRange: optionalRangeSchema.optional().default(''),
+    itemsRange: optionalRangeSchema.optional().default(''),
+    pinnedToSidebar: z.boolean().optional().default(false),
+  })
+  .strict()
+  .transform((val) => {
+    const defaults = getTenderSourceDefaultRanges(val.formatPreset);
+    return {
+      id: val.id,
+      name: val.name,
+      formatPreset: val.formatPreset,
+      spreadsheetLinkOrId: val.spreadsheetLinkOrId,
+      contractsRange: val.contractsRange || defaults.contractsRange,
+      itemsRange: val.itemsRange || defaults.itemsRange,
+      pinnedToSidebar: Boolean(val.pinnedToSidebar),
+    };
+  });
+
+const tenderSourcesUpdateArraySchema = z
+  .array(tenderSourceUpdateSchema)
+  .optional()
+  .default([])
+  .superRefine((sources, ctx) => {
+    const seen = new Set<string>();
+    sources.forEach((source, index) => {
+      if (seen.has(source.id)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [index, 'id'],
+          message: `Duplicate tender source id "${source.id}"`,
+        });
+      }
+      seen.add(source.id);
+    });
   });
 
 /**
@@ -290,6 +369,7 @@ export const updateSheetSettingsSchema = z
             };
           })
           .optional(),
+        tenderSources: tenderSourcesUpdateArraySchema,
       })
       .strict(),
   })
@@ -330,6 +410,19 @@ export const storedSheetConfigSchema = z.object({
         contractsRange: z.string(),
         itemsRange: z.string(),
       })
+      .optional(),
+    tenderSources: z
+      .array(
+        z.object({
+          id: z.string().min(1),
+          name: z.string().min(1),
+          formatPreset: z.enum(['vtth', 'hcxn']),
+          spreadsheetId: z.string().min(1),
+          contractsRange: z.string(),
+          itemsRange: z.string(),
+          pinnedToSidebar: z.boolean().optional(),
+        }),
+      )
       .optional(),
   }),
 });

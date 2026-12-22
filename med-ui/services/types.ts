@@ -19,9 +19,21 @@ export interface ScreenPermissionMatrix {
   mainWarehouse: ScreenPermission;
 }
 
+export type TenderSourceFormatPreset = 'vtth' | 'hcxn';
+
+export interface AuthTenderSourcePermission {
+  id: string;
+  name: string;
+  formatPreset: TenderSourceFormatPreset;
+  spreadsheetId: string;
+  pinnedToSidebar: boolean;
+  permission: ScreenPermission;
+}
+
 export interface AuthMeResponse {
   user: AuthUserProfile;
   permissions: ScreenPermissionMatrix;
+  tenderSources?: AuthTenderSourcePermission[];
 }
 
 export interface TenderContract {
@@ -375,6 +387,25 @@ export interface SheetSettingsModuleInfo {
   url: string;
 }
 
+export interface TenderSourceSettingsInfo extends SheetSettingsModuleInfo {
+  id: string;
+  name: string;
+  formatPreset: TenderSourceFormatPreset;
+  contractsRange: string;
+  itemsRange: string;
+  pinnedToSidebar: boolean;
+}
+
+export interface UpdateTenderSourcePayload {
+  id: string;
+  name: string;
+  formatPreset: TenderSourceFormatPreset;
+  spreadsheetLinkOrId: string;
+  contractsRange: string;
+  itemsRange: string;
+  pinnedToSidebar?: boolean;
+}
+
 export interface SheetSettingsResponse {
   source: 'kv' | 'env-default';
   updatedAt: string | null;
@@ -403,6 +434,7 @@ export interface SheetSettingsResponse {
       contractsRange: string;
       itemsRange: string;
     };
+    tenderSources?: TenderSourceSettingsInfo[];
   };
   constants: {
     lowStockThreshold: number;
@@ -439,6 +471,7 @@ export interface UpdateSheetSettingsPayload {
       contractsRange: string;
       itemsRange: string;
     };
+    tenderSources?: UpdateTenderSourcePayload[];
   };
 }
 

@@ -25,6 +25,7 @@ import {
 import { SHEET_CONFIG_PORT, type SheetConfigPort } from './sheet-config.port';
 import {
   buildSpreadsheetUrl,
+  getTenderSourceDefaultRanges,
   type ValidatedUpdateSheetSettings,
 } from './sheet-config.schema';
 import type {
@@ -91,6 +92,15 @@ export class SheetConfigService {
               },
             }
           : {}),
+        tenderSources: input.sheets.tenderSources.map((src) => ({
+          id: src.id,
+          name: src.name,
+          formatPreset: src.formatPreset,
+          spreadsheetId: src.spreadsheetLinkOrId,
+          contractsRange: src.contractsRange,
+          itemsRange: src.itemsRange,
+          pinnedToSidebar: src.pinnedToSidebar,
+        })),
       },
     };
 
@@ -181,6 +191,19 @@ export class SheetConfigService {
             stored?.sheets.chemicalTenders?.itemsRange ||
             CHEMICAL_TENDERS_ITEMS_RANGE,
         },
+        tenderSources: (stored?.sheets.tenderSources ?? []).map((src) => {
+          const defaults = getTenderSourceDefaultRanges(src.formatPreset);
+          return {
+            id: src.id,
+            name: src.name,
+            formatPreset: src.formatPreset,
+            spreadsheetId: src.spreadsheetId,
+            url: buildSpreadsheetUrl(src.spreadsheetId),
+            contractsRange: src.contractsRange || defaults.contractsRange,
+            itemsRange: src.itemsRange || defaults.itemsRange,
+            pinnedToSidebar: Boolean(src.pinnedToSidebar),
+          };
+        }),
       },
       constants: {
         lowStockThreshold: DEFAULT_LOW_STOCK_THRESHOLD,

@@ -1,5 +1,26 @@
 import type { RetailNoteBadge } from './sheet-config.constants';
 
+export type TenderSourceFormatPreset = 'vtth' | 'hcxn';
+
+export interface StoredTenderSourceConfig {
+  id: string;
+  name: string;
+  formatPreset: TenderSourceFormatPreset;
+  spreadsheetId: string;
+  contractsRange: string;
+  itemsRange: string;
+  pinnedToSidebar?: boolean;
+}
+
+export interface TenderSourceSettingsInfo extends SheetSettingsModuleInfo {
+  id: string;
+  name: string;
+  formatPreset: TenderSourceFormatPreset;
+  contractsRange: string;
+  itemsRange: string;
+  pinnedToSidebar: boolean;
+}
+
 export interface StoredSheetConfig {
   summaryDate: string;
   updatedAt: string;
@@ -31,6 +52,7 @@ export interface StoredSheetConfig {
       contractsRange: string;
       itemsRange: string;
     };
+    tenderSources?: StoredTenderSourceConfig[];
   };
 }
 
@@ -64,6 +86,7 @@ export interface SheetSettingsResponse {
       contractsRange: string;
       itemsRange: string;
     };
+    tenderSources: TenderSourceSettingsInfo[];
   };
   constants: {
     lowStockThreshold: number;

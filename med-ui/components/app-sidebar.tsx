@@ -7,6 +7,7 @@ import {
   FileSpreadsheetIcon,
   FlaskConicalIcon,
   LayoutDashboardIcon,
+  ListIcon,
   PackageIcon,
   SettingsIcon,
   WarehouseIcon,
@@ -34,6 +35,7 @@ const SCREEN_ICONS: Record<AppScreenDefinition['id'], React.ReactNode> = {
   dashboard: <LayoutDashboardIcon />,
   retailWarehouse: <PackageIcon />,
   mainWarehouse: <WarehouseIcon />,
+  tenderList: <ListIcon />,
   tenders: <FileSpreadsheetIcon />,
   chemicalTenders: <FlaskConicalIcon />,
   settings: <SettingsIcon />,
@@ -45,6 +47,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { authMe } = useAuthMe();
 
   const permissions = authMe?.permissions;
+  const tenderSources = authMe?.tenderSources;
 
   const navItems = React.useMemo<NavMainItem[]>(
     () =>
@@ -52,16 +55,39 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         const subScreens = APP_SCREENS.filter(
           (candidate) => candidate.parentId === screen.id && !candidate.hidden,
         );
-        const children =
-          subScreens.length > 0
-            ? [screen, ...subScreens].map((sub) => ({
-                title: sub.navTitle ?? sub.title,
-                url: sub.href,
-                locked: sub.permissionKey
-                  ? permissions?.[sub.permissionKey]?.status === 'denied'
-                  : false,
-              }))
-            : undefined;
+
+        let children: NavMainItem['children'];
+        if (subScreens.length > 0) {
+          const orderedSubs =
+            screen.id === 'tenders'
+              ? [
+                  ...subScreens.filter((s) => s.id === 'tenderList'),
+                  screen,
+                  ...subScreens.filter((s) => s.id !== 'tenderList'),
+                ]
+              : [screen, ...subScreens];
+
+          const mappedSubs = orderedSubs.map((sub) => ({
+            title: sub.navTitle ?? sub.title,
+            url: sub.href,
+            locked: sub.permissionKey
+              ? permissions?.[sub.permissionKey]?.status === 'denied'
+              : false,
+          }));
+
+          if (screen.id === 'tenders' && tenderSources?.length) {
+            const pinnedSubs = tenderSources
+              .filter((source) => source.pinnedToSidebar)
+              .map((source) => ({
+                title: source.name,
+                url: `/tenders/custom?source=${encodeURIComponent(source.id)}`,
+                locked: source.permission.status === 'denied',
+              }));
+            children = [...mappedSubs, ...pinnedSubs];
+          } else {
+            children = mappedSubs;
+          }
+        }
 
         return {
           title: screen.title,
@@ -73,7 +99,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           children,
         };
       }),
-    [permissions],
+    [permissions, tenderSources],
   );
 
   const user = React.useMemo(

@@ -1,9 +1,10 @@
 'use client';
 
-import { RotateCcwIcon, SaveIcon } from 'lucide-react';
+import { PlusIcon, RotateCcwIcon, SaveIcon, Trash2Icon } from 'lucide-react';
 import { useId, useState } from 'react';
 import { toast } from 'sonner';
 import { useSWRConfig } from 'swr';
+import { SELECT_CONTROL_CLASS } from '@/components/shared/inventory-data-table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,6 +14,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -20,14 +22,21 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuthMe } from '@/hooks/use-auth-me';
 import { useSheetSettings } from '@/hooks/use-sheet-settings';
 import { settingsService } from '@/services/settings.service';
-import type { SheetSettingsResponse } from '@/services/types';
+import type {
+  SheetSettingsResponse,
+  TenderSourceFormatPreset,
+} from '@/services/types';
 import {
   buildFormStateFromResponse,
   buildUpdatePayloadFromForm,
+  createEmptyTenderSourceItem,
+  getDefaultTenderSourceRanges,
   getRangeValidationError,
   type RangeFieldParts,
   type SettingsFormState,
   type SettingsTabKey,
+  slugifyTenderSourceId,
+  type TenderSourceFormItem,
 } from './settings-config';
 
 const SETTINGS_LOADING_SKELETON = (
@@ -203,6 +212,35 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
     }
   };
 
+  const handleUpdateTenderSource = (
+    key: string,
+    updater: (item: TenderSourceFormItem) => TenderSourceFormItem,
+  ) => {
+    setForm((prev) => ({
+      ...prev,
+      tenderSources: prev.tenderSources.map((item) =>
+        item.key === key ? updater(item) : item,
+      ),
+    }));
+  };
+
+  const handleAddTenderSource = () => {
+    setForm((prev) => ({
+      ...prev,
+      tenderSources: [
+        ...prev.tenderSources,
+        createEmptyTenderSourceItem(prev.tenderSources.length + 1),
+      ],
+    }));
+  };
+
+  const handleRemoveTenderSource = (key: string) => {
+    setForm((prev) => ({
+      ...prev,
+      tenderSources: prev.tenderSources.filter((item) => item.key !== key),
+    }));
+  };
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -308,6 +346,7 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
               <TabsTrigger value="main">Kho Chính</TabsTrigger>
               <TabsTrigger value="tenders">Thầu &amp; Tiếp Liệu</TabsTrigger>
               <TabsTrigger value="chemicalTenders">Hóa chất XN (HCXN)</TabsTrigger>
+              <TabsTrigger value="tenderSources">Nguồn Thầu mở rộng</TabsTrigger>
             </TabsList>
 
             <TabsContent value="retail" className="mt-4 space-y-4">
@@ -524,6 +563,240 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
                   setForm((prev) => ({ ...prev, chemicalTendersItems }))
                 }
               />
+            </TabsContent>
+
+            <TabsContent value="tenderSources" className="mt-4 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-border bg-muted/20 p-3">
+                <div className="space-y-0.5">
+                  <p className="text-sm font-medium">
+                    Danh sách nguồn Google Sheet gói thầu mở rộng
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Khai báo thêm các gói thầu tương đương VTTH hoặc HCXN và
+                    tùy chọn ghim lên Sidebar.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={handleAddTenderSource}
+                >
+                  <PlusIcon />
+                  Thêm nguồn thầu
+                </Button>
+              </div>
+
+              {form.tenderSources.length === 0 ? (
+                <p className="rounded-lg border border-border bg-muted/20 px-4 py-6 text-center text-xs text-muted-foreground">
+                  Chưa có nguồn thầu mở rộng nào. Bấm &quot;Thêm nguồn thầu&quot;
+                  để khai báo file gói thầu mới.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {form.tenderSources.map((source, index) => {
+                    const n = index + 1;
+                    const displayName = source.name.trim() || `Nguồn #${n}`;
+                    const nameId = `tender-source-name-${source.key}`;
+                    const slugId = `tender-source-id-${source.key}`;
+                    const presetId = `tender-source-preset-${source.key}`;
+                    const linkId = `tender-source-link-${source.key}`;
+                    const pinId = `tender-source-pin-${source.key}`;
+
+                    return (
+                      <div
+                        key={source.key}
+                        className="space-y-4 rounded-xl border border-border bg-card p-4 shadow-2xs"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-semibold">
+                              Nguồn #{n}: {displayName}
+                            </span>
+                            <Badge variant="outline">
+                              {source.formatPreset === 'hcxn' ? 'HCXN' : 'VTTH'}
+                            </Badge>
+                            {source.pinnedToSidebar ? (
+                              <Badge variant="secondary">Ghim Sidebar</Badge>
+                            ) : null}
+                          </div>
+
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            aria-label={`Xóa nguồn ${displayName}`}
+                            onClick={() => handleRemoveTenderSource(source.key)}
+                          >
+                            <Trash2Icon />
+                            Xóa nguồn
+                          </Button>
+                        </div>
+
+                        <div className="grid gap-3 sm:grid-cols-12">
+                          <div className="sm:col-span-5">
+                            <Label
+                              htmlFor={nameId}
+                              className="mb-1.5 block text-xs text-muted-foreground"
+                            >
+                              Tên nguồn thầu {n}
+                            </Label>
+                            <Input
+                              id={nameId}
+                              aria-label={`Tên nguồn thầu ${n}`}
+                              value={source.name}
+                              placeholder="Ví dụ: Gói VTTH Chuyên khoa 2027"
+                              onChange={(event) => {
+                                const nextName = event.target.value;
+                                handleUpdateTenderSource(source.key, (prev) => ({
+                                  ...prev,
+                                  name: nextName,
+                                  id:
+                                    !prev.isPersisted && !prev.idManuallyEdited
+                                      ? slugifyTenderSourceId(nextName)
+                                      : prev.id,
+                                }));
+                              }}
+                              className="text-xs"
+                            />
+                          </div>
+
+                          <div className="sm:col-span-4">
+                            <Label
+                              htmlFor={slugId}
+                              className="mb-1.5 block text-xs text-muted-foreground"
+                            >
+                              Mã định danh {n} (slug)
+                            </Label>
+                            <Input
+                              id={slugId}
+                              aria-label={`Mã định danh ${n}`}
+                              value={source.id}
+                              disabled={source.isPersisted}
+                              placeholder="goi-vtth-2027"
+                              onChange={(event) => {
+                                const nextId = event.target.value;
+                                handleUpdateTenderSource(source.key, (prev) => ({
+                                  ...prev,
+                                  id: nextId,
+                                  idManuallyEdited: true,
+                                }));
+                              }}
+                              className="font-mono text-xs"
+                            />
+                          </div>
+
+                          <div className="sm:col-span-3">
+                            <Label
+                              htmlFor={presetId}
+                              className="mb-1.5 block text-xs text-muted-foreground"
+                            >
+                              Mẫu định dạng nguồn {n}
+                            </Label>
+                            <select
+                              id={presetId}
+                              aria-label={`Mẫu định dạng nguồn ${n}`}
+                              value={source.formatPreset}
+                              onChange={(event) => {
+                                const nextPreset = event.target
+                                  .value as TenderSourceFormatPreset;
+                                const defaults =
+                                  getDefaultTenderSourceRanges(nextPreset);
+                                handleUpdateTenderSource(source.key, (prev) => ({
+                                  ...prev,
+                                  formatPreset: nextPreset,
+                                  contractsRange: defaults.contractsRange,
+                                  itemsRange: defaults.itemsRange,
+                                }));
+                              }}
+                              className={`${SELECT_CONTROL_CLASS} w-full`}
+                            >
+                              <option value="vtth">
+                                Vật tư tiêu hao (VTTH)
+                              </option>
+                              <option value="hcxn">
+                                Hóa chất xét nghiệm (HCXN)
+                              </option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div>
+                          <Label
+                            htmlFor={linkId}
+                            className="mb-1.5 block text-xs text-muted-foreground"
+                          >
+                            Link hoặc ID Google Sheet nguồn {n}
+                          </Label>
+                          <Input
+                            id={linkId}
+                            aria-label={`Link hoặc ID Google Sheet nguồn ${n}`}
+                            value={source.spreadsheetUrl}
+                            placeholder="https://docs.google.com/spreadsheets/d/..."
+                            onChange={(event) =>
+                              handleUpdateTenderSource(source.key, (prev) => ({
+                                ...prev,
+                                spreadsheetUrl: event.target.value,
+                              }))
+                            }
+                            className="font-mono text-xs"
+                          />
+                        </div>
+
+                        <RangeFieldRow
+                          title="Danh sách Gói thầu / Hợp đồng"
+                          validationLabel={`${displayName} (Gói thầu)`}
+                          tabLabel={`Tên tab gói thầu nguồn ${n}`}
+                          fromLabel={`Từ ô gói thầu nguồn ${n}`}
+                          toLabel={`Đến ô gói thầu nguồn ${n}`}
+                          value={source.contractsRange}
+                          onChange={(contractsRange) =>
+                            handleUpdateTenderSource(source.key, (prev) => ({
+                              ...prev,
+                              contractsRange,
+                            }))
+                          }
+                        />
+
+                        <RangeFieldRow
+                          title="Danh mục mặt hàng chi tiết"
+                          validationLabel={`${displayName} (Danh mục)`}
+                          tabLabel={`Tên tab danh mục nguồn ${n}`}
+                          fromLabel={`Từ ô danh mục nguồn ${n}`}
+                          toLabel={`Đến ô danh mục nguồn ${n}`}
+                          value={source.itemsRange}
+                          onChange={(itemsRange) =>
+                            handleUpdateTenderSource(source.key, (prev) => ({
+                              ...prev,
+                              itemsRange,
+                            }))
+                          }
+                        />
+
+                        <div className="flex items-center gap-2 pt-1">
+                          <Checkbox
+                            id={pinId}
+                            checked={source.pinnedToSidebar}
+                            aria-label={`Ghim lên Sidebar (${displayName})`}
+                            onCheckedChange={(checked) =>
+                              handleUpdateTenderSource(source.key, (prev) => ({
+                                ...prev,
+                                pinnedToSidebar: Boolean(checked),
+                              }))
+                            }
+                          />
+                          <Label
+                            htmlFor={pinId}
+                            className="cursor-pointer text-xs font-medium"
+                          >
+                            Ghim lên Sidebar
+                          </Label>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </TabsContent>
           </Tabs>
         </CardContent>

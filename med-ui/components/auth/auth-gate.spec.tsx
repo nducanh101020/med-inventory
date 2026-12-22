@@ -15,6 +15,7 @@ import type { AuthMeResponse } from '@/services/types';
 
 const replaceMock = vi.fn();
 let currentPathname = '/dashboard';
+let currentSearch = '';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
@@ -22,6 +23,7 @@ vi.mock('next/navigation', () => ({
     push: replaceMock,
   }),
   usePathname: () => currentPathname,
+  useSearchParams: () => new URLSearchParams(currentSearch),
 }));
 
 const authMeFixture: AuthMeResponse = {
@@ -63,6 +65,7 @@ describe('AuthGate, protected sidebar navigation, and /dashboard shell', () => {
     vi.stubEnv('NEXT_PUBLIC_GOOGLE_CLIENT_ID', 'client-id.apps.googleusercontent.com');
     replaceMock.mockReset();
     currentPathname = '/dashboard';
+    currentSearch = '';
     clearAuthSession();
   });
 
@@ -190,10 +193,103 @@ describe('AuthGate, protected sidebar navigation, and /dashboard shell', () => {
     });
 
     await waitFor(() => {
-      expect(replaceMock).toHaveBeenCalledWith(
+    expect(replaceMock).toHaveBeenCalledWith(
         '/login?reason=expired&next=%2Fdashboard',
       );
     });
     expect(replaceMock).not.toHaveBeenCalledWith('/login?next=%2Fdashboard');
+  });
+
+  it('renders Danh sách gói thầu, VTTH, HCXN, and pinned tenderSources (with LockIcon when denied), while keeping unpinned sources and /settings hidden from Sidebar', async () => {
+    setAuthSession('active-token', 3600);
+    currentPathname = '/tenders/custom';
+    currentSearch = 'source=goi-vtth-2027';
+
+    const customAuthMe = {
+      ...authMeFixture,
+      tenderSources: [
+        {
+          id: 'goi-vtth-2027',
+          name: 'Gói VTTH 2027',
+          formatPreset: 'vtth' as const,
+          spreadsheetId: 'sheet-custom-1',
+          pinnedToSidebar: true,
+          permission: { status: 'granted' as const, spreadsheetId: 'sheet-custom-1' },
+        },
+        {
+          id: 'sinh-pham-locked',
+          name: 'Sinh phẩm XN Locked',
+          formatPreset: 'hcxn' as const,
+          spreadsheetId: 'sheet-custom-2',
+          pinnedToSidebar: true,
+          permission: {
+            status: 'denied' as const,
+            spreadsheetId: 'sheet-custom-2',
+            reason: 'FORBIDDEN' as const,
+          },
+        },
+        {
+          id: 'unpinned-source',
+          name: 'Gói thầu không ghim',
+          formatPreset: 'vtth' as const,
+          spreadsheetId: 'sheet-custom-3',
+          pinnedToSidebar: false,
+          permission: { status: 'granted' as const, spreadsheetId: 'sheet-custom-3' },
+        },
+      ],
+    };
+
+    globalThis.fetch = vi.fn<typeof fetch>(async () =>
+      new Response(JSON.stringify(customAuthMe), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+
+    renderProtectedShell(<div>Custom Tender Page</div>);
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('link', { name: /danh sách gói thầu/i }),
+      ).toBeInTheDocument();
+    });
+
+    expect(
+      screen.getByRole('link', { name: /danh sách gói thầu/i }),
+    ).toHaveAttribute('href', '/tenders/list');
+    expect(
+      screen.getByRole('link', { name: /vật tư tiêu hao \(vtth\)/i }),
+    ).toHaveAttribute('href', '/tenders');
+    expect(
+      screen.getByRole('link', { name: /hóa chất xét nghiệm \(hcxn\)/i }),
+    ).toHaveAttribute('href', '/tenders/chemicals');
+
+    const pinnedGrantedLink = screen.getByRole('link', {
+      name: /gói vtth 2027/i,
+    });
+    expect(pinnedGrantedLink).toHaveAttribute(
+      'href',
+      '/tenders/custom?source=goi-vtth-2027',
+    );
+    expect(pinnedGrantedLink).toHaveAttribute('data-active');
+
+    const pinnedDeniedLink = screen.getByRole('link', {
+      name: /sinh phẩm xn locked/i,
+    });
+    expect(pinnedDeniedLink).toHaveAttribute(
+      'href',
+      '/tenders/custom?source=sinh-pham-locked',
+    );
+    expect(pinnedDeniedLink).not.toHaveAttribute('data-active');
+    expect(
+      pinnedDeniedLink.querySelector('[aria-label="Chưa có quyền"]'),
+    ).not.toBeNull();
+
+    expect(
+      screen.queryByRole('link', { name: /gói thầu không ghim/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /cấu hình sheet/i }),
+    ).not.toBeInTheDocument();
   });
 });

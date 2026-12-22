@@ -513,6 +513,7 @@ describe('SheetConfigService + KvSheetConfigAdapter', () => {
       expect(reloaded.sheets.mainWarehouse.spreadsheetId).toBe('');
       expect(reloaded.sheets.tenders.spreadsheetId).toBe('tenders-only-id');
       expect(reloaded.sheets.chemicalTenders.spreadsheetId).toBe('');
+      expect(reloaded.sheets.tenderSources).toEqual([]);
     });
 
     // Still rejects malformed URLs or non-A ranges even when optional
@@ -537,6 +538,233 @@ describe('SheetConfigService + KvSheetConfigAdapter', () => {
             contractsRange: 'Thông tin gói thầu!A1:S',
             itemsRange: 'Ban nhap thong tin VTTH!A1:N',
           },
+        },
+      }),
+    ).toThrow();
+  });
+
+  it('defaults tenderSources to [] for env-default and legacy KV configs, persists valid tenderSources with preset defaults, and busts cache on save/reset', async () => {
+    const kv = createMemoryKv();
+    kv.store.set(
+      'settings:sheets:v1',
+      JSON.stringify({
+        summaryDate: '2026-10-01',
+        updatedAt: '2026-10-01T00:00:00.000Z',
+        sheets: {
+          retailWarehouse: {
+            spreadsheetId: '',
+            summaryRange: 'XNT_KHOLE!A1:Z',
+            historyRange: 'nhap_su_dung kho le!A1:O',
+          },
+          mainWarehouse: {
+            spreadsheetId: '',
+            summaryRange: 'TongHop!A1:K',
+            inboundRange: 'NhapKho!A1:L',
+            outboundRange: 'XuatKho!A1:L',
+          },
+          tenders: {
+            spreadsheetId: 't-legacy',
+            contractsRange: 'Thông tin gói thầu!A1:S',
+            itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+          },
+        },
+      }),
+    );
+
+    const { service, cache } = await buildTestingContext();
+    const cacheDelSpy = vi.spyOn(cache, 'del');
+
+    await workerEnvStorage.run({ env: { MED_CONFIG_KV: kv } }, async () => {
+      const legacy = await service.getSettings();
+      expect(legacy.source).toBe('kv');
+      expect(legacy.sheets.tenderSources).toEqual([]);
+
+      const validated = updateSheetSettingsSchema.parse({
+        summaryDate: '2026-12-15',
+        sheets: {
+          retailWarehouse: {
+            spreadsheetLinkOrId: '',
+            summaryRange: '',
+            historyRange: '',
+          },
+          mainWarehouse: {
+            spreadsheetLinkOrId: '',
+            summaryRange: '',
+            inboundRange: '',
+            outboundRange: '',
+            catalogRange: '',
+          },
+          tenders: {
+            spreadsheetLinkOrId: '',
+            contractsRange: '',
+            itemsRange: '',
+          },
+          tenderSources: [
+            {
+              id: 'goi-vtth-2027',
+              name: 'Gói VTTH 2027',
+              formatPreset: 'vtth',
+              spreadsheetLinkOrId:
+                'https://docs.google.com/spreadsheets/d/custom-vtth-2027/edit#gid=0',
+              contractsRange: '',
+              itemsRange: '',
+              pinnedToSidebar: true,
+            },
+            {
+              id: 'sinh-pham-2027',
+              name: 'Sinh phẩm XN 2027',
+              formatPreset: 'hcxn',
+              spreadsheetLinkOrId: 'custom-hcxn-2027',
+              contractsRange: 'Thông tin gói thầu!a2:t100',
+              itemsRange: 'Ban nhap thong tin HCXN!a1:u200',
+            },
+          ],
+        },
+      });
+
+      const updated = await service.updateSettings(validated);
+      expect(cacheDelSpy).toHaveBeenCalledWith(CONFIG_CACHE_KEY);
+      expect(updated.sheets.tenderSources).toEqual([
+        {
+          id: 'goi-vtth-2027',
+          name: 'Gói VTTH 2027',
+          formatPreset: 'vtth',
+          spreadsheetId: 'custom-vtth-2027',
+          url: 'https://docs.google.com/spreadsheets/d/custom-vtth-2027/edit',
+          contractsRange: 'Thông tin gói thầu!A1:S',
+          itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+          pinnedToSidebar: true,
+        },
+        {
+          id: 'sinh-pham-2027',
+          name: 'Sinh phẩm XN 2027',
+          formatPreset: 'hcxn',
+          spreadsheetId: 'custom-hcxn-2027',
+          url: 'https://docs.google.com/spreadsheets/d/custom-hcxn-2027/edit',
+          contractsRange: 'Thông tin gói thầu!A2:T100',
+          itemsRange: 'Ban nhap thong tin HCXN!A1:U200',
+          pinnedToSidebar: false,
+        },
+      ]);
+
+      await cache.del(CONFIG_CACHE_KEY);
+      const reloaded = await service.getSettings();
+      expect(reloaded.sheets.tenderSources).toEqual(updated.sheets.tenderSources);
+
+      const reset = await service.resetSettings();
+      expect(cacheDelSpy).toHaveBeenCalledWith(CONFIG_CACHE_KEY);
+      expect(reset.sheets.tenderSources).toEqual([]);
+    });
+  });
+
+  it('rejects duplicate ids, empty name/spreadsheetLinkOrId, and non-A ranges inside tenderSources', () => {
+    const basePayload = {
+      summaryDate: '2026-12-15',
+      sheets: {
+        retailWarehouse: {
+          spreadsheetLinkOrId: '',
+          summaryRange: '',
+          historyRange: '',
+        },
+        mainWarehouse: {
+          spreadsheetLinkOrId: '',
+          summaryRange: '',
+          inboundRange: '',
+          outboundRange: '',
+          catalogRange: '',
+        },
+        tenders: {
+          spreadsheetLinkOrId: '',
+          contractsRange: '',
+          itemsRange: '',
+        },
+      },
+    };
+
+    // Duplicate IDs
+    expect(() =>
+      updateSheetSettingsSchema.parse({
+        ...basePayload,
+        sheets: {
+          ...basePayload.sheets,
+          tenderSources: [
+            {
+              id: 'dup-id',
+              name: 'Source A',
+              formatPreset: 'vtth',
+              spreadsheetLinkOrId: 'sheet-a',
+              contractsRange: '',
+              itemsRange: '',
+            },
+            {
+              id: 'dup-id',
+              name: 'Source B',
+              formatPreset: 'hcxn',
+              spreadsheetLinkOrId: 'sheet-b',
+              contractsRange: '',
+              itemsRange: '',
+            },
+          ],
+        },
+      }),
+    ).toThrow();
+
+    // Empty name
+    expect(() =>
+      updateSheetSettingsSchema.parse({
+        ...basePayload,
+        sheets: {
+          ...basePayload.sheets,
+          tenderSources: [
+            {
+              id: 'valid-id',
+              name: '   ',
+              formatPreset: 'vtth',
+              spreadsheetLinkOrId: 'sheet-a',
+              contractsRange: '',
+              itemsRange: '',
+            },
+          ],
+        },
+      }),
+    ).toThrow();
+
+    // Empty spreadsheetLinkOrId
+    expect(() =>
+      updateSheetSettingsSchema.parse({
+        ...basePayload,
+        sheets: {
+          ...basePayload.sheets,
+          tenderSources: [
+            {
+              id: 'valid-id',
+              name: 'Valid Name',
+              formatPreset: 'vtth',
+              spreadsheetLinkOrId: '   ',
+              contractsRange: '',
+              itemsRange: '',
+            },
+          ],
+        },
+      }),
+    ).toThrow();
+
+    // Non-A range
+    expect(() =>
+      updateSheetSettingsSchema.parse({
+        ...basePayload,
+        sheets: {
+          ...basePayload.sheets,
+          tenderSources: [
+            {
+              id: 'valid-id',
+              name: 'Valid Name',
+              formatPreset: 'vtth',
+              spreadsheetLinkOrId: 'sheet-a',
+              contractsRange: 'Thông tin gói thầu!B1:S',
+              itemsRange: '',
+            },
+          ],
         },
       }),
     ).toThrow();

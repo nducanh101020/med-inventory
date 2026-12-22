@@ -24,8 +24,15 @@ describe('navigation screens config', () => {
       'chemicalTenders',
     ]);
     expect(APP_SCREENS.some((screen) => screen.id === 'settings')).toBe(true);
+    expect(APP_SCREENS.some((screen) => screen.id === 'tenderList')).toBe(true);
+    expect(getScreenTitleByPathname('/tenders/list')).toBe(
+      'Danh sách Gói thầu',
+    );
     expect(getScreenTitleByPathname('/tenders/chemicals')).toBe(
       'Quản Lý Hóa Chất Xét Nghiệm',
+    );
+    expect(getScreenTitleByPathname('/tenders/custom')).toBe(
+      'Chi tiết Gói thầu mở rộng',
     );
     expect(getScreenTitleByPathname('/settings')).toBe(
       'Cấu hình Nguồn Dữ Liệu',
