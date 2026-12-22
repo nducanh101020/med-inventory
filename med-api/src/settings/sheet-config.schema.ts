@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   CHEMICAL_TENDERS_CONTRACTS_RANGE,
   CHEMICAL_TENDERS_ITEMS_RANGE,
+  CUSTOM_VTTH_ITEMS_RANGE,
   MAIN_CATALOG_RANGE,
   MAIN_INBOUND_RANGE,
   MAIN_OUTBOUND_RANGE,
@@ -17,10 +18,20 @@ import {
 const GOOGLE_SHEETS_URL_PATTERN =
   /^https?:\/\/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9-_]+)(?:[/?#].*)?$/i;
 const RAW_SPREADSHEET_ID_PATTERN = /^[a-zA-Z0-9-_]+$/;
-const TENDER_SOURCE_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
+export const TENDER_SOURCE_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const A1_RANGE_PATTERN =
   /^([^!]+)!(A[1-9]\d*):([A-Z]{1,3}(?:[1-9]\d*)?)$/i;
+
+export const tenderSourceIdSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(128)
+  .regex(
+    TENDER_SOURCE_ID_PATTERN,
+    'Tender source id must be a lowercase slug containing only a-z, 0-9, and "-"',
+  );
 
 export function getTenderSourceDefaultRanges(
   formatPreset: 'vtth' | 'hcxn',
@@ -32,7 +43,7 @@ export function getTenderSourceDefaultRanges(
       }
     : {
         contractsRange: TENDERS_CONTRACTS_RANGE,
-        itemsRange: TENDERS_ITEMS_RANGE,
+        itemsRange: CUSTOM_VTTH_ITEMS_RANGE,
       };
 }
 
@@ -227,148 +238,103 @@ function resolveModuleRange(
   return z.NEVER;
 }
 
+function createModuleSheetUpdateSchema<
+  TRequired extends Record<string, string>,
+  TOptional extends Record<string, string> = Record<never, string>,
+>(requiredDefaults: TRequired, optionalDefaults?: TOptional) {
+  const shape = {
+    spreadsheetLinkOrId: optionalLinkOrIdSchema,
+    ...Object.fromEntries(
+      Object.keys(requiredDefaults).map((key) => [key, optionalRangeSchema]),
+    ),
+    ...Object.fromEntries(
+      Object.keys(optionalDefaults ?? {}).map((key) => [
+        key,
+        optionalRangeSchema.optional(),
+      ]),
+    ),
+  } as {
+    spreadsheetLinkOrId: typeof optionalLinkOrIdSchema;
+  } & {
+    [K in keyof TRequired]: typeof optionalRangeSchema;
+  } & {
+    [K in keyof TOptional]: z.ZodOptional<typeof optionalRangeSchema>;
+  };
+
+  return z
+    .object(shape)
+    .strict()
+    .transform((val, ctx) => {
+      const record = val as Record<string, string | undefined>;
+      const spreadsheetLinkOrId = record.spreadsheetLinkOrId ?? '';
+      const hasSpreadsheet = Boolean(spreadsheetLinkOrId);
+      const resolved: Record<string, string> = {
+        spreadsheetLinkOrId,
+      };
+
+      for (const [key, defaultRange] of Object.entries(requiredDefaults)) {
+        resolved[key] = resolveModuleRange(
+          record[key] ?? '',
+          defaultRange,
+          hasSpreadsheet,
+          key,
+          ctx,
+        );
+      }
+
+      for (const [key, defaultRange] of Object.entries(
+        optionalDefaults ?? {},
+      )) {
+        const value = record[key];
+        if (value !== undefined) {
+          resolved[key] = resolveModuleRange(
+            value,
+            defaultRange,
+            hasSpreadsheet,
+            key,
+            ctx,
+          );
+        }
+      }
+
+      return resolved as {
+        spreadsheetLinkOrId: string;
+      } & {
+        [K in keyof TRequired]: string;
+      } & {
+        [K in keyof TOptional]?: string;
+      };
+    });
+}
+
 export const updateSheetSettingsSchema = z
   .object({
     summaryDate: isoDateSchema,
     sheets: z
       .object({
-        retailWarehouse: z
-          .object({
-            spreadsheetLinkOrId: optionalLinkOrIdSchema,
-            summaryRange: optionalRangeSchema,
-            historyRange: optionalRangeSchema,
-            hospitalReportRange: optionalRangeSchema.optional(),
-          })
-          .strict()
-          .transform((val, ctx) => {
-            const hasSpreadsheet = Boolean(val.spreadsheetLinkOrId);
-            return {
-              spreadsheetLinkOrId: val.spreadsheetLinkOrId,
-              summaryRange: resolveModuleRange(
-                val.summaryRange,
-                RETAIL_SUMMARY_RANGE,
-                hasSpreadsheet,
-                'summaryRange',
-                ctx,
-              ),
-              historyRange: resolveModuleRange(
-                val.historyRange,
-                RETAIL_HISTORY_RANGE,
-                hasSpreadsheet,
-                'historyRange',
-                ctx,
-              ),
-              ...(val.hospitalReportRange !== undefined
-                ? {
-                    hospitalReportRange: resolveModuleRange(
-                      val.hospitalReportRange,
-                      RETAIL_HOSPITAL_REPORT_RANGE,
-                      hasSpreadsheet,
-                      'hospitalReportRange',
-                      ctx,
-                    ),
-                  }
-                : {}),
-            };
-          }),
-        mainWarehouse: z
-          .object({
-            spreadsheetLinkOrId: optionalLinkOrIdSchema,
-            summaryRange: optionalRangeSchema,
-            inboundRange: optionalRangeSchema,
-            outboundRange: optionalRangeSchema,
-            catalogRange: optionalRangeSchema,
-          })
-          .strict()
-          .transform((val, ctx) => {
-            const hasSpreadsheet = Boolean(val.spreadsheetLinkOrId);
-            return {
-              spreadsheetLinkOrId: val.spreadsheetLinkOrId,
-              summaryRange: resolveModuleRange(
-                val.summaryRange,
-                MAIN_SUMMARY_RANGE,
-                hasSpreadsheet,
-                'summaryRange',
-                ctx,
-              ),
-              inboundRange: resolveModuleRange(
-                val.inboundRange,
-                MAIN_INBOUND_RANGE,
-                hasSpreadsheet,
-                'inboundRange',
-                ctx,
-              ),
-              outboundRange: resolveModuleRange(
-                val.outboundRange,
-                MAIN_OUTBOUND_RANGE,
-                hasSpreadsheet,
-                'outboundRange',
-                ctx,
-              ),
-              catalogRange: resolveModuleRange(
-                val.catalogRange,
-                MAIN_CATALOG_RANGE,
-                hasSpreadsheet,
-                'catalogRange',
-                ctx,
-              ),
-            };
-          }),
-        tenders: z
-          .object({
-            spreadsheetLinkOrId: optionalLinkOrIdSchema,
-            contractsRange: optionalRangeSchema,
-            itemsRange: optionalRangeSchema,
-          })
-          .strict()
-          .transform((val, ctx) => {
-            const hasSpreadsheet = Boolean(val.spreadsheetLinkOrId);
-            return {
-              spreadsheetLinkOrId: val.spreadsheetLinkOrId,
-              contractsRange: resolveModuleRange(
-                val.contractsRange,
-                TENDERS_CONTRACTS_RANGE,
-                hasSpreadsheet,
-                'contractsRange',
-                ctx,
-              ),
-              itemsRange: resolveModuleRange(
-                val.itemsRange,
-                TENDERS_ITEMS_RANGE,
-                hasSpreadsheet,
-                'itemsRange',
-                ctx,
-              ),
-            };
-          }),
-        chemicalTenders: z
-          .object({
-            spreadsheetLinkOrId: optionalLinkOrIdSchema,
-            contractsRange: optionalRangeSchema,
-            itemsRange: optionalRangeSchema,
-          })
-          .strict()
-          .transform((val, ctx) => {
-            const hasSpreadsheet = Boolean(val.spreadsheetLinkOrId);
-            return {
-              spreadsheetLinkOrId: val.spreadsheetLinkOrId,
-              contractsRange: resolveModuleRange(
-                val.contractsRange,
-                CHEMICAL_TENDERS_CONTRACTS_RANGE,
-                hasSpreadsheet,
-                'contractsRange',
-                ctx,
-              ),
-              itemsRange: resolveModuleRange(
-                val.itemsRange,
-                CHEMICAL_TENDERS_ITEMS_RANGE,
-                hasSpreadsheet,
-                'itemsRange',
-                ctx,
-              ),
-            };
-          })
-          .optional(),
+        retailWarehouse: createModuleSheetUpdateSchema(
+          {
+            summaryRange: RETAIL_SUMMARY_RANGE,
+            historyRange: RETAIL_HISTORY_RANGE,
+          },
+          {
+            hospitalReportRange: RETAIL_HOSPITAL_REPORT_RANGE,
+          },
+        ),
+        mainWarehouse: createModuleSheetUpdateSchema({
+          summaryRange: MAIN_SUMMARY_RANGE,
+          inboundRange: MAIN_INBOUND_RANGE,
+          outboundRange: MAIN_OUTBOUND_RANGE,
+          catalogRange: MAIN_CATALOG_RANGE,
+        }),
+        tenders: createModuleSheetUpdateSchema({
+          contractsRange: TENDERS_CONTRACTS_RANGE,
+          itemsRange: TENDERS_ITEMS_RANGE,
+        }),
+        chemicalTenders: createModuleSheetUpdateSchema({
+          contractsRange: CHEMICAL_TENDERS_CONTRACTS_RANGE,
+          itemsRange: CHEMICAL_TENDERS_ITEMS_RANGE,
+        }).optional(),
         tenderSources: tenderSourcesUpdateArraySchema,
       })
       .strict(),

@@ -1,5 +1,6 @@
 export const TENDERS_CONTRACTS_RANGE = 'Thông tin gói thầu!A1:S';
 export const TENDERS_ITEMS_RANGE = 'Ban nhap thong tin VTTH!A1:N';
+export const CUSTOM_VTTH_ITEMS_RANGE = 'Ban nhap thong tin VTTH!A1:AA';
 export const CHEMICAL_TENDERS_CONTRACTS_RANGE = 'Thông tin gói thầu!A1:T';
 export const CHEMICAL_TENDERS_ITEMS_RANGE = 'Ban nhap thong tin HCXN!A1:U';
 

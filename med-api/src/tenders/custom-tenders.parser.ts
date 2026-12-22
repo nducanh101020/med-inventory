@@ -22,6 +22,79 @@ const VTTH_DEFAULT_START_ROW_INDEX = 4;
 const HCXN_DEFAULT_HEADER_ROW_INDEX = 1;
 const HCXN_DEFAULT_START_ROW_INDEX = 5;
 
+interface PresetColumnSpec {
+  partCodeFallback: number;
+  codeFallback: number;
+  contractNumberFallback: number;
+  unitFallback: number;
+  requestingDepartmentsFallback: number;
+  descriptionFallback: number;
+  tradeNameFallback: number;
+  extraOptionQty: { targets: readonly string[]; fallback: number };
+  calledQty: { targets: readonly string[]; fallback: number };
+  executedQtyFallback: number;
+  remainingQty: { targets: readonly string[]; fallback: number };
+  executedPercent: { targets: readonly string[]; fallback: number };
+}
+
+const CUSTOM_ITEM_COLUMN_SPECS: Record<
+  TenderSourceFormatPreset,
+  PresetColumnSpec
+> = {
+  vtth: {
+    partCodeFallback: 1,
+    codeFallback: 2,
+    contractNumberFallback: 3,
+    unitFallback: 4,
+    requestingDepartmentsFallback: 5,
+    descriptionFallback: 6,
+    tradeNameFallback: -1,
+    extraOptionQty: {
+      targets: ['Tùy chọn mua thêm', 'Tùy chọn mua thêm 30%'],
+      fallback: 9,
+    },
+    calledQty: {
+      targets: ['Gọi hàng', 'Số lượng gọi trong thầu'],
+      fallback: 10,
+    },
+    executedQtyFallback: 11,
+    remainingQty: {
+      targets: ['Còn lại thầu', 'Còn lại'],
+      fallback: 12,
+    },
+    executedPercent: {
+      targets: ['% đã thực hiện', '% đã sử dụng'],
+      fallback: 13,
+    },
+  },
+  hcxn: {
+    partCodeFallback: 2,
+    codeFallback: 3,
+    contractNumberFallback: 1,
+    unitFallback: 6,
+    requestingDepartmentsFallback: -1,
+    descriptionFallback: 4,
+    tradeNameFallback: 5,
+    extraOptionQty: {
+      targets: ['Tùy chọn mua thêm 30%', 'Tùy chọn mua thêm'],
+      fallback: 11,
+    },
+    calledQty: {
+      targets: ['Số lượng gọi trong thầu', 'Gọi hàng'],
+      fallback: 10,
+    },
+    executedQtyFallback: 16,
+    remainingQty: {
+      targets: ['Còn lại', 'Còn lại thầu'],
+      fallback: 18,
+    },
+    executedPercent: {
+      targets: ['% đã sử dụng', '% đã thực hiện'],
+      fallback: 20,
+    },
+  },
+};
+
 function normalizeWhitespace(value: unknown): string {
   return trimText(value).replace(/\s+/g, ' ');
 }
@@ -96,64 +169,60 @@ export function parseAdaptiveTenderItems(
     return [];
   }
 
+  const spec = CUSTOM_ITEM_COLUMN_SPECS[formatPreset];
   const headers = grid[layout.headerRowIndex] ?? [];
-  const tradeNameMatches = findHeaderIndices(headers, 'Tên thương mại');
-  const tradeNameCol =
-    tradeNameMatches.length > 0
-      ? tradeNameMatches[0]
-      : formatPreset === 'hcxn'
-        ? 5
-        : -1;
-
-  const isHcxn = formatPreset === 'hcxn';
-  const codeCol = resolveHeaderIndex(headers, 'Mã', isHcxn ? 3 : 2);
+  const codeCol = resolveHeaderIndex(headers, 'Mã', spec.codeFallback);
   const col = {
     supplier: resolveHeaderIndex(headers, 'Đơn vị cung cấp', 0),
-    partCode: resolvePartCodeIndex(headers, codeCol, isHcxn ? 2 : 1),
+    partCode: resolvePartCodeIndex(headers, codeCol, spec.partCodeFallback),
     code: codeCol,
     contractNumber: resolveHeaderIndex(
       headers,
       'Số hợp đồng',
-      isHcxn ? 1 : 3,
+      spec.contractNumberFallback,
     ),
-    unit: resolveHeaderIndex(headers, 'Đơn vị tính', isHcxn ? 6 : 4),
-    requestingDepartments: isHcxn
-      ? resolveHeaderIndex(headers, 'Các khoa dự trù', -1)
-      : resolveHeaderIndex(headers, 'Các khoa dự trù', 5),
-    description: resolveHeaderIndex(headers, 'Danh mục', isHcxn ? 4 : 6),
-    tradeName: tradeNameCol,
+    unit: resolveHeaderIndex(headers, 'Đơn vị tính', spec.unitFallback),
+    requestingDepartments: resolveHeaderIndex(
+      headers,
+      'Các khoa dự trù',
+      spec.requestingDepartmentsFallback,
+    ),
+    description: resolveHeaderIndex(
+      headers,
+      'Danh mục',
+      spec.descriptionFallback,
+    ),
+    tradeName: resolveHeaderIndex(
+      headers,
+      'Tên thương mại',
+      spec.tradeNameFallback,
+    ),
     unitPrice: resolveHeaderIndex(headers, 'Đơn giá', 7),
     awardedQty: resolveHeaderIndex(headers, 'Số lượng trúng thầu', 8),
     extraOptionQty: resolveFirstHeaderIndex(
       headers,
-      isHcxn
-        ? ['Tùy chọn mua thêm 30%', 'Tùy chọn mua thêm']
-        : ['Tùy chọn mua thêm', 'Tùy chọn mua thêm 30%'],
-      isHcxn ? 11 : 9,
+      spec.extraOptionQty.targets,
+      spec.extraOptionQty.fallback,
     ),
     calledQty: resolveFirstHeaderIndex(
       headers,
-      isHcxn
-        ? ['Số lượng gọi trong thầu', 'Gọi hàng']
-        : ['Gọi hàng', 'Số lượng gọi trong thầu'],
-      10,
+      spec.calledQty.targets,
+      spec.calledQty.fallback,
     ),
     executedQty: resolveHeaderIndex(
       headers,
       'Số lượng đã thực hiện',
-      isHcxn ? 16 : 11,
+      spec.executedQtyFallback,
     ),
     remainingQty: resolveFirstHeaderIndex(
       headers,
-      isHcxn ? ['Còn lại', 'Còn lại thầu'] : ['Còn lại thầu', 'Còn lại'],
-      isHcxn ? 18 : 12,
+      spec.remainingQty.targets,
+      spec.remainingQty.fallback,
     ),
     executedPercent: resolveFirstHeaderIndex(
       headers,
-      isHcxn
-        ? ['% đã sử dụng', '% đã thực hiện']
-        : ['% đã thực hiện', '% đã sử dụng'],
-      isHcxn ? 20 : 13,
+      spec.executedPercent.targets,
+      spec.executedPercent.fallback,
     ),
   };
 

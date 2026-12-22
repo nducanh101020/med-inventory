@@ -59,6 +59,7 @@ const SLUG_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
  * Dùng khi cấu hình đã lưu chưa có ô range này (tương thích ngược).
  */
 const DEFAULT_MAIN_CATALOG_RANGE = 'DM_VatTu!A1:K';
+const DEFAULT_CUSTOM_VTTH_ITEMS_RANGE = 'Ban nhap thong tin VTTH!A1:AA';
 
 const DEFAULT_MODULE_RANGES = {
   retailSummary: 'XNT_KHOLE!A1:Z',
@@ -96,7 +97,7 @@ export function getDefaultTenderSourceRanges(
       }
     : {
         contractsRange: splitA1Range(DEFAULT_MODULE_RANGES.tendersContracts),
-        itemsRange: splitA1Range(DEFAULT_MODULE_RANGES.tendersItems),
+        itemsRange: splitA1Range(DEFAULT_CUSTOM_VTTH_ITEMS_RANGE),
       };
 }
 

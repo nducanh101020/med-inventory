@@ -674,6 +674,7 @@ describe('/settings dynamic sheet config page', () => {
     expect(screen.getByLabelText(/tên tab danh mục nguồn 1/i)).toHaveValue(
       'Ban nhap thong tin VTTH',
     );
+    expect(screen.getByLabelText(/đến ô danh mục nguồn 1/i)).toHaveValue('AA');
     await user.selectOptions(
       screen.getByLabelText(/mẫu định dạng nguồn 1/i),
       'hcxn',

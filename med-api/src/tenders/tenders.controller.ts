@@ -4,6 +4,7 @@ import {
   refreshQuerySchema,
 } from '../common/schemas/refresh-query.schema';
 import type { AuthenticatedRequest } from '../auth/authenticated-user.interface';
+import { tenderSourceIdSchema } from '../settings/sheet-config.schema';
 import { TendersService } from './tenders.service';
 import type { TendersResponse } from './tenders.types';
 
@@ -30,7 +31,7 @@ export class TendersController {
   @Get('sources/:sourceId')
   getCustomTenderSource(
     @Req() request: AuthenticatedRequest,
-    @Param('sourceId') sourceId: string,
+    @Param('sourceId', { schema: tenderSourceIdSchema }) sourceId: string,
     @Query({ schema: refreshQuerySchema }) query: RefreshQuery,
   ): Promise<TendersResponse> {
     return this.tendersService.getCustomTenderSource(

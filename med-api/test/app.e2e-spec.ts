@@ -748,6 +748,11 @@ describe('Application (e2e)', () => {
           },
           permissions: {
             tenders: { status: 'granted', spreadsheetId: 'tenders-sheet' },
+            chemicalTenders: {
+              status: 'denied',
+              spreadsheetId: '',
+              reason: 'NOT_CONFIGURED',
+            },
             retailWarehouse: {
               status: 'denied',
               spreadsheetId: 'retail-sheet',
@@ -755,6 +760,7 @@ describe('Application (e2e)', () => {
             },
             mainWarehouse: { status: 'granted', spreadsheetId: 'main-sheet' },
           },
+          tenderSources: [],
         });
       });
   });
@@ -790,6 +796,11 @@ describe('Application (e2e)', () => {
         status: 'denied',
         spreadsheetId: 'tenders-sheet',
         reason: 'NOT_FOUND',
+      },
+      chemicalTenders: {
+        status: 'denied',
+        spreadsheetId: '',
+        reason: 'NOT_CONFIGURED',
       },
       retailWarehouse: { status: 'granted', spreadsheetId: 'retail-sheet' },
       mainWarehouse: {

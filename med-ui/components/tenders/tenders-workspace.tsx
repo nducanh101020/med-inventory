@@ -8,7 +8,7 @@ import {
   RefreshCwIcon,
   WalletIcon,
 } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import {
   CHEMICAL_TENDER_CHECKLIST_COLUMNS,
@@ -93,6 +93,28 @@ const VARIANT_META = {
     filePrefix: 'HCXN',
   },
 } as const;
+
+function StatusCardWithBackLink({
+  isCustom,
+  children,
+}: {
+  isCustom: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-4">
+      {children}
+      {isCustom ? (
+        <Link
+          href="/tenders/list"
+          className={buttonVariants({ variant: 'outline' })}
+        >
+          Quay về Danh sách gói thầu
+        </Link>
+      ) : null}
+    </div>
+  );
+}
 
 export function TendersWorkspace({
   variant,
@@ -354,28 +376,20 @@ export function TendersWorkspace({
 
   if (data.status === 'NOT_CONFIGURED') {
     return (
-      <div className="flex flex-col items-center gap-4">
+      <StatusCardWithBackLink isCustom={isCustom}>
         <NotConfiguredCard
           screenTitle={meta.permissionScreenTitle}
           message={data.message}
           isRetrying={isValidating}
           onRetry={() => void refreshTenders()}
         />
-        {isCustom ? (
-          <Link
-            href="/tenders/list"
-            className={buttonVariants({ variant: 'outline' })}
-          >
-            Quay về Danh sách gói thầu
-          </Link>
-        ) : null}
-      </div>
+      </StatusCardWithBackLink>
     );
   }
 
   if (data.status === 'PERMISSION_DENIED') {
     return (
-      <div className="flex flex-col items-center gap-4">
+      <StatusCardWithBackLink isCustom={isCustom}>
         <PermissionDeniedCard
           screenTitle={meta.permissionScreenTitle}
           spreadsheetId={data.spreadsheetId}
@@ -383,15 +397,7 @@ export function TendersWorkspace({
           isRetrying={isValidating}
           onRetry={() => void refreshTenders()}
         />
-        {isCustom ? (
-          <Link
-            href="/tenders/list"
-            className={buttonVariants({ variant: 'outline' })}
-          >
-            Quay về Danh sách gói thầu
-          </Link>
-        ) : null}
-      </div>
+      </StatusCardWithBackLink>
     );
   }
 

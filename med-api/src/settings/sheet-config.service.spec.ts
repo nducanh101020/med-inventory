@@ -632,7 +632,7 @@ describe('SheetConfigService + KvSheetConfigAdapter', () => {
           spreadsheetId: 'custom-vtth-2027',
           url: 'https://docs.google.com/spreadsheets/d/custom-vtth-2027/edit',
           contractsRange: 'Thông tin gói thầu!A1:S',
-          itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+          itemsRange: 'Ban nhap thong tin VTTH!A1:AA',
           pinnedToSidebar: true,
         },
         {
