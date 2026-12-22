@@ -45,8 +45,12 @@ Từ khóa phân loại vật tư cấp phát cho tủ trực cấp cứu của 
 _Avoid_: Kho Lẻ, Kho Chính
 
 **Danh mục tiêu thụ theo Khoa/Phòng**:
-Tập hợp các mặt hàng vật tư khác nhau (phân biệt theo **ID VT** trên `XNT_KHOLE`) có phát sinh xuất sử dụng cho một khoa/phòng trong **Kho Lẻ**, đi kèm giá trị sử dụng tính từ tổng số lượng xuất nhân đơn giá của từng mặt hàng.
-_Avoid_: Số lượng cộng gộp khác ĐVT (`đv`)
+Tập hợp các mặt hàng vật tư, hóa chất khác nhau có phát sinh xuất sử dụng cho một khoa/phòng (loại trừ **Luân chuyển nội bộ** sang Kho Lẻ): tại **Kho Lẻ** phân biệt theo **ID VT** trên `XNT_KHOLE` với tổng `Giá trị sử dụng`; tại **Kho Chính** phân biệt theo **Mã VT** duy nhất (sau chuẩn hóa viết hoa, trim khoảng trắng) trên `XuatKho`, đi kèm tổng `Giá trị sử dụng` theo tháng hoặc kỳ lọc.
+_Avoid_: Số lượng cộng gộp khác ĐVT (`đv`), Tổng số dòng phiếu xuất
+
+**Luân chuyển nội bộ Kho Lẻ**:
+Các dòng xuất trên `XuatKho` từ **Kho Chính** cấp cho `Kho lẻ tây y` hoặc `Kho lẻ nội trú`; được loại trừ khi thống kê tiêu thụ thực tế của từng khoa/phòng trên Dashboard để tránh tính trùng với số liệu xuất của **Kho Lẻ**.
+_Avoid_: Tiêu thụ Khoa/Phòng
 
 ### Nhóm Kho Chính (Screen 3)
 
