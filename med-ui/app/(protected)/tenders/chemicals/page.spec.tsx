@@ -160,6 +160,8 @@ describe('/tenders/chemicals HCXN screen end-to-end behavior', () => {
     await waitFor(() => {
       expect(screen.getByText('Cellpack DCL')).toBeInTheDocument();
     });
+    expect(screen.getAllByText(/QĐ 361\/QĐ/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/HĐ HD-HAMEMY/)).not.toBeInTheDocument();
 
     expect(
       screen.getByRole('columnheader', { name: /tên thương mại/i }),
@@ -270,6 +272,8 @@ describe('/tenders/chemicals HCXN screen end-to-end behavior', () => {
     await waitFor(() => {
       expect(screen.getByText('Cellpack DCL')).toBeInTheDocument();
     });
+    expect(screen.getAllByText(/QĐ 361\/QĐ/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/HĐ HD-HAMEMY/)).not.toBeInTheDocument();
 
     const headers = screen
       .getAllByRole('columnheader')
@@ -283,6 +287,12 @@ describe('/tenders/chemicals HCXN screen end-to-end behavior', () => {
     );
     expect(indexOf('đơn vị tính')).toBeGreaterThan(indexOf('tên thương mại'));
     expect(indexOf('đơn giá')).toBeGreaterThan(indexOf('đơn vị tính'));
+    expect(
+      screen.queryByRole('columnheader', { name: 'Mua thêm' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('columnheader', { name: 'Gọi hàng' }),
+    ).not.toBeInTheDocument();
   });
 
   it('renders clean NOT_CONFIGURED notice when HCXN tenders sheet is not configured', async () => {

@@ -52,7 +52,7 @@ export const APP_SCREENS: readonly AppScreenDefinition[] = [
   {
     id: 'tenders',
     title: 'Thầu & Tiếp Liệu',
-    navTitle: 'Vật tư tiêu hao (VTTH)',
+    navTitle: 'Vật tư tiêu hao (VTTH) · QĐ 368',
     headerTitle: 'Quản Lý Thầu & Tiếp Liệu',
     subtitle: 'Theo dõi Gói thầu VTTH theo Phần, tiến độ thực hiện Mã & xuất Excel',
     href: '/tenders',
@@ -61,7 +61,7 @@ export const APP_SCREENS: readonly AppScreenDefinition[] = [
   {
     id: 'chemicalTenders',
     title: 'Hóa chất xét nghiệm (HCXN)',
-    navTitle: 'Hóa chất xét nghiệm (HCXN)',
+    navTitle: 'Hóa chất xét nghiệm (HCXN) · QĐ 361',
     headerTitle: 'Quản Lý Hóa Chất Xét Nghiệm',
     subtitle: 'Theo dõi Gói thầu HCXN, Tên thương mại, tiến độ thực hiện & xuất Excel',
     href: '/tenders/chemicals',

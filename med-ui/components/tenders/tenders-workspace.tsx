@@ -600,6 +600,13 @@ export function TendersWorkspace({
                   <CardDescription className="line-clamp-1 text-xs">
                     {contract.supplier}
                   </CardDescription>
+                  {contract.tenderName &&
+                  contract.partTitle &&
+                  contract.tenderName !== contract.partTitle ? (
+                    <p className="line-clamp-1 text-[11px] text-muted-foreground">
+                      {contract.tenderName}
+                    </p>
+                  ) : null}
                 </CardHeader>
                 <CardContent className="space-y-1 text-xs tabular-nums">
                   <div className="flex justify-between">
@@ -614,9 +621,25 @@ export function TendersWorkspace({
                       {formatVnCurrency(contract.remainingValueVnd)}
                     </span>
                   </div>
-                  <div className="flex justify-between text-muted-foreground">
-                    <span>HĐ {contract.contractNumber || '-'}</span>
-                    <span>{formatVnDate(contract.signedDate)}</span>
+                  <div className="flex justify-between gap-2 text-muted-foreground">
+                    <span className="truncate">
+                      {(() => {
+                        const decisionRef =
+                          contract.hospitalAwardDecision ||
+                          contract.awardDecision;
+                        if (decisionRef) {
+                          return decisionRef.toUpperCase().startsWith('QĐ')
+                            ? decisionRef
+                            : `QĐ ${decisionRef}`;
+                        }
+                        return contract.contractNumber
+                          ? `HĐ ${contract.contractNumber}`
+                          : 'QĐ -';
+                      })()}
+                    </span>
+                    <span className="shrink-0">
+                      {formatVnDate(contract.signedDate)}
+                    </span>
                   </div>
                 </CardContent>
               </Card>

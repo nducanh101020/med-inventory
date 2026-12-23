@@ -37,5 +37,11 @@ describe('navigation screens config', () => {
     expect(getScreenTitleByPathname('/settings')).toBe(
       'Cấu hình Nguồn Dữ Liệu',
     );
+    expect(APP_SCREENS.find((s) => s.id === 'tenders')?.navTitle).toBe(
+      'Vật tư tiêu hao (VTTH) · QĐ 368',
+    );
+    expect(APP_SCREENS.find((s) => s.id === 'chemicalTenders')?.navTitle).toBe(
+      'Hóa chất xét nghiệm (HCXN) · QĐ 361',
+    );
   });
 });

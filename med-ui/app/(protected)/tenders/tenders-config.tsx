@@ -203,22 +203,6 @@ const AWARDED_QTY_COLUMN: InventoryColumnDef<TenderSelectableItem> = {
   ),
 };
 
-const EXTRA_OPTION_QTY_COLUMN: InventoryColumnDef<TenderSelectableItem> = {
-  accessorKey: 'extraOptionQty',
-  header: 'Mua thêm',
-  cell: ({ row }) => (
-    <RightAlignedMonoCell value={formatVnNumber(row.original.extraOptionQty)} />
-  ),
-};
-
-const CALLED_QTY_COLUMN: InventoryColumnDef<TenderSelectableItem> = {
-  accessorKey: 'calledQty',
-  header: 'Gọi hàng',
-  cell: ({ row }) => (
-    <RightAlignedMonoCell value={formatVnNumber(row.original.calledQty)} />
-  ),
-};
-
 const EXECUTED_QTY_COLUMN: InventoryColumnDef<TenderSelectableItem> = {
   accessorKey: 'executedQty',
   header: 'Đã thực hiện',
@@ -274,8 +258,6 @@ export const TENDER_COLUMNS: InventoryColumnDef<TenderSelectableItem>[] = [
   DESCRIPTION_COLUMN,
   UNIT_PRICE_COLUMN,
   AWARDED_QTY_COLUMN,
-  EXTRA_OPTION_QTY_COLUMN,
-  CALLED_QTY_COLUMN,
   EXECUTED_QTY_COLUMN,
   EXECUTED_PERCENT_COLUMN,
   REMAINING_QTY_COLUMN,
@@ -323,8 +305,6 @@ export const CHEMICAL_TENDER_CHECKLIST_COLUMNS: InventoryColumnDef<TenderSelecta
     UNIT_COLUMN,
     UNIT_PRICE_COLUMN,
     AWARDED_QTY_COLUMN,
-    EXTRA_OPTION_QTY_COLUMN,
-    CALLED_QTY_COLUMN,
     EXECUTED_QTY_COLUMN,
     EXECUTED_PERCENT_COLUMN,
     REMAINING_QTY_COLUMN,

@@ -179,8 +179,18 @@ describe('/tenders Screen 4 end-to-end behavior', () => {
     ).not.toBeInTheDocument();
     expect(screen.getByText('2.147.141.950 đ')).toBeInTheDocument();
     expect(screen.getByText(/0500391288/)).toBeInTheDocument();
+    expect(screen.getAllByText(/QĐ QD-03/).length).toBeGreaterThan(0);
+    expect(screen.queryByText('HĐ HD-NS26')).not.toBeInTheDocument();
+    expect(
+      screen.getAllByText('Gói thầu Vật tư tiêu hao 2026').length,
+    ).toBeGreaterThan(0);
     expect(screen.getByText('1.524')).toBeInTheDocument();
-    expect(screen.getByText('250')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('columnheader', { name: 'Mua thêm' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('columnheader', { name: 'Gọi hàng' }),
+    ).not.toBeInTheDocument();
     expect(screen.getByText(/lỗi \/ thiếu số liệu/i)).toBeInTheDocument();
 
     // Filter by Part + exact % operator (= 85) leaves only BK26-9
