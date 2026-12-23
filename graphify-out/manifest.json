@@ -816,8 +816,8 @@
     "semantic_hash": ""
   },
   "GLOSSARY.md": {
-    "mtime": 1797944812.1449091,
-    "seen": 1797946332.4748576,
+    "mtime": 1797955795.1240466,
+    "seen": 1797989140.2217643,
     "ast_hash": "2b33de1307d2fad49431f8fad1a3c0b6",
     "semantic_hash": ""
   },
@@ -990,8 +990,8 @@
     "semantic_hash": ""
   },
   "med-ui/app/(protected)/dashboard/page.tsx": {
-    "mtime": 1797946263.4933274,
-    "seen": 1797946332.4738579,
+    "mtime": 1797955795.142941,
+    "seen": 1797989140.2217643,
     "ast_hash": "878edb99ef9e133e3cbf05ed455e7293",
     "semantic_hash": ""
   },
@@ -1038,8 +1038,8 @@
     "semantic_hash": ""
   },
   "med-ui/components/auth/auth-gate.spec.tsx": {
-    "mtime": 1797945999.9922984,
-    "seen": 1797946332.4738579,
+    "mtime": 1797955795.142941,
+    "seen": 1797989140.2217643,
     "ast_hash": "8dd036d7460ba7beed1235d57be79169",
     "semantic_hash": ""
   },
@@ -1266,9 +1266,9 @@
     "semantic_hash": ""
   },
   "med-ui/lib/nav/screens.ts": {
-    "mtime": 1797917963.3561862,
-    "seen": 1797946332.4738579,
-    "ast_hash": "a824212a95d3c111d72dc91c3d2dfb4e",
+    "mtime": 1797989011.9175658,
+    "seen": 1797989140.2217643,
+    "ast_hash": "148d58869406ced83e6ee77cee629e0e",
     "semantic_hash": ""
   },
   "med-ui/lib/utils.ts": {
@@ -1302,8 +1302,8 @@
     "semantic_hash": ""
   },
   "med-ui/services/types.ts": {
-    "mtime": 1797945999.9933283,
-    "seen": 1797946332.4738579,
+    "mtime": 1797955795.1449416,
+    "seen": 1797989140.2217643,
     "ast_hash": "cdf4a2a5f79549b7e72940e3c4bea8dc",
     "semantic_hash": ""
   },
@@ -1932,9 +1932,9 @@
     "semantic_hash": ""
   },
   "med-ui/app/(protected)/tenders/page.spec.tsx": {
-    "mtime": 1797917963.350186,
-    "seen": 1797946332.4738579,
-    "ast_hash": "bdb5121d50b136a9fc63d19ae466d57d",
+    "mtime": 1797989069.6667526,
+    "seen": 1797989140.2217643,
+    "ast_hash": "01a5cc29d592d95f7b054fe21ffbb87a",
     "semantic_hash": ""
   },
   "med-ui/app/(protected)/tenders/page.tsx": {
@@ -1944,9 +1944,9 @@
     "semantic_hash": ""
   },
   "med-ui/app/(protected)/tenders/tenders-config.tsx": {
-    "mtime": 1797087507.26573,
-    "seen": 1797102577.2943318,
-    "ast_hash": "bf07a22235dc576b7b459ab2d6822b72",
+    "mtime": 1797988983.479608,
+    "seen": 1797989140.2217643,
+    "ast_hash": "26a2d7f9883c274f5108c3e14e77b92c",
     "semantic_hash": ""
   },
   "med-ui/components/shared/inventory-data-table.tsx": {
@@ -2238,8 +2238,8 @@
     "semantic_hash": ""
   },
   "med-ui/app/(protected)/dashboard/page.spec.tsx": {
-    "mtime": 1797945999.9912624,
-    "seen": 1797946332.4738579,
+    "mtime": 1797955795.1419413,
+    "seen": 1797989140.2217643,
     "ast_hash": "7b7decf59307fe94041d64fbcc70778c",
     "semantic_hash": ""
   },
@@ -2274,9 +2274,9 @@
     "semantic_hash": ""
   },
   "med-ui/lib/nav/screens.spec.ts": {
-    "mtime": 1797917963.3551855,
-    "seen": 1797946332.4738579,
-    "ast_hash": "7d36a7ad332549e54fbd62cc719ca7f3",
+    "mtime": 1797988999.8075767,
+    "seen": 1797989140.2217643,
+    "ast_hash": "ecf5fb8b4201bb3873222c87143b7193",
     "semantic_hash": ""
   },
   "med-ui/services/feedback.service.spec.ts": {
@@ -2334,9 +2334,9 @@
     "semantic_hash": ""
   },
   "med-ui/app/(protected)/tenders/chemicals/page.spec.tsx": {
-    "mtime": 1797917963.346186,
-    "seen": 1797946332.4738579,
-    "ast_hash": "f4077ad0569dde98637b80c74921549d",
+    "mtime": 1797989026.2433164,
+    "seen": 1797989140.2217643,
+    "ast_hash": "108e09b1943fb9fc79c699dd6dbbcfe5",
     "semantic_hash": ""
   },
   "med-ui/app/(protected)/tenders/chemicals/page.tsx": {
@@ -2346,9 +2346,9 @@
     "semantic_hash": ""
   },
   "med-ui/components/tenders/tenders-workspace.tsx": {
-    "mtime": 1797917963.354187,
-    "seen": 1797946332.4738579,
-    "ast_hash": "da87828dda91b6d89fc75566b3d7d609",
+    "mtime": 1797989041.9701169,
+    "seen": 1797989140.2217643,
+    "ast_hash": "0daac5c9066795120f144774c6b3a511",
     "semantic_hash": ""
   },
   ".scratch/hcxn-tenders/issues/01-med-api-chemical-tenders.md": {
@@ -2442,44 +2442,44 @@
     "semantic_hash": ""
   },
   "med-api/src/dashboard/dashboard.parser.spec.ts": {
-    "mtime": 1797945999.9891944,
-    "seen": 1797946332.4738579,
+    "mtime": 1797955795.1399417,
+    "seen": 1797989140.2217643,
     "ast_hash": "f452f2b0af2d95c6af13f128e3c72a98",
     "semantic_hash": ""
   },
   "med-api/src/dashboard/dashboard.parser.ts": {
-    "mtime": 1797946263.4928105,
-    "seen": 1797946332.4738579,
+    "mtime": 1797955795.1409414,
+    "seen": 1797989140.2217643,
     "ast_hash": "288e52217d9cfbbbde1a0acffae74a95",
     "semantic_hash": ""
   },
   "med-api/src/dashboard/dashboard.service.spec.ts": {
-    "mtime": 1797945999.9897144,
-    "seen": 1797946332.4738579,
+    "mtime": 1797955795.1409414,
+    "seen": 1797989140.2217643,
     "ast_hash": "0a2f4e7c51d8a55c142709af0a968172",
     "semantic_hash": ""
   },
   "med-api/src/dashboard/dashboard.service.ts": {
-    "mtime": 1797945999.990231,
-    "seen": 1797946332.4738579,
+    "mtime": 1797955795.1419413,
+    "seen": 1797989140.2217643,
     "ast_hash": "cc91c59ac794228b25997549f29a4111",
     "semantic_hash": ""
   },
   "med-api/src/dashboard/dashboard.types.ts": {
-    "mtime": 1797945999.9907463,
-    "seen": 1797946332.4738579,
+    "mtime": 1797955795.1419413,
+    "seen": 1797989140.2217643,
     "ast_hash": "8ab8d931698b0f0af0d8d788f457d084",
     "semantic_hash": ""
   },
   "med-ui/components/dashboard/dashboard-overview-charts.tsx": {
-    "mtime": 1797946263.4938464,
-    "seen": 1797946332.4738579,
+    "mtime": 1797955795.1439414,
+    "seen": 1797989140.2217643,
     "ast_hash": "693e2f9942dd94c73b4d608139a74e4a",
     "semantic_hash": ""
   },
   "med-ui/hooks/use-dashboard-overview.ts": {
-    "mtime": 1797945684.06514,
-    "seen": 1797946332.4738579,
+    "mtime": 1797955795.1449416,
+    "seen": 1797989140.2217643,
     "ast_hash": "eff32082893c6bd92fa04fc17bbb277c",
     "semantic_hash": ""
   },
@@ -2538,8 +2538,8 @@
     "semantic_hash": ""
   },
   "docs/business/01-dashboard-tong-quan.md": {
-    "mtime": 1797945999.9883683,
-    "seen": 1797946332.4748576,
+    "mtime": 1797955795.1251144,
+    "seen": 1797989140.2217643,
     "ast_hash": "67010710d418f69989fd9fe48fa67ca4",
     "semantic_hash": ""
   },
@@ -2640,26 +2640,26 @@
     "semantic_hash": ""
   },
   "med-ui/components/ui/alert.tsx": {
-    "mtime": 1797945999.9928133,
-    "seen": 1797946332.4738579,
+    "mtime": 1797955795.1439414,
+    "seen": 1797989140.2217643,
     "ast_hash": "59f2b20b6916d0384bf7d0a63ea68ba6",
     "semantic_hash": ""
   },
   ".scratch/dashboard-monthly-dept-chart/issues/01-dashboard-autoload-and-comment-legacy-charts.md": {
-    "mtime": 1797946273.818254,
-    "seen": 1797946332.4748576,
+    "mtime": 1797955795.12302,
+    "seen": 1797989140.2217643,
     "ast_hash": "95ad23e5c29ea876c5bf72ab71daacf4",
     "semantic_hash": ""
   },
   ".scratch/dashboard-monthly-dept-chart/issues/02-monthly-dept-line-chart-and-shadcn-notes.md": {
-    "mtime": 1797946274.0025928,
-    "seen": 1797946332.4748576,
+    "mtime": 1797955795.1235316,
+    "seen": 1797989140.2217643,
     "ast_hash": "2b70a705f55739ee861225e18260b9c3",
     "semantic_hash": ""
   },
   ".scratch/dashboard-monthly-dept-chart/spec.md": {
-    "mtime": 1797944871.4241588,
-    "seen": 1797946332.4748576,
+    "mtime": 1797955795.1240466,
+    "seen": 1797989140.2217643,
     "ast_hash": "ff1f94641bbfe9300669e79f3b3164f1",
     "semantic_hash": ""
   },
