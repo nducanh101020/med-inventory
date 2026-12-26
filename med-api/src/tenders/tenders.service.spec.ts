@@ -425,4 +425,62 @@ describe('TendersService', () => {
       },
     );
   });
+
+  it('loads monthly VT and HC invoices independently, caches per user, and degrades gracefully when one source is PERMISSION_DENIED', async () => {
+    const fetchSheetRanges = vi
+      .fn()
+      .mockImplementation(async (_token, spreadsheetId, ranges) => {
+        if (spreadsheetId === 't-id') {
+          return {
+            status: 'OK',
+            ranges: {
+              [ranges[0]]: [
+                [
+                  'STT',
+                  'Hoá đơn',
+                  'Ngày xuất hoá đơn',
+                  'Đơn vị',
+                  'Số tiền hoá đơn',
+                  'Đơn vị cung cấp',
+                ],
+                ['1', '1647', '29/05/2026', 'LL', '100.000.000', 'Lê Lợi'],
+              ],
+            },
+          };
+        }
+        return {
+          status: 'PERMISSION_DENIED',
+          spreadsheetId: 'hc-id',
+          reason: 'FORBIDDEN',
+        };
+      });
+
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges,
+      checkAccess: vi.fn(),
+    };
+    const { moduleRef, service } = await buildService(sheetFeed);
+
+    const first = await service.getMonthlyInvoices(user);
+    const second = await service.getMonthlyInvoices(user);
+
+    expect(first.status).toBe('OK');
+    expect(first.sources.vt.status).toBe('OK');
+    expect(first.sources.hc.status).toBe('PERMISSION_DENIED');
+    expect(first.months).toEqual([
+      {
+        month: '2026-05',
+        vtAmountVnd: 100000000,
+        hcAmountVnd: 0,
+        vtCount: 1,
+        hcCount: 0,
+        totalAmountVnd: 100000000,
+      },
+    ]);
+    // VT is cached on second call, HC PERMISSION_DENIED is not cached
+    expect(second.months).toEqual(first.months);
+    expect(fetchSheetRanges).toHaveBeenCalledTimes(3);
+
+    await moduleRef.close();
+  });
 });

@@ -5,7 +5,12 @@ import {
   parseVnPercent,
   trimText,
 } from '../sheets/vn-parser';
-import { buildTendersKpis, resolveHeaderIndex } from './tenders.parser';
+import {
+  buildTendersKpis,
+  REMAINING_VALUE_HEADERS,
+  resolveAnyHeaderIndex,
+  resolveHeaderIndex,
+} from './tenders.parser';
 import type {
   TenderContract,
   TenderItem,
@@ -59,7 +64,7 @@ export function parseChemicalTenderContracts(
       14,
     ),
     liquidatedValue: resolveHeaderIndex(headers, 'Thanh lý hợp đồng', 15),
-    remainingValue: resolveHeaderIndex(headers, 'Còn lại', 16),
+    remainingValue: resolveAnyHeaderIndex(headers, REMAINING_VALUE_HEADERS, 16),
     valueInWords: resolveHeaderIndex(headers, 'Giá trị hợp đồng bằng chữ', 17),
   };
 

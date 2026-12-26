@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { z } from 'zod';
 import {
   CHEMICAL_TENDERS_CONTRACTS_RANGE,
+  CHEMICAL_TENDERS_INVOICE_RANGE,
   CHEMICAL_TENDERS_ITEMS_RANGE,
   CUSTOM_VTTH_ITEMS_RANGE,
   MAIN_CATALOG_RANGE,
@@ -12,6 +13,7 @@ import {
   RETAIL_HOSPITAL_REPORT_RANGE,
   RETAIL_SUMMARY_RANGE,
   TENDERS_CONTRACTS_RANGE,
+  TENDERS_INVOICE_RANGE,
   TENDERS_ITEMS_RANGE,
 } from './sheet-config.constants';
 
@@ -414,14 +416,24 @@ export const updateSheetSettingsSchema = z
                 : {}),
             };
           }),
-        tenders: createModuleSheetUpdateSchema({
-          contractsRange: TENDERS_CONTRACTS_RANGE,
-          itemsRange: TENDERS_ITEMS_RANGE,
-        }),
-        chemicalTenders: createModuleSheetUpdateSchema({
-          contractsRange: CHEMICAL_TENDERS_CONTRACTS_RANGE,
-          itemsRange: CHEMICAL_TENDERS_ITEMS_RANGE,
-        }).optional(),
+        tenders: createModuleSheetUpdateSchema(
+          {
+            contractsRange: TENDERS_CONTRACTS_RANGE,
+            itemsRange: TENDERS_ITEMS_RANGE,
+          },
+          {
+            invoiceRange: TENDERS_INVOICE_RANGE,
+          },
+        ),
+        chemicalTenders: createModuleSheetUpdateSchema(
+          {
+            contractsRange: CHEMICAL_TENDERS_CONTRACTS_RANGE,
+            itemsRange: CHEMICAL_TENDERS_ITEMS_RANGE,
+          },
+          {
+            invoiceRange: CHEMICAL_TENDERS_INVOICE_RANGE,
+          },
+        ).optional(),
         tenderSources: tenderSourcesUpdateArraySchema,
       })
       .strict(),
@@ -458,12 +470,14 @@ export const storedSheetConfigSchema = z.object({
       spreadsheetId: z.string(),
       contractsRange: z.string(),
       itemsRange: z.string(),
+      invoiceRange: z.string().optional(),
     }),
     chemicalTenders: z
       .object({
         spreadsheetId: z.string(),
         contractsRange: z.string(),
         itemsRange: z.string(),
+        invoiceRange: z.string().optional(),
       })
       .optional(),
     tenderSources: z

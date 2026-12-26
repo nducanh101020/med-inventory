@@ -829,4 +829,61 @@ describe('SheetConfigService + KvSheetConfigAdapter', () => {
       );
     });
   });
+
+  it('defaults and persists optional invoiceRange on tenders and chemicalTenders', async () => {
+    const kv = createMemoryKv();
+    const { service, cache } = await buildTestingContext();
+
+    await workerEnvStorage.run({ env: { MED_CONFIG_KV: kv } }, async () => {
+      const defaults = await service.getSettings();
+      expect(defaults.sheets.tenders.invoiceRange).toBe('Hoa don - VT!A1:F');
+      expect(defaults.sheets.chemicalTenders.invoiceRange).toBe(
+        'Hoá đơn HC!A1:F',
+      );
+
+      const updated = await service.updateSettings(
+        updateSheetSettingsSchema.parse({
+          summaryDate: '2026-12-27',
+          sheets: {
+            retailWarehouse: {
+              spreadsheetLinkOrId: '',
+              summaryRange: '',
+              historyRange: '',
+            },
+            mainWarehouse: {
+              spreadsheetLinkOrId: '',
+              summaryRange: '',
+              inboundRange: '',
+              outboundRange: '',
+              catalogRange: '',
+            },
+            tenders: {
+              spreadsheetLinkOrId: 't-stored',
+              contractsRange: 'Thông tin gói thầu!A1:S',
+              itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+              invoiceRange: 'Hoá đơn VT!A1:G',
+            },
+            chemicalTenders: {
+              spreadsheetLinkOrId: 'hc-stored',
+              contractsRange: 'Thông tin gói thầu!A1:T',
+              itemsRange: 'Ban nhap thong tin HCXN!A1:U',
+              invoiceRange: 'Hoá đơn HC!A1:H',
+            },
+          },
+        }),
+      );
+
+      expect(updated.sheets.tenders.invoiceRange).toBe('Hoá đơn VT!A1:G');
+      expect(updated.sheets.chemicalTenders.invoiceRange).toBe(
+        'Hoá đơn HC!A1:H',
+      );
+
+      await cache.del(CONFIG_CACHE_KEY);
+      const reloaded = await service.getSettings();
+      expect(reloaded.sheets.tenders.invoiceRange).toBe('Hoá đơn VT!A1:G');
+      expect(reloaded.sheets.chemicalTenders.invoiceRange).toBe(
+        'Hoá đơn HC!A1:H',
+      );
+    });
+  });
 });

@@ -82,3 +82,42 @@ export type TendersResponse =
       source?: TenderSourceSummary;
       message: string;
     };
+
+export type InvoiceSourceStatus =
+  | 'OK'
+  | 'NOT_CONFIGURED'
+  | 'PERMISSION_DENIED'
+  | 'ERROR';
+
+export interface MonthlyInvoicePoint {
+  month: string;
+  vtAmountVnd: number;
+  hcAmountVnd: number;
+  vtCount: number;
+  hcCount: number;
+  totalAmountVnd: number;
+}
+
+export interface MonthlyInvoiceSourceMeta {
+  status: InvoiceSourceStatus;
+  spreadsheetId: string;
+  range: string;
+  message?: string;
+}
+
+export interface MonthlyInvoicesResponse {
+  status: 'OK';
+  months: MonthlyInvoicePoint[];
+  totals: {
+    vtAmountVnd: number;
+    hcAmountVnd: number;
+    totalAmountVnd: number;
+  };
+  sources: {
+    vt: MonthlyInvoiceSourceMeta;
+    hc: MonthlyInvoiceSourceMeta;
+  };
+  meta: {
+    cachedAt: string;
+  };
+}

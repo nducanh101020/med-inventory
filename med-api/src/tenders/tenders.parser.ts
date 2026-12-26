@@ -1,11 +1,13 @@
 import {
   normalizeTaxId,
+  parseIsoOrVnDate,
   parseVnDate,
   parseVnNumber,
   parseVnPercent,
   trimText,
 } from '../sheets/vn-parser';
 import type {
+  MonthlyInvoicePoint,
   TenderContract,
   TenderItem,
   TenderKpis,
@@ -14,11 +16,24 @@ import type {
 const FOOTER_SUPPLIER_LABELS = new Set(['việt đông', 'y khoa', 'lê lợi']);
 const ITEM_DATA_START_ROW_INDEX = 4;
 
+export const REMAINING_VALUE_HEADERS = [
+  'Còn lại',
+  'Giá trị còn lại',
+  'Còn lại hợp đồng',
+  'Giá trị còn lại hợp đồng',
+  'Giá trị còn lại của gói thầu',
+  'Còn lại gói thầu',
+] as const;
+
+function normalizeHeaderText(value: unknown): string {
+  return trimText(value).replace(/\s+/g, ' ').toLowerCase();
+}
+
 export function findHeaderIndices(headers: string[], target: string): number[] {
-  const normalizedTarget = trimText(target).toLowerCase();
+  const normalizedTarget = normalizeHeaderText(target);
   const indices: number[] = [];
   for (let i = 0; i < headers.length; i += 1) {
-    if (trimText(headers[i]).toLowerCase() === normalizedTarget) {
+    if (normalizeHeaderText(headers[i]) === normalizedTarget) {
       indices.push(i);
     }
   }
@@ -33,6 +48,25 @@ export function resolveHeaderIndex(
 ): number {
   const matches = findHeaderIndices(headers, target);
   return matches[occurrence] ?? fallbackIndex;
+}
+
+/**
+ * Resolve the first matching header from a prioritized list of aliases,
+ * falling back to `fallbackIndex` only when none of the aliases match.
+ */
+export function resolveAnyHeaderIndex(
+  headers: string[],
+  targets: readonly string[],
+  fallbackIndex: number,
+  occurrence = 0,
+): number {
+  for (const target of targets) {
+    const matches = findHeaderIndices(headers, target);
+    if (matches[occurrence] !== undefined) {
+      return matches[occurrence];
+    }
+  }
+  return fallbackIndex;
 }
 
 export function parseTenderContracts(grid: string[][]): TenderContract[] {
@@ -78,14 +112,20 @@ export function parseTenderContracts(grid: string[][]): TenderContract[] {
       'Giá trị hàng hóa đã nghiệm thu',
       15,
     ),
-    liquidatedValue: resolveHeaderIndex(headers, 'Thanh lý hợp đồng', 16),
-    remainingValue: resolveHeaderIndex(headers, 'Còn lại', 17),
+    remainingValue: resolveAnyHeaderIndex(headers, REMAINING_VALUE_HEADERS, 16),
     valueInWords: resolveHeaderIndex(
       headers,
       'Giá trị hợp đồng bằng chữ',
       18,
     ),
   };
+
+  const liquidatedHeaderIndex = findHeaderIndices(
+    headers,
+    'Thanh lý hợp đồng',
+  )[0];
+  const liquidatedColIndex =
+    liquidatedHeaderIndex ?? (col.remainingValue !== 16 ? 16 : -1);
 
   const contracts: TenderContract[] = [];
 
@@ -121,7 +161,10 @@ export function parseTenderContracts(grid: string[][]): TenderContract[] {
       liquidatedDate: parseVnDate(row[col.liquidatedDate])?.isoDate ?? null,
       contractValueVnd: parseVnNumber(row[col.contractValue]),
       acceptedValueVnd: parseVnNumber(row[col.acceptedValue]),
-      liquidatedValueVnd: parseVnNumber(row[col.liquidatedValue]),
+      liquidatedValueVnd:
+        liquidatedColIndex >= 0
+          ? parseVnNumber(row[liquidatedColIndex])
+          : null,
       remainingValueVnd: parseVnNumber(row[col.remainingValue]),
       valueInWords: trimText(row[col.valueInWords]),
     });
@@ -241,5 +284,120 @@ export function buildTendersDataset(
     contracts,
     items,
     kpis: buildTendersKpis(contracts, items),
+  };
+}
+
+const INVOICE_DATE_HEADERS = [
+  'Ngày xuất hoá đơn',
+  'Ngày hoá đơn',
+  'Ngày hóa đơn',
+  'Ngày nhập',
+  'Ngày',
+] as const;
+
+const INVOICE_AMOUNT_HEADERS = [
+  'Số tiền hoá đơn',
+  'Số tiền hóa đơn',
+  'Số tiền',
+  'Thành tiền',
+  'Tổng tiền',
+] as const;
+
+/**
+ * Parse tab hóa đơn (`Hoa don - VT` hoặc `Hoá đơn HC`), cộng dồn số tiền
+ * và số lượng hóa đơn theo từng tháng `YYYY-MM`. Các dòng trống hoặc dòng
+ * tổng cộng ở cuối bảng không có ngày hợp lệ sẽ tự động bị bỏ qua.
+ */
+export function parseInvoiceAmountsByMonth(
+  grid: string[][],
+): Map<string, { amountVnd: number; count: number }> {
+  const byMonth = new Map<string, { amountVnd: number; count: number }>();
+  if (grid.length <= 1) {
+    return byMonth;
+  }
+
+  let headerRowIndex = 0;
+  const scanLimit = Math.min(grid.length, 5);
+  for (let i = 0; i < scanLimit; i += 1) {
+    const row = grid[i] ?? [];
+    if (
+      row.some((cell) => {
+        const normalized = normalizeHeaderText(cell);
+        return (
+          normalized.includes('ngày xuất hoá đơn') ||
+          normalized.includes('ngày hoá đơn') ||
+          normalized.includes('ngày hóa đơn') ||
+          normalized.includes('số tiền')
+        );
+      })
+    ) {
+      headerRowIndex = i;
+      break;
+    }
+  }
+
+  const headers = grid[headerRowIndex] ?? [];
+  const dateCol = resolveAnyHeaderIndex(headers, INVOICE_DATE_HEADERS, 2);
+  const amountCol = resolveAnyHeaderIndex(headers, INVOICE_AMOUNT_HEADERS, 4);
+
+  for (let i = headerRowIndex + 1; i < grid.length; i += 1) {
+    const row = grid[i] ?? [];
+    const parsedDate = parseIsoOrVnDate(row[dateCol]);
+    if (!parsedDate) {
+      continue;
+    }
+    const amountVnd = Math.round(parseVnNumber(row[amountCol]) ?? 0);
+    const month = parsedDate.isoDate.slice(0, 7);
+    const existing = byMonth.get(month);
+    if (existing) {
+      existing.amountVnd += amountVnd;
+      existing.count += 1;
+    } else {
+      byMonth.set(month, { amountVnd, count: 1 });
+    }
+  }
+
+  return byMonth;
+}
+
+export function buildMonthlyInvoicesSummary(
+  vtGrid: string[][],
+  hcGrid: string[][],
+): {
+  months: MonthlyInvoicePoint[];
+  totals: { vtAmountVnd: number; hcAmountVnd: number; totalAmountVnd: number };
+} {
+  const vtByMonth = parseInvoiceAmountsByMonth(vtGrid);
+  const hcByMonth = parseInvoiceAmountsByMonth(hcGrid);
+
+  const monthKeys = Array.from(
+    new Set([...vtByMonth.keys(), ...hcByMonth.keys()]),
+  ).sort((a, b) => a.localeCompare(b));
+
+  let vtTotal = 0;
+  let hcTotal = 0;
+
+  const months: MonthlyInvoicePoint[] = monthKeys.map((month) => {
+    const vt = vtByMonth.get(month) ?? { amountVnd: 0, count: 0 };
+    const hc = hcByMonth.get(month) ?? { amountVnd: 0, count: 0 };
+    vtTotal += vt.amountVnd;
+    hcTotal += hc.amountVnd;
+    return {
+      month,
+      vtAmountVnd: vt.amountVnd,
+      hcAmountVnd: hc.amountVnd,
+      vtCount: vt.count,
+      hcCount: hc.count,
+      totalAmountVnd: vt.amountVnd + hc.amountVnd,
+    };
+  });
+
+  return {
+    months,
+    totals: {
+      vtAmountVnd: vtTotal,
+      hcAmountVnd: hcTotal,
+      totalAmountVnd: vtTotal + hcTotal,
+    },
   };
 }

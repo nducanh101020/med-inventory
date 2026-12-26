@@ -52,11 +52,13 @@ export interface StoredSheetConfig {
       spreadsheetId: string;
       contractsRange: string;
       itemsRange: string;
+      invoiceRange?: string;
     };
     chemicalTenders?: {
       spreadsheetId: string;
       contractsRange: string;
       itemsRange: string;
+      invoiceRange?: string;
     };
     tenderSources?: StoredTenderSourceConfig[];
   };
@@ -90,10 +92,12 @@ export interface SheetSettingsResponse {
     tenders: SheetSettingsModuleInfo & {
       contractsRange: string;
       itemsRange: string;
+      invoiceRange: string;
     };
     chemicalTenders: SheetSettingsModuleInfo & {
       contractsRange: string;
       itemsRange: string;
+      invoiceRange: string;
     };
     tenderSources: TenderSourceSettingsInfo[];
   };

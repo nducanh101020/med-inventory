@@ -6,7 +6,10 @@ import {
 import type { AuthenticatedRequest } from '../auth/authenticated-user.interface';
 import { tenderSourceIdSchema } from '../settings/sheet-config.schema';
 import { TendersService } from './tenders.service';
-import type { TendersResponse } from './tenders.types';
+import type {
+  MonthlyInvoicesResponse,
+  TendersResponse,
+} from './tenders.types';
 
 @Controller({ path: 'tenders', version: '1' })
 export class TendersController {
@@ -26,6 +29,14 @@ export class TendersController {
     @Query({ schema: refreshQuerySchema }) query: RefreshQuery,
   ): Promise<TendersResponse> {
     return this.tendersService.getChemicalTenders(request.user, query.refresh);
+  }
+
+  @Get('monthly-invoices')
+  getMonthlyInvoices(
+    @Req() request: AuthenticatedRequest,
+    @Query({ schema: refreshQuerySchema }) query: RefreshQuery,
+  ): Promise<MonthlyInvoicesResponse> {
+    return this.tendersService.getMonthlyInvoices(request.user, query.refresh);
   }
 
   @Get('sources/:sourceId')

@@ -5,6 +5,7 @@ import type { Cache } from 'cache-manager';
 import type { AppConfig } from '../config';
 import {
   CHEMICAL_TENDERS_CONTRACTS_RANGE,
+  CHEMICAL_TENDERS_INVOICE_RANGE,
   CHEMICAL_TENDERS_ITEMS_RANGE,
   CRITICAL_EXPIRY_DAYS,
   DEFAULT_DEPARTMENT_HEADERS,
@@ -20,6 +21,7 @@ import {
   RETAIL_NOTE_BADGES,
   RETAIL_SUMMARY_RANGE,
   TENDERS_CONTRACTS_RANGE,
+  TENDERS_INVOICE_RANGE,
   TENDERS_ITEMS_RANGE,
   WARNING_EXPIRY_DAYS,
 } from './sheet-config.constants';
@@ -94,6 +96,9 @@ export class SheetConfigService {
           spreadsheetId: input.sheets.tenders.spreadsheetLinkOrId,
           contractsRange: input.sheets.tenders.contractsRange,
           itemsRange: input.sheets.tenders.itemsRange,
+          ...(input.sheets.tenders.invoiceRange
+            ? { invoiceRange: input.sheets.tenders.invoiceRange }
+            : {}),
         },
         ...(input.sheets.chemicalTenders
           ? {
@@ -102,6 +107,9 @@ export class SheetConfigService {
                   input.sheets.chemicalTenders.spreadsheetLinkOrId,
                 contractsRange: input.sheets.chemicalTenders.contractsRange,
                 itemsRange: input.sheets.chemicalTenders.itemsRange,
+                ...(input.sheets.chemicalTenders.invoiceRange
+                  ? { invoiceRange: input.sheets.chemicalTenders.invoiceRange }
+                  : {}),
               },
             }
           : {}),
@@ -201,6 +209,8 @@ export class SheetConfigService {
           contractsRange:
             stored?.sheets.tenders.contractsRange || TENDERS_CONTRACTS_RANGE,
           itemsRange: stored?.sheets.tenders.itemsRange || TENDERS_ITEMS_RANGE,
+          invoiceRange:
+            stored?.sheets.tenders.invoiceRange || TENDERS_INVOICE_RANGE,
         },
         chemicalTenders: {
           spreadsheetId: chemicalTendersId,
@@ -211,6 +221,9 @@ export class SheetConfigService {
           itemsRange:
             stored?.sheets.chemicalTenders?.itemsRange ||
             CHEMICAL_TENDERS_ITEMS_RANGE,
+          invoiceRange:
+            stored?.sheets.chemicalTenders?.invoiceRange ||
+            CHEMICAL_TENDERS_INVOICE_RANGE,
         },
         tenderSources: (stored?.sheets.tenderSources ?? []).map((src) => {
           const defaults = getTenderSourceDefaultRanges(src.formatPreset);
