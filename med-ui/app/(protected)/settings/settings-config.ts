@@ -46,9 +46,11 @@ export interface SettingsFormState {
   tendersUrl: string;
   tendersContracts: RangeFieldParts;
   tendersItems: RangeFieldParts;
+  tendersInvoice: RangeFieldParts;
   chemicalTendersUrl: string;
   chemicalTendersContracts: RangeFieldParts;
   chemicalTendersItems: RangeFieldParts;
+  chemicalTendersInvoice: RangeFieldParts;
   tenderSources: TenderSourceFormItem[];
 }
 
@@ -63,6 +65,8 @@ const SLUG_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
  */
 const DEFAULT_MAIN_CATALOG_RANGE = 'DM_VatTu!A1:K';
 const DEFAULT_MAIN_DEPT_USAGE_RANGE = 'BC_SU_DUNG_CAC_KHOA_KHO_CHINH!AA1:AF';
+const DEFAULT_TENDERS_INVOICE_RANGE = 'Hoa don - VT!A1:F';
+const DEFAULT_CHEMICAL_TENDERS_INVOICE_RANGE = 'Hoá đơn HC!A1:F';
 const DEFAULT_CUSTOM_VTTH_ITEMS_RANGE = 'Ban nhap thong tin VTTH!A1:AA';
 
 const DEFAULT_MODULE_RANGES = {
@@ -244,6 +248,9 @@ export function buildFormStateFromResponse(
     tendersUrl: data.sheets.tenders.url || data.sheets.tenders.spreadsheetId,
     tendersContracts: splitA1Range(data.sheets.tenders.contractsRange),
     tendersItems: splitA1Range(data.sheets.tenders.itemsRange),
+    tendersInvoice: splitA1Range(
+      data.sheets.tenders.invoiceRange ?? DEFAULT_TENDERS_INVOICE_RANGE,
+    ),
     chemicalTendersUrl:
       data.sheets.chemicalTenders?.url ||
       data.sheets.chemicalTenders?.spreadsheetId ||
@@ -255,6 +262,10 @@ export function buildFormStateFromResponse(
     chemicalTendersItems: splitA1Range(
       data.sheets.chemicalTenders?.itemsRange ??
         'Ban nhap thong tin HCXN!A1:U',
+    ),
+    chemicalTendersInvoice: splitA1Range(
+      data.sheets.chemicalTenders?.invoiceRange ??
+        DEFAULT_CHEMICAL_TENDERS_INVOICE_RANGE,
     ),
     tenderSources: (data.sheets.tenderSources ?? []).map((src, index) => ({
       key: `persisted-${src.id}-${index}`,
@@ -357,6 +368,28 @@ export function buildUpdatePayloadFromForm(
     Boolean(deptUsageUrl) ||
     deptUsageRes.value !== DEFAULT_MAIN_DEPT_USAGE_RANGE;
 
+  const tendersInvoiceRes = joinAndValidateA1Range(
+    'Thầu (Hóa đơn VT)',
+    form.tendersInvoice,
+    { defaultRange: DEFAULT_TENDERS_INVOICE_RANGE },
+  );
+  if (!tendersInvoiceRes.ok) {
+    return { ok: false, error: tendersInvoiceRes.error, tab: 'tenders' };
+  }
+
+  const chemicalTendersInvoiceRes = joinAndValidateA1Range(
+    'Hóa chất XN (Hoá đơn HC)',
+    form.chemicalTendersInvoice,
+    { defaultRange: DEFAULT_CHEMICAL_TENDERS_INVOICE_RANGE },
+  );
+  if (!chemicalTendersInvoiceRes.ok) {
+    return {
+      ok: false,
+      error: chemicalTendersInvoiceRes.error,
+      tab: 'chemicalTenders',
+    };
+  }
+
   const tenderSourcesPayload: UpdateTenderSourcePayload[] = [];
   const seenSourceIds = new Set<string>();
   for (let i = 0; i < form.tenderSources.length; i += 1) {
@@ -452,11 +485,18 @@ export function buildUpdatePayloadFromForm(
           spreadsheetLinkOrId: form.tendersUrl.trim(),
           contractsRange: normalized.tendersContracts,
           itemsRange: normalized.tendersItems,
+          ...(tendersInvoiceRes.value !== DEFAULT_TENDERS_INVOICE_RANGE
+            ? { invoiceRange: tendersInvoiceRes.value }
+            : {}),
         },
         chemicalTenders: {
           spreadsheetLinkOrId: form.chemicalTendersUrl.trim(),
           contractsRange: normalized.chemicalTendersContracts,
           itemsRange: normalized.chemicalTendersItems,
+          ...(chemicalTendersInvoiceRes.value !==
+          DEFAULT_CHEMICAL_TENDERS_INVOICE_RANGE
+            ? { invoiceRange: chemicalTendersInvoiceRes.value }
+            : {}),
         },
         tenderSources: tenderSourcesPayload,
       },

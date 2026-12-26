@@ -11,12 +11,19 @@ import {
 } from '@/components/ui/card';
 import {
   ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
 } from '@/components/ui/chart';
+import { Skeleton } from '@/components/ui/skeleton';
 import { formatVnCurrency, formatVnNumber } from '@/lib/formatters/vn-format';
-import type { TenderContract, TenderItem } from '@/services/types';
+import type {
+  MonthlyInvoicesResponse,
+  TenderContract,
+  TenderItem,
+} from '@/services/types';
 
 const CONTRACT_CHART_CONFIG = {
   contractValue: {
@@ -35,14 +42,47 @@ const PROGRESS_CHART_CONFIG = {
   },
 } satisfies ChartConfig;
 
+const MONTHLY_INVOICE_CHART_CONFIG = {
+  vtAmountVnd: {
+    label: 'Vật tư (Hoá đơn VT)',
+    color: 'var(--chart-1)',
+  },
+  hcAmountVnd: {
+    label: 'Hóa chất (Hoá đơn HC)',
+    color: 'var(--chart-4)',
+  },
+} satisfies ChartConfig;
+
+function formatCompactCurrencyAxis(value: unknown): string {
+  const num = Number(value);
+  if (num >= 1_000_000_000) {
+    return `${(num / 1_000_000_000).toFixed(1)}B`;
+  }
+  if (num >= 1_000_000) {
+    return `${Math.round(num / 1_000_000)}M`;
+  }
+  return formatVnNumber(num);
+}
+
+function formatMonthLabel(monthIso: string): string {
+  const [year, mm] = monthIso.split('-');
+  return year && mm ? `${mm}/${year}` : monthIso;
+}
+
 export function TendersCharts({
   contracts,
   items,
   feedbackRegion = 'Biểu đồ Gói thầu',
+  showMonthlyInvoices = false,
+  monthlyInvoices,
+  monthlyInvoicesLoading = false,
 }: {
   contracts: TenderContract[];
   items: TenderItem[];
   feedbackRegion?: string;
+  showMonthlyInvoices?: boolean;
+  monthlyInvoices?: MonthlyInvoicesResponse;
+  monthlyInvoicesLoading?: boolean;
 }) {
   const contractChartData = useMemo(() => {
     return contracts.slice(0, 8).map((c) => ({
@@ -119,13 +159,7 @@ export function TendersCharts({
                 <YAxis
                   tickLine={false}
                   axisLine={false}
-                  tickFormatter={(val) =>
-                    Number(val) >= 1_000_000_000
-                      ? `${(Number(val) / 1_000_000_000).toFixed(1)}B`
-                      : Number(val) >= 1_000_000
-                        ? `${Math.round(Number(val) / 1_000_000)}M`
-                        : formatVnNumber(Number(val))
-                  }
+                  tickFormatter={formatCompactCurrencyAxis}
                 />
                 <ChartTooltip
                   content={
@@ -200,6 +234,91 @@ export function TendersCharts({
           </ChartContainer>
         </CardContent>
       </Card>
+
+      {showMonthlyInvoices ? (
+        <Card className="shadow-xs lg:col-span-2">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">
+              Số tiền nhập Vật tư &amp; Hóa chất theo tháng
+            </CardTitle>
+            <CardDescription>
+              {monthlyInvoices?.status === 'OK' && monthlyInvoices.totals
+                ? `Tổng VT: ${formatVnCurrency(monthlyInvoices.totals.vtAmountVnd)} · Tổng HC: ${formatVnCurrency(monthlyInvoices.totals.hcAmountVnd)} · Tổng cộng: ${formatVnCurrency(monthlyInvoices.totals.totalAmountVnd)}`
+                : 'Tổng hợp giá trị hóa đơn nhập theo tháng từ Hoa don - VT và Hoá đơn HC'}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {monthlyInvoicesLoading && !monthlyInvoices ? (
+              <Skeleton className="h-[240px] w-full" />
+            ) : !monthlyInvoices ||
+              !Array.isArray(monthlyInvoices.months) ||
+              monthlyInvoices.months.length === 0 ? (
+              <div className="flex h-[220px] items-center justify-center text-sm text-muted-foreground">
+                Chưa có dữ liệu hóa đơn nhập VT / HC theo tháng.
+              </div>
+            ) : (
+              <ChartContainer
+                config={MONTHLY_INVOICE_CHART_CONFIG}
+                className="h-[240px] w-full"
+              >
+                <BarChart
+                  data={monthlyInvoices.months.map((m) => ({
+                    ...m,
+                    monthLabel: formatMonthLabel(m.month),
+                  }))}
+                  margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+                >
+                  <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                  <XAxis
+                    dataKey="monthLabel"
+                    tickLine={false}
+                    axisLine={false}
+                    tickMargin={8}
+                  />
+                  <YAxis
+                    tickLine={false}
+                    axisLine={false}
+                    tickFormatter={formatCompactCurrencyAxis}
+                  />
+                  <ChartTooltip
+                    content={
+                      <ChartTooltipContent
+                        formatter={(val) => formatVnCurrency(Number(val))}
+                      />
+                    }
+                  />
+                  <ChartLegend content={<ChartLegendContent />} />
+                  <Bar
+                    dataKey="vtAmountVnd"
+                    fill="var(--chart-1)"
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={28}
+                  />
+                  <Bar
+                    dataKey="hcAmountVnd"
+                    fill="var(--chart-4)"
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={28}
+                  />
+                </BarChart>
+              </ChartContainer>
+            )}
+
+            {monthlyInvoices?.sources ? (
+              <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+                {monthlyInvoices.sources.vt.status !== 'OK' &&
+                monthlyInvoices.sources.vt.message ? (
+                  <span>· VT: {monthlyInvoices.sources.vt.message}</span>
+                ) : null}
+                {monthlyInvoices.sources.hc.status !== 'OK' &&
+                monthlyInvoices.sources.hc.message ? (
+                  <span>· HC: {monthlyInvoices.sources.hc.message}</span>
+                ) : null}
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }

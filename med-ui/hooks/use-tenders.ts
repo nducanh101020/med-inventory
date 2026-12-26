@@ -4,7 +4,7 @@ import { useCallback, useMemo } from 'react';
 import useSWR from 'swr';
 import { useAuth } from '@/lib/auth/auth-context';
 import { tendersService } from '@/services/tenders.service';
-import type { TendersResponse } from '@/services/types';
+import type { MonthlyInvoicesResponse, TendersResponse } from '@/services/types';
 
 function useTendersModule(
   keyPrefix: 'tenders' | 'chemical-tenders',
@@ -105,5 +105,45 @@ export function useCustomTenderSource(
     isLoading: shouldFetch ? isLoading : false,
     isValidating,
     refreshTenders,
+  };
+}
+
+export function useMonthlyTenderInvoices(enabled = true) {
+  const { status, sessionId } = useAuth();
+  const shouldFetch =
+    enabled && status === 'authenticated' && Boolean(sessionId);
+
+  const swrKey = useMemo(
+    () =>
+      shouldFetch ? (['tenders/monthly-invoices', sessionId] as const) : null,
+    [shouldFetch, sessionId],
+  );
+
+  const { data, error, isLoading, isValidating, mutate } =
+    useSWR<MonthlyInvoicesResponse>(
+      swrKey,
+      () => tendersService.getMonthlyInvoices(false),
+      {
+        revalidateOnFocus: false,
+        dedupingInterval: 30_000,
+        shouldRetryOnError: false,
+      },
+    );
+
+  const refreshMonthlyInvoices = useCallback(async () => {
+    if (!swrKey) {
+      return undefined;
+    }
+    return mutate(() => tendersService.getMonthlyInvoices(true), {
+      revalidate: false,
+    });
+  }, [mutate, swrKey]);
+
+  return {
+    data,
+    error,
+    isLoading: shouldFetch ? isLoading : false,
+    isValidating,
+    refreshMonthlyInvoices,
   };
 }

@@ -554,6 +554,18 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
                   setForm((prev) => ({ ...prev, tendersItems }))
                 }
               />
+              <RangeFieldRow
+                title="Bảng hóa đơn nhập VT (Hoa don - VT)"
+                validationLabel="Thầu (Hóa đơn VT)"
+                tabLabel="Tên tab Hóa đơn VT"
+                fromLabel="Từ ô Hóa đơn VT"
+                toLabel="Đến ô Hóa đơn VT"
+                value={form.tendersInvoice}
+                hasSpreadsheet={false}
+                onChange={(tendersInvoice) =>
+                  setForm((prev) => ({ ...prev, tendersInvoice }))
+                }
+              />
             </TabsContent>
 
             <TabsContent value="chemicalTenders" className="mt-4 space-y-4">
@@ -600,6 +612,18 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
                 hasSpreadsheet={hasChemicalTendersUrl}
                 onChange={(chemicalTendersItems) =>
                   setForm((prev) => ({ ...prev, chemicalTendersItems }))
+                }
+              />
+              <RangeFieldRow
+                title="Bảng hóa đơn nhập HC (Hoá đơn HC)"
+                validationLabel="Hóa chất XN (Hoá đơn HC)"
+                tabLabel="Tên tab Hoá đơn HC"
+                fromLabel="Từ ô Hoá đơn HC"
+                toLabel="Đến ô Hoá đơn HC"
+                value={form.chemicalTendersInvoice}
+                hasSpreadsheet={false}
+                onChange={(chemicalTendersInvoice) =>
+                  setForm((prev) => ({ ...prev, chemicalTendersInvoice }))
                 }
               />
             </TabsContent>

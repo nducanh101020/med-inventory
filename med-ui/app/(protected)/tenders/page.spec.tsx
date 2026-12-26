@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import TendersPage from '@/app/(protected)/tenders/page';
 import { AuthProvider } from '@/lib/auth/auth-context';
 import { clearAuthSession, setAuthSession } from '@/lib/auth/token-store';
-import type { TendersResponse } from '@/services/types';
+import type {
+  MonthlyInvoicesResponse,
+  TendersResponse,
+} from '@/services/types';
 
 const toFileMock = vi.fn().mockResolvedValue(undefined);
 const writeXlsxMock = vi.fn(() => ({
@@ -280,6 +283,21 @@ describe('/tenders Screen 4 end-to-end behavior', () => {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
         }),
+      )
+      .mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            status: 'OK',
+            months: [],
+            totals: { vtAmountVnd: 0, hcAmountVnd: 0, totalAmountVnd: 0 },
+            sources: {
+              vt: { status: 'OK', spreadsheetId: 't-id', range: 'Hoa don - VT!A1:F' },
+              hc: { status: 'OK', spreadsheetId: 'hc-id', range: 'Hoá đơn HC!A1:F' },
+            },
+            meta: { cachedAt: '2026-12-27T00:00:00.000Z' },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
       );
     globalThis.fetch = fetchSpy;
 
@@ -405,5 +423,83 @@ describe('/tenders Screen 4 end-to-end behavior', () => {
     expect(
       screen.getByRole('link', { name: /mở cấu hình sheet/i }),
     ).toHaveAttribute('href', '/settings');
+  });
+
+  it('keeps progress distribution chart and renders monthly VT/HC invoice chart beside/below it, refreshing both on click', async () => {
+    const monthlyInvoicesFixture: MonthlyInvoicesResponse = {
+      status: 'OK',
+      months: [
+        {
+          month: '2026-05',
+          vtAmountVnd: 194015000,
+          hcAmountVnd: 125700000,
+          vtCount: 2,
+          hcCount: 1,
+          totalAmountVnd: 319715000,
+        },
+        {
+          month: '2026-06',
+          vtAmountVnd: 25284000,
+          hcAmountVnd: 82200000,
+          vtCount: 1,
+          hcCount: 1,
+          totalAmountVnd: 107484000,
+        },
+      ],
+      totals: {
+        vtAmountVnd: 219299000,
+        hcAmountVnd: 207900000,
+        totalAmountVnd: 427199000,
+      },
+      sources: {
+        vt: { status: 'OK', spreadsheetId: 't-id', range: 'Hoa don - VT!A1:F' },
+        hc: {
+          status: 'PERMISSION_DENIED',
+          spreadsheetId: 'hc-id',
+          range: 'Hoá đơn HC!A1:F',
+          message: 'Thiếu quyền xem Hoá đơn HC.',
+        },
+      },
+      meta: { cachedAt: '2026-12-27T01:00:00.000Z' },
+    };
+
+    const fetchSpy = vi.fn<typeof fetch>(async (input) => {
+      const url = String(input);
+      if (url.includes('/tenders/monthly-invoices')) {
+        return new Response(JSON.stringify(monthlyInvoicesFixture), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify(tendersOkFixture), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    globalThis.fetch = fetchSpy;
+
+    const user = userEvent.setup();
+    renderTendersScreen();
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Số tiền nhập Vật tư & Hóa chất theo tháng/i),
+      ).toBeInTheDocument();
+    });
+
+    expect(
+      screen.getByText(/Phân bổ tiến độ thực hiện VTTH/i),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/219\.299\.000 đ/)).toBeInTheDocument();
+    expect(screen.getByText(/207\.900\.000 đ/)).toBeInTheDocument();
+    expect(screen.getByText(/Thiếu quyền xem Hoá đơn HC/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /làm mới dữ liệu/i }));
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledWith(
+        'https://api.example.test/api/v1/tenders/monthly-invoices?refresh=true',
+        expect.anything(),
+      );
+    });
   });
 });

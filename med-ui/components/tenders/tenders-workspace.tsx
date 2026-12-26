@@ -49,6 +49,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import {
   useChemicalTenders,
   useCustomTenderSource,
+  useMonthlyTenderInvoices,
   useTenders,
 } from '@/hooks/use-tenders';
 import { ApiError } from '@/lib/api/api-error';
@@ -133,6 +134,19 @@ export function TendersWorkspace({
     : variant === 'hcxn'
       ? hcxnQuery
       : vtthQuery;
+  const showMonthlyInvoices = variant === 'vtth';
+  const {
+    data: monthlyInvoices,
+    isLoading: monthlyInvoicesLoading,
+    refreshMonthlyInvoices,
+  } = useMonthlyTenderInvoices(showMonthlyInvoices && data?.status === 'OK');
+
+  const handleRefreshAll = () => {
+    void refreshTenders();
+    if (showMonthlyInvoices) {
+      void refreshMonthlyInvoices();
+    }
+  };
 
   const effectivePreset: 'vtth' | 'hcxn' = isCustom
     ? (data?.source?.formatPreset ?? 'vtth')
@@ -503,7 +517,7 @@ export function TendersWorkspace({
             type="button"
             variant="outline"
             disabled={isValidating}
-            onClick={() => void refreshTenders()}
+            onClick={handleRefreshAll}
           >
             <RefreshCwIcon
               className={isValidating ? 'animate-spin' : undefined}
@@ -544,6 +558,9 @@ export function TendersWorkspace({
         contracts={data.contracts}
         items={data.items}
         feedbackRegion={meta.chartsRegion}
+        showMonthlyInvoices={showMonthlyInvoices}
+        monthlyInvoices={monthlyInvoices}
+        monthlyInvoicesLoading={monthlyInvoicesLoading}
       />
 
       {data.contracts.length > 0 ? (
