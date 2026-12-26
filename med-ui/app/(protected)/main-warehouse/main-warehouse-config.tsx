@@ -11,6 +11,8 @@ import {
   formatVnNumber,
 } from '@/lib/formatters/vn-format';
 import type {
+  MainMonthlyDepartmentDetailRow,
+  MainMonthlyDepartmentSummaryRow,
   MainStockStatus,
   MainWarehouseItem,
 } from '@/services/types';
@@ -256,5 +258,83 @@ export const MAIN_WAREHOUSE_EXCEL_COLUMNS: readonly ExcelColumn<MainWarehouseIte
       kind: 'text',
       getValue: (r) => STOCK_STATUS_META[r.stockStatus].label,
       minWidth: 16,
+    },
+  ];
+
+export const MONTHLY_DEPT_SUMMARY_EXCEL_COLUMNS: readonly ExcelColumn<MainMonthlyDepartmentSummaryRow>[] =
+  [
+    { header: 'STT', kind: 'integer', getValue: (_r, i) => i + 1, minWidth: 6 },
+    {
+      header: 'Khoa / Phòng',
+      kind: 'text',
+      getValue: (r) => r.department,
+      minWidth: 28,
+    },
+    {
+      header: 'Số danh mục',
+      kind: 'integer',
+      getValue: (r) => r.distinctItemCount,
+      minWidth: 14,
+    },
+    {
+      header: 'Số lượt xuất',
+      kind: 'integer',
+      getValue: (r) => r.dispatchCount,
+      minWidth: 14,
+    },
+    {
+      header: 'Tổng SL sử dụng',
+      kind: 'integer',
+      getValue: (r) => r.totalQty,
+      minWidth: 16,
+    },
+    {
+      header: 'Giá trị sử dụng (VNĐ)',
+      kind: 'integer',
+      getValue: (r) => r.totalValueVnd,
+      minWidth: 20,
+    },
+    {
+      header: 'Tỷ trọng',
+      kind: 'percent',
+      getValue: (r) => r.sharePercent / 100,
+      minWidth: 12,
+    },
+  ];
+
+export const MONTHLY_DEPT_DETAIL_EXCEL_COLUMNS: readonly ExcelColumn<MainMonthlyDepartmentDetailRow>[] =
+  [
+    { header: 'STT', kind: 'integer', getValue: (_r, i) => i + 1, minWidth: 6 },
+    {
+      header: 'Khoa / Phòng',
+      kind: 'text',
+      getValue: (r) => r.department,
+      minWidth: 26,
+    },
+    { header: 'Mã VT', kind: 'text', getValue: (r) => r.maVt, minWidth: 14 },
+    {
+      header: 'Tên vật tư / hóa chất',
+      kind: 'text',
+      getValue: (r) => r.itemName,
+      minWidth: 30,
+    },
+    { header: 'ĐVT', kind: 'text', getValue: (r) => r.unit, minWidth: 10 },
+    {
+      header: 'Loại vật tư',
+      kind: 'text',
+      getValue: (r) => r.category || '-',
+      minWidth: 18,
+    },
+    {
+      header: 'Tổng SL sử dụng',
+      kind: 'integer',
+      getValue: (r) => r.totalQty,
+      minWidth: 16,
+    },
+    {
+      header: 'Giá trị sử dụng (VNĐ)',
+      kind: 'integer',
+      getValue: (r) => r.totalValueVnd,
+      minWidth: 20,
     },
   ];

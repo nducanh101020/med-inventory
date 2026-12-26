@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { exportRowsToXlsx, type ExcelColumn } from '@/lib/excel/export-xlsx';
+import {
+  exportMultiSheetXlsx,
+  exportRowsToXlsx,
+  type ExcelColumn,
+} from '@/lib/excel/export-xlsx';
 
 const toFileMock = vi.fn().mockResolvedValue(undefined);
 const writeXlsxMock = vi.fn(() => ({
@@ -69,5 +73,55 @@ describe('exportRowsToXlsx dynamic exporter', () => {
       { type: String, value: '' },
       { type: String, value: '' },
     ]);
+  });
+
+  it('exports multiple typed sheets in a single workbook via exportMultiSheetXlsx', async () => {
+    interface SummaryRow {
+      department: string;
+      totalValue: number;
+    }
+    interface DetailRow {
+      department: string;
+      maVt: string;
+    }
+
+    await exportMultiSheetXlsx({
+      fileName: 'BaoCaoThang.xlsx',
+      sheets: [
+        {
+          sheetName: 'TongHop_KhoaPhong',
+          columns: [
+            { header: 'Khoa phòng', kind: 'text', getValue: (r: SummaryRow) => r.department },
+            { header: 'Giá trị', kind: 'integer', getValue: (r: SummaryRow) => r.totalValue },
+          ],
+          rows: [{ department: 'Khoa Nội', totalValue: 500000 }],
+        },
+        {
+          sheetName: 'ChiTiet_MaVT',
+          columns: [
+            { header: 'Khoa phòng', kind: 'text', getValue: (r: DetailRow) => r.department },
+            { header: 'Mã VT', kind: 'text', getValue: (r: DetailRow) => r.maVt },
+          ],
+          rows: [{ department: 'Khoa Nội', maVt: 'URE019' }],
+        },
+      ],
+    });
+
+    expect(writeXlsxMock).toHaveBeenCalledTimes(1);
+    const [sheetsArg] = writeXlsxMock.mock.calls[0] as unknown as [
+      Array<{ sheet: string; data: unknown[][]; columns: { width: number }[] }>,
+    ];
+    expect(sheetsArg).toHaveLength(2);
+    expect(sheetsArg[0]?.sheet).toBe('TongHop_KhoaPhong');
+    expect(sheetsArg[0]?.data[1]).toEqual([
+      { type: String, value: 'Khoa Nội' },
+      { type: Number, value: 500000, format: '#,##0' },
+    ]);
+    expect(sheetsArg[1]?.sheet).toBe('ChiTiet_MaVT');
+    expect(sheetsArg[1]?.data[1]).toEqual([
+      { type: String, value: 'Khoa Nội' },
+      { type: String, value: 'URE019' },
+    ]);
+    expect(toFileMock).toHaveBeenCalledWith('BaoCaoThang.xlsx');
   });
 });

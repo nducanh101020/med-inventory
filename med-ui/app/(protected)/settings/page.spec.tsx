@@ -843,4 +843,69 @@ describe('/settings dynamic sheet config page', () => {
       },
     ]);
   });
+
+  it('saves custom BC_SU_DUNG_CAC_KHOA_KHO_CHINH link and AA1:AF range under Kho Chính', async () => {
+    const fetchSpy = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      if (url.includes('/settings/sheets') && init?.method === 'PUT') {
+        const body = JSON.parse(String(init.body));
+        return new Response(
+          JSON.stringify({
+            ...defaultSettingsFixture,
+            source: 'kv',
+            updatedAt: '2026-12-26T10:00:00.000Z',
+            sheets: {
+              ...defaultSettingsFixture.sheets,
+              mainWarehouse: {
+                ...defaultSettingsFixture.sheets.mainWarehouse,
+                departmentUsageSpreadsheetId:
+                  '1MQ-z01_0atDbBD-y67lmwyrd7Hq-y8Dve5xVhfK8ons',
+                departmentUsageRange: body.sheets.mainWarehouse.departmentUsageRange,
+              },
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(JSON.stringify(defaultSettingsFixture), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    globalThis.fetch = fetchSpy;
+
+    const user = userEvent.setup();
+    renderSettingsPage();
+
+    await waitFor(() => {
+      expect(screen.getByText('Mặc định hệ thống')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('tab', { name: 'Kho Chính' }));
+    const linkInput = screen.getByLabelText(
+      'Link hoặc ID Google Sheet Tình hình sử dụng khoa phòng',
+    );
+    await user.type(
+      linkInput,
+      'https://docs.google.com/spreadsheets/d/1MQ-z01_0atDbBD-y67lmwyrd7Hq-y8Dve5xVhfK8ons/edit',
+    );
+    const fromCell = screen.getByLabelText('Từ ô BC_SU_DUNG_CAC_KHOA_KHO_CHINH');
+    await user.clear(fromCell);
+    await user.type(fromCell, 'AA2');
+
+    await user.click(screen.getByRole('button', { name: /lưu cấu hình/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Đang dùng cấu hình KV')).toBeInTheDocument();
+    });
+
+    const putCall = fetchSpy.mock.calls.find(
+      ([, init]) => init?.method === 'PUT',
+    );
+    const parsedBody = JSON.parse(String(putCall?.[1]?.body));
+    expect(parsedBody.sheets.mainWarehouse).toMatchObject({
+      departmentUsageSpreadsheetLinkOrId:
+        'https://docs.google.com/spreadsheets/d/1MQ-z01_0atDbBD-y67lmwyrd7Hq-y8Dve5xVhfK8ons/edit',
+      departmentUsageRange: 'BC_SU_DUNG_CAC_KHOA_KHO_CHINH!AA2:AF',
+    });
+  });
 });

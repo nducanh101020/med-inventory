@@ -5,8 +5,10 @@ import useSWR from 'swr';
 import { useAuth } from '@/lib/auth/auth-context';
 import { mainWarehouseService } from '@/services/main-warehouse.service';
 import type {
+  MainDepartmentUsageResponse,
   MainHistoryFilter,
   MainHistoryResponse,
+  MainMonthlyDepartmentReportResponse,
   MainWarehouseResponse,
 } from '@/services/types';
 
@@ -115,5 +117,106 @@ export function useMainHistory(
     isLoading: shouldFetch ? isLoading : false,
     isValidating,
     refreshHistory,
+  };
+}
+
+export function useMainDepartmentUsage(enabled = true) {
+  const { status, sessionId } = useAuth();
+  const shouldFetch =
+    enabled && status === 'authenticated' && Boolean(sessionId);
+
+  const swrKey = useMemo(
+    () =>
+      shouldFetch
+        ? (['main-warehouse/department-usage', sessionId] as const)
+        : null,
+    [shouldFetch, sessionId],
+  );
+
+  const { data, error, isLoading, isValidating, mutate } =
+    useSWR<MainDepartmentUsageResponse>(
+      swrKey,
+      () => mainWarehouseService.getDepartmentUsage(false),
+      {
+        revalidateOnFocus: false,
+        dedupingInterval: 30_000,
+        shouldRetryOnError: false,
+      },
+    );
+
+  const refreshDepartmentUsage = useCallback(async () => {
+    if (!swrKey) {
+      return undefined;
+    }
+    return mutate(() => mainWarehouseService.getDepartmentUsage(true), {
+      revalidate: false,
+    });
+  }, [mutate, swrKey]);
+
+  return {
+    data,
+    error,
+    isLoading: shouldFetch ? isLoading : false,
+    isValidating,
+    refreshDepartmentUsage,
+  };
+}
+
+export function useMainMonthlyDepartmentReport(
+  month?: string,
+  enabled = true,
+) {
+  const { status, sessionId } = useAuth();
+  const shouldFetch =
+    enabled && status === 'authenticated' && Boolean(sessionId);
+  const normalizedMonth = month?.trim() || '';
+
+  const swrKey = useMemo(
+    () =>
+      shouldFetch
+        ? ([
+            'main-warehouse/monthly-department-report',
+            sessionId,
+            normalizedMonth,
+          ] as const)
+        : null,
+    [shouldFetch, sessionId, normalizedMonth],
+  );
+
+  const { data, error, isLoading, isValidating, mutate } =
+    useSWR<MainMonthlyDepartmentReportResponse>(
+      swrKey,
+      () =>
+        mainWarehouseService.getMonthlyDepartmentReport({
+          month: normalizedMonth || undefined,
+          refresh: false,
+        }),
+      {
+        revalidateOnFocus: false,
+        dedupingInterval: 30_000,
+        shouldRetryOnError: false,
+      },
+    );
+
+  const refreshMonthlyReport = useCallback(async () => {
+    if (!swrKey) {
+      return undefined;
+    }
+    return mutate(
+      () =>
+        mainWarehouseService.getMonthlyDepartmentReport({
+          month: normalizedMonth || undefined,
+          refresh: true,
+        }),
+      { revalidate: false },
+    );
+  }, [mutate, swrKey, normalizedMonth]);
+
+  return {
+    data,
+    error,
+    isLoading: shouldFetch ? isLoading : false,
+    isValidating,
+    refreshMonthlyReport,
   };
 }

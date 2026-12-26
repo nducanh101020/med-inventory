@@ -16,6 +16,18 @@ export interface ExportRowsToXlsxOptions<TRow> {
   rows: readonly TRow[];
 }
 
+export interface ExcelSheetDefinition<TRow> {
+  sheetName: string;
+  columns: readonly ExcelColumn<TRow>[];
+  rows: readonly TRow[];
+}
+
+export interface ExportMultiSheetXlsxOptions {
+  fileName: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  sheets: readonly ExcelSheetDefinition<any>[];
+}
+
 function buildExcelCell(
   kind: ExcelColumnKind,
   rawValue: string | number | null | undefined,
@@ -65,15 +77,10 @@ export function buildExportDateStamp(): string {
   return `${y}${m}${d}`;
 }
 
-/** Dynamically load `write-excel-file/browser` on demand and export rows with strict column types. */
-export async function exportRowsToXlsx<TRow>({
-  fileName,
-  sheetName,
-  columns,
-  rows,
-}: ExportRowsToXlsxOptions<TRow>): Promise<void> {
-  const { default: writeXlsxFile } = await import('write-excel-file/browser');
-
+function buildSheetPayload<TRow>(
+  columns: readonly ExcelColumn<TRow>[],
+  rows: readonly TRow[],
+): { data: Row[]; columns: { width: number }[] } {
   const headerRow: Row = columns.map((col) => ({
     value: col.header,
     fontWeight: 'bold',
@@ -99,8 +106,43 @@ export async function exportRowsToXlsx<TRow>({
     ),
   }));
 
-  await writeXlsxFile([headerRow, ...bodyRows], {
+  return {
+    data: [headerRow, ...bodyRows],
+    columns: sheetColumns,
+  };
+}
+
+/** Dynamically load `write-excel-file/browser` on demand and export rows with strict column types. */
+export async function exportRowsToXlsx<TRow>({
+  fileName,
+  sheetName,
+  columns,
+  rows,
+}: ExportRowsToXlsxOptions<TRow>): Promise<void> {
+  const { default: writeXlsxFile } = await import('write-excel-file/browser');
+  const { data, columns: sheetColumns } = buildSheetPayload(columns, rows);
+
+  await writeXlsxFile(data, {
     sheet: sheetName,
     columns: sheetColumns,
   }).toFile(fileName);
+}
+
+/** Export multiple typed sheets into a single `.xlsx` workbook. */
+export async function exportMultiSheetXlsx({
+  fileName,
+  sheets,
+}: ExportMultiSheetXlsxOptions): Promise<void> {
+  const { default: writeXlsxFile } = await import('write-excel-file/browser');
+
+  const workbookSheets = sheets.map((sheet) => {
+    const { data, columns } = buildSheetPayload(sheet.columns, sheet.rows);
+    return {
+      sheet: sheet.sheetName,
+      data,
+      columns,
+    };
+  });
+
+  await writeXlsxFile(workbookSheets).toFile(fileName);
 }

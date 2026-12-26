@@ -6,7 +6,9 @@ import MainWarehousePage from '@/app/(protected)/main-warehouse/page';
 import { AuthProvider } from '@/lib/auth/auth-context';
 import { clearAuthSession, setAuthSession } from '@/lib/auth/token-store';
 import type {
+  MainDepartmentUsageResponse,
   MainHistoryResponse,
+  MainMonthlyDepartmentReportResponse,
   MainWarehouseResponse,
 } from '@/services/types';
 
@@ -150,6 +152,80 @@ function buildHistoryFixture(maVt: string): Extract<MainHistoryResponse, { statu
     },
   };
 }
+
+const deptUsageOkFixture: Extract<MainDepartmentUsageResponse, { status: 'OK' }> =
+  {
+    status: 'OK',
+    items: [
+      {
+        department: 'Khoa Xét nghiệm',
+        supplyValueVnd: 43208000,
+        instrumentValueVnd: 0,
+        chemicalValueVnd: 588415739,
+        totalValueVnd: 631623739,
+      },
+      {
+        department: 'Khoa Gây mê hồi sức',
+        supplyValueVnd: 16493750,
+        instrumentValueVnd: 25310000,
+        chemicalValueVnd: 3200000,
+        totalValueVnd: 45003750,
+      },
+    ],
+    totals: {
+      supplyValueVnd: 59701750,
+      instrumentValueVnd: 25310000,
+      chemicalValueVnd: 591615739,
+      totalValueVnd: 676627489,
+    },
+    meta: {
+      spreadsheetId: 'sheet-retail-id',
+      range: 'BC_SU_DUNG_CAC_KHOA_KHO_CHINH!AA1:AF',
+      cachedAt: '2026-12-26T08:00:00.000Z',
+    },
+  };
+
+const monthlyReportOkFixture: Extract<
+  MainMonthlyDepartmentReportResponse,
+  { status: 'OK' }
+> = {
+  status: 'OK',
+  availableMonths: ['2026-12', '2026-11'],
+  selectedMonth: '2026-11',
+  summaryRows: [
+    {
+      department: 'Khoa Ngoại',
+      distinctItemCount: 2,
+      dispatchCount: 3,
+      totalQty: 15,
+      totalValueVnd: 1500000,
+      sharePercent: 60,
+    },
+    {
+      department: 'Khoa Nội',
+      distinctItemCount: 1,
+      dispatchCount: 1,
+      totalQty: 10,
+      totalValueVnd: 1000000,
+      sharePercent: 40,
+    },
+  ],
+  detailRows: [
+    {
+      department: 'Khoa Ngoại',
+      maVt: 'BỘ 001',
+      itemName: 'Bộ đặt nội khí quản chuẩn',
+      unit: 'Bộ',
+      category: 'Vật tư',
+      totalQty: 15,
+      totalValueVnd: 1500000,
+    },
+  ],
+  meta: {
+    spreadsheetId: 'sheet-main-id',
+    cachedAt: '2026-12-26T08:00:00.000Z',
+  },
+};
 
 function renderMainScreen() {
   return render(
@@ -481,7 +557,20 @@ describe('/main-warehouse Screen 3 end-to-end behavior', () => {
           status: 200,
           headers: { 'Content-Type': 'application/json' },
         }),
-      );
+      )
+      .mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.includes('/main-warehouse/department-usage')) {
+          return new Response(JSON.stringify(deptUsageOkFixture), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        }
+        return new Response(JSON.stringify(monthlyReportOkFixture), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      });
     globalThis.fetch = fetchSpy;
 
     const user = userEvent.setup();
@@ -524,5 +613,103 @@ describe('/main-warehouse Screen 3 end-to-end behavior', () => {
     expect(
       screen.getByRole('link', { name: /mở cấu hình sheet/i }),
     ).toHaveAttribute('href', '/settings');
+  });
+
+  it('replaces expiry chart with BC_SU_DUNG_CAC_KHOA_KHO_CHINH department usage chart and exports 2-sheet monthly department report', async () => {
+    const fetchSpy = vi.fn<typeof fetch>(async (input) => {
+      const url = String(input);
+      if (url.includes('/main-warehouse/department-usage')) {
+        return new Response(JSON.stringify(deptUsageOkFixture), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.includes('/main-warehouse/monthly-department-report')) {
+        return new Response(JSON.stringify(monthlyReportOkFixture), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify(mainOkFixture), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    globalThis.fetch = fetchSpy;
+
+    const user = userEvent.setup();
+    renderMainScreen();
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/Tình hình sử dụng các khoa\/phòng/i),
+      ).toBeInTheDocument();
+    });
+    expect(
+      screen.queryByText(/Phân bổ cảnh báo hạn dùng/i),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText(/676\.627\.489 đ/)).toBeInTheDocument();
+
+    const monthSelect = screen.getByLabelText('Chọn tháng báo cáo khoa phòng');
+    await user.selectOptions(monthSelect, '2026-11');
+
+    await user.click(
+      screen.getByRole('button', { name: /xuất báo cáo tháng/i }),
+    );
+
+    await waitFor(() => {
+      expect(writeXlsxMock).toHaveBeenCalledTimes(1);
+    });
+
+    const [workbookSheets] = writeXlsxMock.mock.calls[0] as unknown as [
+      Array<{ sheet: string; data: unknown[][] }>,
+    ];
+    expect(workbookSheets).toHaveLength(2);
+    expect(workbookSheets[0]?.sheet).toBe('TongHop_KhoaPhong');
+    expect(workbookSheets[0]?.data[1]?.[1]).toEqual({
+      type: String,
+      value: 'Khoa Ngoại',
+    });
+    expect(workbookSheets[1]?.sheet).toBe('ChiTiet_MaVT');
+    expect(workbookSheets[1]?.data[1]?.[2]).toEqual({
+      type: String,
+      value: 'BỘ 001',
+    });
+  });
+
+  it('keeps main warehouse table usable when BC_SU_DUNG_CAC_KHOA_KHO_CHINH returns PERMISSION_DENIED', async () => {
+    globalThis.fetch = vi.fn<typeof fetch>(async (input) => {
+      const url = String(input);
+      if (url.includes('/main-warehouse/department-usage')) {
+        return new Response(
+          JSON.stringify({
+            status: 'PERMISSION_DENIED',
+            spreadsheetId: 'sheet-retail-locked',
+            screen: 'main-warehouse',
+            message: 'Thiếu quyền truy cập BC_SU_DUNG_CAC_KHOA_KHO_CHINH.',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (url.includes('/main-warehouse/monthly-department-report')) {
+        return new Response(JSON.stringify(monthlyReportOkFixture), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify(mainOkFixture), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+
+    renderMainScreen();
+
+    await waitFor(() => {
+      expect(screen.getByText('Bộ đặt nội khí quản chuẩn')).toBeInTheDocument();
+    });
+    expect(
+      screen.getByText(/Thiếu quyền truy cập BC_SU_DUNG_CAC_KHOA_KHO_CHINH/i),
+    ).toBeInTheDocument();
   });
 });

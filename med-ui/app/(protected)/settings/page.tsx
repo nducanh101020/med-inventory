@@ -66,6 +66,7 @@ interface RangeRowProps {
   toLabel: string;
   value: RangeFieldParts;
   hasSpreadsheet?: boolean;
+  anyStartColumn?: boolean;
   onChange: (next: RangeFieldParts) => void;
 }
 
@@ -77,6 +78,7 @@ function RangeFieldRow({
   toLabel,
   value,
   hasSpreadsheet = true,
+  anyStartColumn = false,
   onChange,
 }: RangeRowProps) {
   const baseId = useId();
@@ -85,6 +87,7 @@ function RangeFieldRow({
   const toId = `${baseId}-to`;
   const inlineError = getRangeValidationError(validationLabel, value, {
     allowEmptyWhenUnconfigured: !hasSpreadsheet,
+    anyStartColumn,
   });
 
   return (
@@ -467,6 +470,42 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
                   setForm((prev) => ({ ...prev, mainCatalog }))
                 }
               />
+              <div className="space-y-3 rounded-lg border border-dashed border-border p-3">
+                <div>
+                  <Label
+                    htmlFor="main-dept-usage-url"
+                    className="mb-1.5 block text-xs text-muted-foreground"
+                  >
+                    Link hoặc ID Google Sheet Tình hình sử dụng khoa/phòng (để trống sẽ lấy theo file Kho Lẻ)
+                  </Label>
+                  <Input
+                    id="main-dept-usage-url"
+                    aria-label="Link hoặc ID Google Sheet Tình hình sử dụng khoa phòng"
+                    value={form.mainDeptUsageUrl}
+                    placeholder="Để trống để dùng chung file Kho Lẻ hoặc dán link Google Sheets..."
+                    onChange={(event) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        mainDeptUsageUrl: event.target.value,
+                      }))
+                    }
+                    className="font-mono text-xs"
+                  />
+                </div>
+                <RangeFieldRow
+                  title="Bảng sử dụng các khoa (BC_SU_DUNG_CAC_KHOA_KHO_CHINH)"
+                  validationLabel="Kho Chính (BC_SU_DUNG_CAC_KHOA_KHO_CHINH)"
+                  tabLabel="Tên tab BC_SU_DUNG_CAC_KHOA_KHO_CHINH"
+                  fromLabel="Từ ô BC_SU_DUNG_CAC_KHOA_KHO_CHINH"
+                  toLabel="Đến ô BC_SU_DUNG_CAC_KHOA_KHO_CHINH"
+                  value={form.mainDeptUsageRange}
+                  hasSpreadsheet={false}
+                  anyStartColumn
+                  onChange={(mainDeptUsageRange) =>
+                    setForm((prev) => ({ ...prev, mainDeptUsageRange }))
+                  }
+                />
+              </div>
             </TabsContent>
 
             <TabsContent value="tenders" className="mt-4 space-y-4">

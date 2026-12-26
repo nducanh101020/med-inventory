@@ -41,6 +41,8 @@ export interface SettingsFormState {
   mainInbound: RangeFieldParts;
   mainOutbound: RangeFieldParts;
   mainCatalog: RangeFieldParts;
+  mainDeptUsageUrl: string;
+  mainDeptUsageRange: RangeFieldParts;
   tendersUrl: string;
   tendersContracts: RangeFieldParts;
   tendersItems: RangeFieldParts;
@@ -51,6 +53,7 @@ export interface SettingsFormState {
 }
 
 const FROM_CELL_PATTERN = /^A[1-9]\d*$/i;
+const ANY_FROM_CELL_PATTERN = /^[A-Z]{1,3}[1-9]\d*$/i;
 const TO_CELL_PATTERN = /^[A-Z]{1,3}(?:[1-9]\d*)?$/i;
 const SLUG_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 
@@ -59,6 +62,7 @@ const SLUG_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
  * Dùng khi cấu hình đã lưu chưa có ô range này (tương thích ngược).
  */
 const DEFAULT_MAIN_CATALOG_RANGE = 'DM_VatTu!A1:K';
+const DEFAULT_MAIN_DEPT_USAGE_RANGE = 'BC_SU_DUNG_CAC_KHOA_KHO_CHINH!AA1:AF';
 const DEFAULT_CUSTOM_VTTH_ITEMS_RANGE = 'Ban nhap thong tin VTTH!A1:AA';
 
 const DEFAULT_MODULE_RANGES = {
@@ -146,17 +150,23 @@ export function splitA1Range(range: string): RangeFieldParts {
 export function joinAndValidateA1Range(
   label: string,
   parts: RangeFieldParts,
-  options?: { defaultRange?: string },
+  options?: { defaultRange?: string; anyStartColumn?: boolean },
 ): { ok: true; value: string } | { ok: false; error: string } {
   const tab = unquoteTabName(parts.tab);
   const fromCell = parts.fromCell.trim().toUpperCase();
   const toCell = parts.toCell.trim().toUpperCase();
+  const fromPattern = options?.anyStartColumn
+    ? ANY_FROM_CELL_PATTERN
+    : FROM_CELL_PATTERN;
+  const fromErrorMessage = options?.anyStartColumn
+    ? `${label}: Ô bắt đầu không hợp lệ (ví dụ AA1 hoặc A1).`
+    : `${label}: Ô bắt đầu phải bắt đầu ở cột A (ví dụ A1 hoặc A3).`;
 
   if (options?.defaultRange && (!tab || !fromCell || !toCell)) {
-    if (fromCell && !FROM_CELL_PATTERN.test(fromCell)) {
+    if (fromCell && !fromPattern.test(fromCell)) {
       return {
         ok: false,
-        error: `${label}: Ô bắt đầu phải bắt đầu ở cột A (ví dụ A1 hoặc A3).`,
+        error: fromErrorMessage,
       };
     }
     if (toCell && !TO_CELL_PATTERN.test(toCell)) {
@@ -171,10 +181,10 @@ export function joinAndValidateA1Range(
   if (!tab) {
     return { ok: false, error: `${label}: Tên tab không được để trống.` };
   }
-  if (!FROM_CELL_PATTERN.test(fromCell)) {
+  if (!fromPattern.test(fromCell)) {
     return {
       ok: false,
-      error: `${label}: Ô bắt đầu phải bắt đầu ở cột A (ví dụ A1 hoặc A3).`,
+      error: fromErrorMessage,
     };
   }
   if (!TO_CELL_PATTERN.test(toCell)) {
@@ -190,14 +200,17 @@ export function joinAndValidateA1Range(
 export function getRangeValidationError(
   label: string,
   parts: RangeFieldParts,
-  options?: { allowEmptyWhenUnconfigured?: boolean },
+  options?: { allowEmptyWhenUnconfigured?: boolean; anyStartColumn?: boolean },
 ): string | null {
   const result = joinAndValidateA1Range(
     label,
     parts,
     options?.allowEmptyWhenUnconfigured
-      ? { defaultRange: 'A1:Z' }
-      : undefined,
+      ? {
+          defaultRange: 'A1:Z',
+          anyStartColumn: options.anyStartColumn,
+        }
+      : { anyStartColumn: options?.anyStartColumn },
   );
   return result.ok ? null : result.error;
 }
@@ -219,6 +232,14 @@ export function buildFormStateFromResponse(
     mainOutbound: splitA1Range(data.sheets.mainWarehouse.outboundRange),
     mainCatalog: splitA1Range(
       data.sheets.mainWarehouse.catalogRange ?? DEFAULT_MAIN_CATALOG_RANGE,
+    ),
+    mainDeptUsageUrl:
+      data.sheets.mainWarehouse.departmentUsageUrl ||
+      data.sheets.mainWarehouse.departmentUsageSpreadsheetId ||
+      '',
+    mainDeptUsageRange: splitA1Range(
+      data.sheets.mainWarehouse.departmentUsageRange ??
+        DEFAULT_MAIN_DEPT_USAGE_RANGE,
     ),
     tendersUrl: data.sheets.tenders.url || data.sheets.tenders.spreadsheetId,
     tendersContracts: splitA1Range(data.sheets.tenders.contractsRange),
@@ -320,6 +341,22 @@ export function buildUpdatePayloadFromForm(
     normalized[key] = res.value;
   }
 
+  const deptUsageUrl = form.mainDeptUsageUrl.trim();
+  const deptUsageRes = joinAndValidateA1Range(
+    'Kho Chính (BC_SU_DUNG_CAC_KHOA_KHO_CHINH)',
+    form.mainDeptUsageRange,
+    {
+      defaultRange: DEFAULT_MAIN_DEPT_USAGE_RANGE,
+      anyStartColumn: true,
+    },
+  );
+  if (!deptUsageRes.ok) {
+    return { ok: false, error: deptUsageRes.error, tab: 'main' };
+  }
+  const hasCustomDeptUsage =
+    Boolean(deptUsageUrl) ||
+    deptUsageRes.value !== DEFAULT_MAIN_DEPT_USAGE_RANGE;
+
   const tenderSourcesPayload: UpdateTenderSourcePayload[] = [];
   const seenSourceIds = new Set<string>();
   for (let i = 0; i < form.tenderSources.length; i += 1) {
@@ -402,6 +439,14 @@ export function buildUpdatePayloadFromForm(
           inboundRange: normalized.mainInbound,
           outboundRange: normalized.mainOutbound,
           catalogRange: normalized.mainCatalog,
+          ...(hasCustomDeptUsage
+            ? {
+                ...(deptUsageUrl
+                  ? { departmentUsageSpreadsheetLinkOrId: deptUsageUrl }
+                  : {}),
+                departmentUsageRange: deptUsageRes.value,
+              }
+            : {}),
         },
         tenders: {
           spreadsheetLinkOrId: form.tendersUrl.trim(),

@@ -28,12 +28,18 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useMainWarehouse } from '@/hooks/use-main-warehouse';
+import {
+  useMainDepartmentUsage,
+  useMainMonthlyDepartmentReport,
+  useMainWarehouse,
+} from '@/hooks/use-main-warehouse';
 import {
   buildExportDateStamp,
+  exportMultiSheetXlsx,
   exportRowsToXlsx,
 } from '@/lib/excel/export-xlsx';
 import { formatVnCurrency, formatVnNumber } from '@/lib/formatters/vn-format';
+import { mainWarehouseService } from '@/services/main-warehouse.service';
 import type {
   ExpiryAlertStatus,
   MainStockStatus,
@@ -45,6 +51,8 @@ import {
   getMainSearchableText,
   MAIN_WAREHOUSE_EXCEL_COLUMNS,
   type MainSortOption,
+  MONTHLY_DEPT_DETAIL_EXCEL_COLUMNS,
+  MONTHLY_DEPT_SUMMARY_EXCEL_COLUMNS,
   sortMainItems,
   STOCK_STATUS_META,
 } from './main-warehouse-config';
@@ -64,6 +72,16 @@ const MAIN_LOADING_SKELETON = (
 export default function MainWarehousePage() {
   const { data, error, isLoading, isValidating, refreshMainWarehouse } =
     useMainWarehouse();
+  const isMainOk = data?.status === 'OK';
+  const {
+    data: departmentUsage,
+    isLoading: departmentUsageLoading,
+    refreshDepartmentUsage,
+  } = useMainDepartmentUsage(isMainOk);
+
+  const [selectedReportMonth, setSelectedReportMonth] = useState('');
+  const { data: monthlyReport, refreshMonthlyReport } =
+    useMainMonthlyDepartmentReport(selectedReportMonth || undefined, isMainOk);
 
   const [searchValue, setSearchValue] = useState('');
   const [selectedExpiry, setSelectedExpiry] = useState<
@@ -78,6 +96,7 @@ export default function MainWarehousePage() {
     null,
   );
   const [isExporting, setIsExporting] = useState(false);
+  const [isExportingMonthly, setIsExportingMonthly] = useState(false);
 
   const columns = useMemo(
     () => createMainWarehouseColumns((item) => setSelectedItem(item)),
@@ -184,6 +203,22 @@ export default function MainWarehousePage() {
     setSearchValue('');
   };
 
+  const availableReportMonths =
+    monthlyReport?.status === 'OK' && Array.isArray(monthlyReport.availableMonths)
+      ? monthlyReport.availableMonths
+      : [];
+  const effectiveReportMonth =
+    selectedReportMonth ||
+    (monthlyReport?.status === 'OK' ? (monthlyReport.selectedMonth ?? '') : '');
+
+  const handleRefreshAll = () => {
+    void Promise.all([
+      refreshMainWarehouse(),
+      refreshDepartmentUsage(),
+      refreshMonthlyReport(),
+    ]);
+  };
+
   const handleExportMain = async (rowsToExport: MainWarehouseItem[]) => {
     setIsExporting(true);
     try {
@@ -199,6 +234,58 @@ export default function MainWarehousePage() {
       );
     } finally {
       setIsExporting(false);
+    }
+  };
+
+  const handleExportMonthlyReport = async () => {
+    setIsExportingMonthly(true);
+    try {
+      const report =
+        monthlyReport?.status === 'OK' &&
+        Array.isArray(monthlyReport.summaryRows) &&
+        (!effectiveReportMonth || monthlyReport.selectedMonth === effectiveReportMonth)
+          ? monthlyReport
+          : await mainWarehouseService.getMonthlyDepartmentReport({
+              month: effectiveReportMonth || undefined,
+            });
+
+      if (report.status !== 'OK') {
+        toast.error(report.message);
+        return;
+      }
+
+      if (report.summaryRows.length === 0) {
+        toast.error('Không có dữ liệu xuất khoa/phòng trong tháng đã chọn.');
+        return;
+      }
+
+      const monthSlug = (report.selectedMonth || buildExportDateStamp()).replace(
+        '-',
+        '',
+      );
+      await exportMultiSheetXlsx({
+        fileName: `KhoChinh_BaoCaoThang_KhoaPhong_${monthSlug}.xlsx`,
+        sheets: [
+          {
+            sheetName: 'TongHop_KhoaPhong',
+            columns: MONTHLY_DEPT_SUMMARY_EXCEL_COLUMNS,
+            rows: report.summaryRows,
+          },
+          {
+            sheetName: 'ChiTiet_MaVT',
+            columns: MONTHLY_DEPT_DETAIL_EXCEL_COLUMNS,
+            rows: report.detailRows,
+          },
+        ],
+      });
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : 'Xuất báo cáo tháng sử dụng khoa/phòng thất bại.',
+      );
+    } finally {
+      setIsExportingMonthly(false);
     }
   };
 
@@ -219,7 +306,7 @@ export default function MainWarehousePage() {
           type="button"
           variant="outline"
           disabled={isValidating}
-          onClick={() => void refreshMainWarehouse()}
+          onClick={handleRefreshAll}
         >
           <RefreshCwIcon className={isValidating ? 'animate-spin' : undefined} />
           Làm mới dữ liệu
@@ -290,7 +377,13 @@ export default function MainWarehousePage() {
         />
       </div>
 
-      <MainWarehouseCharts items={data.items} kpis={data.kpis} />
+      <MainWarehouseCharts
+        items={data.items}
+        kpis={data.kpis}
+        departmentUsage={departmentUsage}
+        departmentUsageLoading={departmentUsageLoading}
+        onRetryDepartmentUsage={() => void refreshDepartmentUsage()}
+      />
 
       <InventoryDataTable
         data={filteredItems}
@@ -301,15 +394,44 @@ export default function MainWarehousePage() {
         searchPlaceholder="Tìm theo Mã VT, Tên dùng chung, Tên thương mại..., Loại vật tư..."
         getSearchableText={getMainSearchableText}
         renderExportActions={(visibleFilteredRows) => (
-          <Button
-            type="button"
-            size="sm"
-            disabled={isExporting || visibleFilteredRows.length === 0}
-            onClick={() => void handleExportMain(visibleFilteredRows)}
-          >
-            <DownloadIcon />
-            Xuất Excel Kho Chính
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {availableReportMonths.length > 0 ? (
+              <select
+                aria-label="Chọn tháng báo cáo khoa phòng"
+                value={effectiveReportMonth}
+                onChange={(event) => setSelectedReportMonth(event.target.value)}
+                className={SELECT_CONTROL_CLASS}
+              >
+                {availableReportMonths.map((month) => {
+                  const [year, mm] = month.split('-');
+                  return (
+                    <option key={month} value={month}>
+                      Tháng {mm}/{year}
+                    </option>
+                  );
+                })}
+              </select>
+            ) : null}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={isExportingMonthly || availableReportMonths.length === 0}
+              onClick={() => void handleExportMonthlyReport()}
+            >
+              <DownloadIcon />
+              Xuất báo cáo tháng
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={isExporting || visibleFilteredRows.length === 0}
+              onClick={() => void handleExportMain(visibleFilteredRows)}
+            >
+              <DownloadIcon />
+              Xuất Excel Kho Chính
+            </Button>
+          </div>
         )}
         toolbarSlot={
           <>
