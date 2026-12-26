@@ -153,3 +153,74 @@ export type MainHistoryResponse =
       screen: 'main-warehouse';
       message: string;
     };
+
+export interface MainDepartmentUsageItem {
+  department: string;
+  supplyValueVnd: number;
+  instrumentValueVnd: number;
+  chemicalValueVnd: number;
+  totalValueVnd: number;
+}
+
+export interface MainDepartmentUsageTotals {
+  supplyValueVnd: number;
+  instrumentValueVnd: number;
+  chemicalValueVnd: number;
+  totalValueVnd: number;
+}
+
+export type MainDepartmentUsageResponse =
+  | {
+      status: 'OK';
+      items: MainDepartmentUsageItem[];
+      totals: MainDepartmentUsageTotals;
+      meta: {
+        spreadsheetId: string;
+        range: string;
+        cachedAt: string;
+      };
+    }
+  | {
+      status: 'PERMISSION_DENIED' | 'NOT_CONFIGURED' | 'ERROR';
+      spreadsheetId: string;
+      screen: 'main-warehouse';
+      message: string;
+    };
+
+export interface MainMonthlyDepartmentSummaryRow {
+  department: string;
+  distinctItemCount: number;
+  dispatchCount: number;
+  totalQty: number;
+  totalValueVnd: number;
+  sharePercent: number;
+}
+
+export interface MainMonthlyDepartmentDetailRow {
+  department: string;
+  maVt: string;
+  itemName: string;
+  unit: string;
+  category: string;
+  totalQty: number;
+  totalValueVnd: number;
+}
+
+export type MainMonthlyDepartmentReportResponse =
+  | {
+      status: 'OK';
+      availableMonths: string[];
+      selectedMonth: string;
+      summaryRows: MainMonthlyDepartmentSummaryRow[];
+      detailRows: MainMonthlyDepartmentDetailRow[];
+      meta: {
+        spreadsheetId: string;
+        cachedAt: string;
+      };
+    }
+  | {
+      status: 'PERMISSION_DENIED' | 'NOT_CONFIGURED';
+      spreadsheetId: string;
+      screen: 'main-warehouse';
+      message: string;
+    };

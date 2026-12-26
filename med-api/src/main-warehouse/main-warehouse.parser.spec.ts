@@ -1,7 +1,9 @@
 import {
   buildMainHistory,
+  buildMainMonthlyDepartmentReport,
   buildMainWarehouseDataset,
   parseMainCatalog,
+  parseMainDepartmentUsage,
 } from './main-warehouse.parser';
 
 const SAMPLE_TONG_HOP: string[][] = [
@@ -627,5 +629,118 @@ describe('main-warehouse dataset category enrichment', () => {
 
     expect(dataset.items).toHaveLength(5);
     expect(dataset.items.every((item) => item.category === '')).toBe(true);
+  });
+
+  it('parses BC_SU_DUNG_CAC_KHOA_KHO_CHINH AA1:AF rows, computes missing row totals, and excludes Tổng cộng', () => {
+    const grid: string[][] = [
+      [
+        'II. TỔNG HỢP THEO KHOA PHÒNG - VẬT TƯ - HÓA CHẤT STT',
+        'Khoa phòng',
+        'Giá trị sử dụng vật tư',
+        'Giá trị sử dụng y dụng cụ',
+        'Giá trị sử dụng hóa chất',
+        'Tổng cộng',
+      ],
+      ['1', 'Khoa Khám bệnh', '10.507.000', '0', '350.000', ''],
+      ['2', 'Khoa Xét nghiệm', '43.208.000', '0', '588.415.739', ''],
+      ['3', 'Khoa Gây mê hồi sức', '16.493.750', '25.310.000', '3.200.000', ''],
+      ['4', 'Khoa Phục hồi chức năng', '0', '0', '0', ''],
+      ['', 'Tổng cộng', '70.208.750', '25.310.000', '591.965.739', '687.484.489'],
+    ];
+
+    const result = parseMainDepartmentUsage(grid);
+
+    expect(result.items).toHaveLength(4);
+    expect(result.items[0]).toEqual({
+      department: 'Khoa Xét nghiệm',
+      supplyValueVnd: 43208000,
+      instrumentValueVnd: 0,
+      chemicalValueVnd: 588415739,
+      totalValueVnd: 631623739,
+    });
+    expect(result.items[1]).toEqual({
+      department: 'Khoa Gây mê hồi sức',
+      supplyValueVnd: 16493750,
+      instrumentValueVnd: 25310000,
+      chemicalValueVnd: 3200000,
+      totalValueVnd: 45003750,
+    });
+    expect(result.totals).toEqual({
+      supplyValueVnd: 70208750,
+      instrumentValueVnd: 25310000,
+      chemicalValueVnd: 591965739,
+      totalValueVnd: 687484489,
+    });
+  });
+
+  it('builds 2-sheet monthly department report from XuatKho, excluding Kho lẻ transfers and enriching category from catalog', () => {
+    const xuatKhoGrid: string[][] = [
+      [
+        'STT',
+        'Ngày sử dụng',
+        'Số phiếu',
+        'ID VT',
+        'Tên vật tư / hóa chất',
+        'Loại vật tư',
+        'Khoa phòng',
+        'Đơn vị tính',
+        'Số lượng sử dụng',
+        'Đơn giá',
+        'Giá trị sử dụng',
+        'Ghi chú',
+      ],
+      ['1', '05/11/2026', 'PX-01', 'URE019', 'Dây JJ', '', 'Khoa Ngoại', 'Cái', '2', '100.000', '200.000', ''],
+      ['2', '12/11/2026', 'PX-02', 'ure019', 'Dây JJ', '', 'Khoa Ngoại', 'Cái', '3', '100.000', '300.000', ''],
+      ['3', '15/11/2026', 'PX-03', 'BỘ 001', 'Canuy', 'Vật tư', 'Khoa Nội', 'Bộ', '5', '100.000', '500.000', ''],
+      ['4', '18/11/2026', 'PX-04', 'BỘ 001', 'Canuy', 'Vật tư', 'Kho lẻ tây y', 'Bộ', '10', '100.000', '1.000.000', ''],
+      ['5', '02/12/2026', 'PX-05', 'BAN057', 'Cồn', 'Hóa chất', 'Khoa Sản', 'Chai', '4', '50.000', '200.000', ''],
+    ];
+
+    const { catalog } = parseMainCatalog(
+      buildCatalogGrid(['Mã VT', 'Loại vật tư'], [['URE019', 'Hóa chất']]),
+    );
+
+    const report = buildMainMonthlyDepartmentReport(xuatKhoGrid, catalog, '2026-11');
+
+    expect(report.availableMonths).toEqual(['2026-12', '2026-11']);
+    expect(report.selectedMonth).toBe('2026-11');
+    expect(report.summaryRows).toEqual([
+      {
+        department: 'Khoa Ngoại',
+        distinctItemCount: 1,
+        dispatchCount: 2,
+        totalQty: 5,
+        totalValueVnd: 500000,
+        sharePercent: 50,
+      },
+      {
+        department: 'Khoa Nội',
+        distinctItemCount: 1,
+        dispatchCount: 1,
+        totalQty: 5,
+        totalValueVnd: 500000,
+        sharePercent: 50,
+      },
+    ]);
+    expect(report.detailRows).toEqual([
+      {
+        department: 'Khoa Ngoại',
+        maVt: 'URE019',
+        itemName: 'Dây JJ',
+        unit: 'Cái',
+        category: 'Hóa chất',
+        totalQty: 5,
+        totalValueVnd: 500000,
+      },
+      {
+        department: 'Khoa Nội',
+        maVt: 'BỘ 001',
+        itemName: 'Canuy',
+        unit: 'Bộ',
+        category: 'Vật tư',
+        totalQty: 5,
+        totalValueVnd: 500000,
+      },
+    ]);
   });
 });

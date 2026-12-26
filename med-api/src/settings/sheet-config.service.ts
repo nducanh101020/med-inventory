@@ -11,6 +11,7 @@ import {
   DEFAULT_LOW_STOCK_THRESHOLD,
   getTodayVnIsoDate,
   MAIN_CATALOG_RANGE,
+  MAIN_DEPT_USAGE_RANGE,
   MAIN_INBOUND_RANGE,
   MAIN_OUTBOUND_RANGE,
   MAIN_SUMMARY_RANGE,
@@ -76,6 +77,18 @@ export class SheetConfigService {
           inboundRange: input.sheets.mainWarehouse.inboundRange,
           outboundRange: input.sheets.mainWarehouse.outboundRange,
           catalogRange: input.sheets.mainWarehouse.catalogRange,
+          ...(input.sheets.mainWarehouse.departmentUsageSpreadsheetLinkOrId
+            ? {
+                departmentUsageSpreadsheetId:
+                  input.sheets.mainWarehouse.departmentUsageSpreadsheetLinkOrId,
+              }
+            : {}),
+          ...(input.sheets.mainWarehouse.departmentUsageRange
+            ? {
+                departmentUsageRange:
+                  input.sheets.mainWarehouse.departmentUsageRange,
+              }
+            : {}),
         },
         tenders: {
           spreadsheetId: input.sheets.tenders.spreadsheetLinkOrId,
@@ -146,6 +159,9 @@ export class SheetConfigService {
       stored?.sheets.chemicalTenders?.spreadsheetId ??
       appCfg.spreadsheets.chemicalTendersId;
 
+    const mainDeptUsageId =
+      stored?.sheets.mainWarehouse.departmentUsageSpreadsheetId || retailId;
+
     return {
       source: stored ? 'kv' : 'env-default',
       updatedAt: stored?.updatedAt ?? null,
@@ -173,6 +189,11 @@ export class SheetConfigService {
             stored?.sheets.mainWarehouse.outboundRange || MAIN_OUTBOUND_RANGE,
           catalogRange:
             stored?.sheets.mainWarehouse.catalogRange || MAIN_CATALOG_RANGE,
+          departmentUsageSpreadsheetId: mainDeptUsageId,
+          departmentUsageUrl: buildSpreadsheetUrl(mainDeptUsageId),
+          departmentUsageRange:
+            stored?.sheets.mainWarehouse.departmentUsageRange ||
+            MAIN_DEPT_USAGE_RANGE,
         },
         tenders: {
           spreadsheetId: tendersId,
@@ -193,7 +214,10 @@ export class SheetConfigService {
         },
         tenderSources: (stored?.sheets.tenderSources ?? []).map((src) => {
           const defaults = getTenderSourceDefaultRanges(src.formatPreset);
-          return {
+          const mainDeptUsageId =
+      stored?.sheets.mainWarehouse.departmentUsageSpreadsheetId || retailId;
+
+    return {
             id: src.id,
             name: src.name,
             formatPreset: src.formatPreset,

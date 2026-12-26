@@ -12,6 +12,7 @@ export const MAIN_SUMMARY_RANGE = 'TongHop!A1:K';
 export const MAIN_INBOUND_RANGE = 'NhapKho!A1:L';
 export const MAIN_OUTBOUND_RANGE = 'XuatKho!A1:L';
 export const MAIN_CATALOG_RANGE = 'DM_VatTu!A1:K';
+export const MAIN_DEPT_USAGE_RANGE = 'BC_SU_DUNG_CAC_KHOA_KHO_CHINH!AA1:AF';
 
 export const DEFAULT_LOW_STOCK_THRESHOLD = 10;
 export const CRITICAL_EXPIRY_DAYS = 90;

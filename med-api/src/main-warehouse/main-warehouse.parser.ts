@@ -16,9 +16,13 @@ import type {
   MainCatalogMap,
   MainCatalogParseResult,
   MainDateRange,
+  MainDepartmentUsageItem,
+  MainDepartmentUsageTotals,
   MainHistoryFilter,
   MainHistoryTotals,
   MainInboundReceipt,
+  MainMonthlyDepartmentDetailRow,
+  MainMonthlyDepartmentSummaryRow,
   MainOutboundDispatch,
   MainStockStatus,
   MainWarehouseItem,
@@ -530,5 +534,247 @@ export function buildMainHistory(
     inboundReceipts,
     outboundDispatches,
     totals,
+  };
+}
+
+function isInternalRetailTransfer(department: string): boolean {
+  const folded = trimText(department)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  return /^kho\s*le\b/.test(folded);
+}
+
+/**
+ * Parse bảng tổng hợp tình hình sử dụng các khoa/phòng từ vùng `AA1:AF` của
+ * sheet `BC_SU_DUNG_CAC_KHOA_KHO_CHINH`. Ô `Tổng cộng` bị trống ở các dòng
+ * khoa sẽ được cộng trực tiếp từ 3 nhóm Vật tư + Y dụng cụ + Hóa chất.
+ */
+export function parseMainDepartmentUsage(grid: string[][]): {
+  items: MainDepartmentUsageItem[];
+  totals: MainDepartmentUsageTotals;
+} {
+  if (grid.length === 0) {
+    return {
+      items: [],
+      totals: {
+        supplyValueVnd: 0,
+        instrumentValueVnd: 0,
+        chemicalValueVnd: 0,
+        totalValueVnd: 0,
+      },
+    };
+  }
+
+  let headerRowIndex = -1;
+  const scanLimit = Math.min(grid.length, 6);
+  for (let i = 0; i < scanLimit; i += 1) {
+    const row = grid[i] ?? [];
+    if (row.some((cell) => /khoa\s*phòng/i.test(trimText(cell)))) {
+      headerRowIndex = i;
+      break;
+    }
+  }
+
+  const headers = headerRowIndex >= 0 ? (grid[headerRowIndex] ?? []) : [];
+  const col = {
+    department: resolveHeaderIndex(headers, 'Khoa phòng', 1),
+    supply: resolveHeaderIndex(headers, 'Giá trị sử dụng vật tư', 2),
+    instrument: resolveHeaderIndex(headers, 'Giá trị sử dụng y dụng cụ', 3),
+    chemical: resolveHeaderIndex(headers, 'Giá trị sử dụng hóa chất', 4),
+    total: resolveHeaderIndex(headers, 'Tổng cộng', 5),
+  };
+
+  const items: MainDepartmentUsageItem[] = [];
+  let sheetTotals: MainDepartmentUsageTotals | null = null;
+
+  for (let i = headerRowIndex + 1; i < grid.length; i += 1) {
+    const row = grid[i] ?? [];
+    const department = trimText(row[col.department]);
+    if (!department) {
+      continue;
+    }
+
+    const supplyValueVnd = Math.round(parseVnNumber(row[col.supply]) ?? 0);
+    const instrumentValueVnd = Math.round(
+      parseVnNumber(row[col.instrument]) ?? 0,
+    );
+    const chemicalValueVnd = Math.round(
+      parseVnNumber(row[col.chemical]) ?? 0,
+    );
+    const rawTotal = parseVnNumber(row[col.total]);
+    const totalValueVnd =
+      rawTotal !== null
+        ? Math.round(rawTotal)
+        : supplyValueVnd + instrumentValueVnd + chemicalValueVnd;
+
+    if (/^tổng\s*cộng$/i.test(department)) {
+      sheetTotals = {
+        supplyValueVnd,
+        instrumentValueVnd,
+        chemicalValueVnd,
+        totalValueVnd,
+      };
+      continue;
+    }
+
+    items.push({
+      department,
+      supplyValueVnd,
+      instrumentValueVnd,
+      chemicalValueVnd,
+      totalValueVnd,
+    });
+  }
+
+  items.sort((a, b) => b.totalValueVnd - a.totalValueVnd);
+
+  const totals =
+    sheetTotals ??
+    items.reduce<MainDepartmentUsageTotals>(
+      (acc, entry) => ({
+        supplyValueVnd: acc.supplyValueVnd + entry.supplyValueVnd,
+        instrumentValueVnd: acc.instrumentValueVnd + entry.instrumentValueVnd,
+        chemicalValueVnd: acc.chemicalValueVnd + entry.chemicalValueVnd,
+        totalValueVnd: acc.totalValueVnd + entry.totalValueVnd,
+      }),
+      {
+        supplyValueVnd: 0,
+        instrumentValueVnd: 0,
+        chemicalValueVnd: 0,
+        totalValueVnd: 0,
+      },
+    );
+
+  return { items, totals };
+}
+
+/**
+ * Tổng hợp báo cáo sử dụng các khoa/phòng theo tháng (`YYYY-MM`) từ `XuatKho`
+ * cho 2 sheet Excel: Sheet 1 (tổng hợp khoa/phòng) và Sheet 2 (chi tiết mã VT
+ * theo từng khoa/phòng), loại trừ các dòng luân chuyển nội bộ sang `Kho lẻ*`.
+ */
+export function buildMainMonthlyDepartmentReport(
+  xuatKhoGrid: string[][],
+  catalog?: MainCatalogMap,
+  requestedMonth?: string,
+): {
+  availableMonths: string[];
+  selectedMonth: string;
+  summaryRows: MainMonthlyDepartmentSummaryRow[];
+  detailRows: MainMonthlyDepartmentDetailRow[];
+} {
+  const rows = parseXuatKhoRows(xuatKhoGrid).filter(
+    (entry) =>
+      entry.date &&
+      entry.department &&
+      !isInternalRetailTransfer(entry.department),
+  );
+
+  const availableMonths = Array.from(
+    new Set(rows.map((entry) => entry.date!.slice(0, 7))),
+  ).sort((a, b) => b.localeCompare(a));
+
+  const selectedMonth = requestedMonth || availableMonths[0] || '';
+  if (!selectedMonth) {
+    return {
+      availableMonths,
+      selectedMonth: '',
+      summaryRows: [],
+      detailRows: [],
+    };
+  }
+
+  const monthRows = rows.filter(
+    (entry) => entry.date!.slice(0, 7) === selectedMonth,
+  );
+
+  const deptAcc = new Map<
+    string,
+    {
+      department: string;
+      distinctCodes: Set<string>;
+      dispatchCount: number;
+      totalQty: number;
+      totalValueVnd: number;
+    }
+  >();
+  const detailAcc = new Map<string, MainMonthlyDepartmentDetailRow>();
+
+  let grandTotalValueVnd = 0;
+
+  for (const entry of monthRows) {
+    const qty = entry.quantity ?? 0;
+    const value = Math.round(entry.totalValueVnd ?? 0);
+    const codeKey = normalizeCodeKey(entry.maVt);
+    const deptKey = entry.department.toLowerCase();
+
+    grandTotalValueVnd += value;
+
+    const deptGroup = deptAcc.get(deptKey) ?? {
+      department: entry.department,
+      distinctCodes: new Set<string>(),
+      dispatchCount: 0,
+      totalQty: 0,
+      totalValueVnd: 0,
+    };
+    deptGroup.distinctCodes.add(codeKey);
+    deptGroup.dispatchCount += 1;
+    deptGroup.totalQty += qty;
+    deptGroup.totalValueVnd += value;
+    deptAcc.set(deptKey, deptGroup);
+
+    const detailKey = `${deptKey}::${codeKey}`;
+    const resolvedCategory =
+      entry.category || catalog?.get(codeKey) || '';
+    const detail = detailAcc.get(detailKey);
+    if (detail) {
+      detail.totalQty += qty;
+      detail.totalValueVnd += value;
+      if (!detail.category && resolvedCategory) {
+        detail.category = resolvedCategory;
+      }
+    } else {
+      detailAcc.set(detailKey, {
+        department: entry.department,
+        maVt: entry.maVt,
+        itemName: entry.itemName,
+        unit: entry.unit,
+        category: resolvedCategory,
+        totalQty: qty,
+        totalValueVnd: value,
+      });
+    }
+  }
+
+  const summaryRows: MainMonthlyDepartmentSummaryRow[] = Array.from(
+    deptAcc.values(),
+  )
+    .map((group) => ({
+      department: group.department,
+      distinctItemCount: group.distinctCodes.size,
+      dispatchCount: group.dispatchCount,
+      totalQty: group.totalQty,
+      totalValueVnd: group.totalValueVnd,
+      sharePercent:
+        grandTotalValueVnd > 0
+          ? Math.round((group.totalValueVnd / grandTotalValueVnd) * 1000) / 10
+          : 0,
+    }))
+    .sort((a, b) => b.totalValueVnd - a.totalValueVnd);
+
+  const detailRows = Array.from(detailAcc.values()).sort((a, b) => {
+    const deptCmp = a.department.localeCompare(b.department, 'vi');
+    if (deptCmp !== 0) {
+      return deptCmp;
+    }
+    return b.totalValueVnd - a.totalValueVnd;
+  });
+
+  return {
+    availableMonths,
+    selectedMonth,
+    summaryRows,
+    detailRows,
   };
 }

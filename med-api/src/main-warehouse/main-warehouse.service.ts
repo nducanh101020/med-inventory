@@ -3,6 +3,7 @@ import type { AuthenticatedUser } from '../auth/authenticated-user.interface';
 import { TokenSessionService } from '../auth/token-session.service';
 import {
   MAIN_CATALOG_RANGE,
+  MAIN_DEPT_USAGE_RANGE,
   MAIN_INBOUND_RANGE,
   MAIN_OUTBOUND_RANGE,
   MAIN_SUMMARY_RANGE,
@@ -19,14 +20,20 @@ import {
 } from '../sheets/sheet-feed.port';
 import {
   buildMainHistory,
+  buildMainMonthlyDepartmentReport,
   buildMainWarehouseDataset,
   parseMainCatalog,
+  parseMainDepartmentUsage,
   resolveCatalogTabName,
 } from './main-warehouse.parser';
 import type {
   MainCatalogMap,
+  MainDepartmentUsageItem,
+  MainDepartmentUsageResponse,
+  MainDepartmentUsageTotals,
   MainHistoryFilter,
   MainHistoryResponse,
+  MainMonthlyDepartmentReportResponse,
   MainWarehouseResponse,
 } from './main-warehouse.types';
 
@@ -54,6 +61,11 @@ interface CachedMainSnapshot {
   dmVatTuGrid: string[][];
 }
 
+interface CachedDepartmentUsageSnapshot {
+  cachedAt: string;
+  items: MainDepartmentUsageItem[];
+  totals: MainDepartmentUsageTotals;
+}
 /** Mô tả lỗi để ghi log cảnh báo mà không làm sập màn hình. */
 function describeFailure(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -143,6 +155,122 @@ export class MainWarehouseService {
         ...(filter.from ? { from: filter.from } : {}),
         ...(filter.to ? { to: filter.to } : {}),
         ...(filter.department ? { department: filter.department } : {}),
+      },
+    };
+  }
+
+  async getDepartmentUsage(
+    user: AuthenticatedUser,
+    options: MainWarehouseOptions = {},
+  ): Promise<MainDepartmentUsageResponse> {
+    const settings = await this.sheetConfig.getSettings();
+    const spreadsheetId =
+      settings.sheets.mainWarehouse.departmentUsageSpreadsheetId;
+    const range =
+      settings.sheets.mainWarehouse.departmentUsageRange ||
+      MAIN_DEPT_USAGE_RANGE;
+
+    if (!spreadsheetId) {
+      return {
+        status: 'NOT_CONFIGURED',
+        spreadsheetId: '',
+        screen: 'main-warehouse',
+        message:
+          'Chưa cấu hình Google Sheet chứa tab BC_SU_DUNG_CAC_KHOA_KHO_CHINH.',
+      };
+    }
+
+    const cacheKey = `main-dept-usage:${spreadsheetId}:${range}`;
+    try {
+      const snapshot = await this.sheetCache.getOrLoadForUser<
+        CachedDepartmentUsageSnapshot | null
+      >(
+        user.sub,
+        cacheKey,
+        async () => {
+          const result = await this.sheetFeed.fetchSheetRanges(
+            user.accessToken,
+            spreadsheetId,
+            [range],
+          );
+
+          if (result.status === 'UNAUTHENTICATED') {
+            return this.tokenSessions.invalidateAndThrow(user.accessToken);
+          }
+
+          if (result.status === 'PERMISSION_DENIED') {
+            return null;
+          }
+
+          const parsed = parseMainDepartmentUsage(result.ranges[range] ?? []);
+          return {
+            cachedAt: new Date().toISOString(),
+            ...parsed,
+          };
+        },
+        { bypassCache: options.refresh ?? false },
+      );
+
+      if (snapshot === null) {
+        return {
+          status: 'PERMISSION_DENIED',
+          spreadsheetId,
+          screen: 'main-warehouse',
+          message:
+            'Bạn không có quyền truy cập sheet BC_SU_DUNG_CAC_KHOA_KHO_CHINH hoặc chưa được chia sẻ file nguồn.',
+        };
+      }
+
+      return {
+        status: 'OK',
+        items: snapshot.items,
+        totals: snapshot.totals,
+        meta: {
+          spreadsheetId,
+          range,
+          cachedAt: snapshot.cachedAt,
+        },
+      };
+    } catch (error) {
+      this.logger.warn(
+        `Cannot read department usage range "${range}" from "${spreadsheetId}": ${describeFailure(error)}`,
+      );
+      return {
+        status: 'ERROR',
+        spreadsheetId,
+        screen: 'main-warehouse',
+        message:
+          'Không thể đọc dữ liệu sử dụng khoa/phòng từ tab BC_SU_DUNG_CAC_KHOA_KHO_CHINH.',
+      };
+    }
+  }
+
+  async getMonthlyDepartmentReport(
+    user: AuthenticatedUser,
+    options: MainWarehouseOptions & { month?: string } = {},
+  ): Promise<MainMonthlyDepartmentReportResponse> {
+    const loaded = await this.loadRawSnapshot(
+      user,
+      options.refresh ?? false,
+    );
+
+    if (loaded.status !== 'OK') {
+      return loaded.errorResponse;
+    }
+
+    const { spreadsheetId, catalogTabName, snapshot } = loaded;
+    const report = buildMainMonthlyDepartmentReport(
+      snapshot.xuatKhoGrid,
+      this.resolveCatalog(snapshot, catalogTabName),
+      options.month,
+    );
+
+    return {
+      status: 'OK',
+      ...report,
+      meta: {
+        spreadsheetId,
+        cachedAt: snapshot.cachedAt,
       },
     };
   }

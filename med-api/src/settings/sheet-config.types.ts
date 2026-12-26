@@ -41,6 +41,12 @@ export interface StoredSheetConfig {
        * here. The service falls back to the `MAIN_CATALOG_RANGE` constant.
        */
       catalogRange?: string;
+      /**
+       * Optional: spreadsheet ID containing `BC_SU_DUNG_CAC_KHOA_KHO_CHINH`.
+       * When omitted, falls back to `retailWarehouse.spreadsheetId`.
+       */
+      departmentUsageSpreadsheetId?: string;
+      departmentUsageRange?: string;
     };
     tenders: {
       spreadsheetId: string;
@@ -77,6 +83,9 @@ export interface SheetSettingsResponse {
       outboundRange: string;
       /** Always resolved: the stored value, or the `MAIN_CATALOG_RANGE` default. */
       catalogRange: string;
+      departmentUsageSpreadsheetId: string;
+      departmentUsageUrl: string;
+      departmentUsageRange: string;
     };
     tenders: SheetSettingsModuleInfo & {
       contractsRange: string;

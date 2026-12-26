@@ -22,6 +22,8 @@ export const TENDER_SOURCE_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const A1_RANGE_PATTERN =
   /^([^!]+)!(A[1-9]\d*):([A-Z]{1,3}(?:[1-9]\d*)?)$/i;
+const ANY_COLUMN_RANGE_PATTERN =
+  /^([^!]+)!([A-Z]{1,3}[1-9]\d*):([A-Z]{1,3}(?:[1-9]\d*)?)$/i;
 
 export const tenderSourceIdSchema = z
   .string()
@@ -78,6 +80,25 @@ export function parseSpreadsheetInput(raw: string): string {
     );
   }
   return trimmed;
+}
+
+/** Validates and normalizes `<TabName>!<Col><row>:<Col>[row]`, allowing any start column (e.g. `AA1:AF`). */
+export function normalizeAnyStartColumnSheetRange(raw: string): string {
+  const trimmed = raw.trim();
+  const matched = ANY_COLUMN_RANGE_PATTERN.exec(trimmed);
+  if (!matched) {
+    throw new BadRequestException(
+      `Invalid range "${raw}": expected <TabName>!<Col><row>:<Col>[row]`,
+    );
+  }
+
+  const [, rawTab, fromCell, toCell] = matched;
+  const tab = rawTab.trim();
+  if (!tab) {
+    throw new BadRequestException('Sheet tab name must not be empty');
+  }
+
+  return `${tab}!${fromCell.toUpperCase()}:${toCell.toUpperCase()}`;
 }
 
 /** Validates and normalizes `<TabName>!A<row>:<Col>[row]`, enforcing start column A. */
@@ -143,6 +164,24 @@ const optionalRangeSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: err instanceof Error ? err.message : 'Invalid A1 range',
+      });
+      return z.NEVER;
+    }
+  });
+
+const optionalAnyColumnRangeSchema = z
+  .string()
+  .trim()
+  .transform((value, ctx) => {
+    if (!value) {
+      return '';
+    }
+    try {
+      return normalizeAnyStartColumnSheetRange(value);
+    } catch (err) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: err instanceof Error ? err.message : 'Invalid range',
       });
       return z.NEVER;
     }
@@ -321,12 +360,60 @@ export const updateSheetSettingsSchema = z
             hospitalReportRange: RETAIL_HOSPITAL_REPORT_RANGE,
           },
         ),
-        mainWarehouse: createModuleSheetUpdateSchema({
-          summaryRange: MAIN_SUMMARY_RANGE,
-          inboundRange: MAIN_INBOUND_RANGE,
-          outboundRange: MAIN_OUTBOUND_RANGE,
-          catalogRange: MAIN_CATALOG_RANGE,
-        }),
+        mainWarehouse: z
+          .object({
+            spreadsheetLinkOrId: optionalLinkOrIdSchema,
+            summaryRange: optionalRangeSchema,
+            inboundRange: optionalRangeSchema,
+            outboundRange: optionalRangeSchema,
+            catalogRange: optionalRangeSchema,
+            departmentUsageSpreadsheetLinkOrId: optionalLinkOrIdSchema.optional(),
+            departmentUsageRange: optionalAnyColumnRangeSchema.optional(),
+          })
+          .strict()
+          .transform((val, ctx) => {
+            const hasSpreadsheet = Boolean(val.spreadsheetLinkOrId);
+            return {
+              spreadsheetLinkOrId: val.spreadsheetLinkOrId,
+              summaryRange: resolveModuleRange(
+                val.summaryRange,
+                MAIN_SUMMARY_RANGE,
+                hasSpreadsheet,
+                'summaryRange',
+                ctx,
+              ),
+              inboundRange: resolveModuleRange(
+                val.inboundRange,
+                MAIN_INBOUND_RANGE,
+                hasSpreadsheet,
+                'inboundRange',
+                ctx,
+              ),
+              outboundRange: resolveModuleRange(
+                val.outboundRange,
+                MAIN_OUTBOUND_RANGE,
+                hasSpreadsheet,
+                'outboundRange',
+                ctx,
+              ),
+              catalogRange: resolveModuleRange(
+                val.catalogRange,
+                MAIN_CATALOG_RANGE,
+                hasSpreadsheet,
+                'catalogRange',
+                ctx,
+              ),
+              ...(val.departmentUsageSpreadsheetLinkOrId !== undefined
+                ? {
+                    departmentUsageSpreadsheetLinkOrId:
+                      val.departmentUsageSpreadsheetLinkOrId,
+                  }
+                : {}),
+              ...(val.departmentUsageRange !== undefined
+                ? { departmentUsageRange: val.departmentUsageRange }
+                : {}),
+            };
+          }),
         tenders: createModuleSheetUpdateSchema({
           contractsRange: TENDERS_CONTRACTS_RANGE,
           itemsRange: TENDERS_ITEMS_RANGE,
@@ -364,6 +451,8 @@ export const storedSheetConfigSchema = z.object({
       // must still validate, otherwise the KV adapter drops the whole hospital
       // sheet config and the app falls back to empty env defaults.
       catalogRange: z.string().optional(),
+      departmentUsageSpreadsheetId: z.string().optional(),
+      departmentUsageRange: z.string().optional(),
     }),
     tenders: z.object({
       spreadsheetId: z.string(),

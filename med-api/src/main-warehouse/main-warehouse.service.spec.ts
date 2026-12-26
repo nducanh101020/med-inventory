@@ -845,4 +845,77 @@ describe('MainWarehouseService', () => {
 
     await moduleRef.close();
   });
+
+  it('fetches BC_SU_DUNG_CAC_KHOA_KHO_CHINH department usage from retailWarehouse fallback and caches per user', async () => {
+    const prevRetail = process.env.SPREADSHEET_RETAIL_ID;
+    process.env.SPREADSHEET_RETAIL_ID = 'r-id';
+    try {
+      const fetchSheetRanges = vi.fn().mockResolvedValue({
+        status: 'OK',
+        ranges: {
+          'BC_SU_DUNG_CAC_KHOA_KHO_CHINH!AA1:AF': [
+            [
+              'STT',
+              'Khoa phòng',
+              'Giá trị sử dụng vật tư',
+              'Giá trị sử dụng y dụng cụ',
+              'Giá trị sử dụng hóa chất',
+              'Tổng cộng',
+            ],
+            ['1', 'Khoa Nội', '1.000.000', '200.000', '300.000', ''],
+          ],
+        },
+      });
+      const sheetFeed: SheetFeedPort = {
+        fetchSheetRanges,
+        checkAccess: vi.fn(),
+      };
+      const { moduleRef, service } = await buildService(sheetFeed);
+
+      const first = await service.getDepartmentUsage(user);
+      const second = await service.getDepartmentUsage(user);
+
+      expect(fetchSheetRanges).toHaveBeenCalledTimes(1);
+      expect(fetchSheetRanges).toHaveBeenCalledWith('token-alice', 'r-id', [
+        'BC_SU_DUNG_CAC_KHOA_KHO_CHINH!AA1:AF',
+      ]);
+      expect(first.status).toBe('OK');
+      if (first.status === 'OK') {
+        expect(first.items[0]).toMatchObject({
+          department: 'Khoa Nội',
+          totalValueVnd: 1500000,
+        });
+      }
+      expect(second).toEqual(first);
+
+      await moduleRef.close();
+    } finally {
+      process.env.SPREADSHEET_RETAIL_ID = prevRetail;
+    }
+  });
+
+  it('returns monthly department report reusing cached XuatKho snapshot without extra fetch', async () => {
+    const fetchSheetRanges = vi.fn().mockResolvedValue({
+      status: 'OK',
+      ranges: {
+        [MAIN_SUMMARY_RANGE]: TWO_ROW_TONG_HOP,
+        [MAIN_INBOUND_RANGE]: MINIMAL_NHAP_KHO,
+        [MAIN_OUTBOUND_RANGE]: XUAT_KHO_WITH_MAY001,
+        [MAIN_CATALOG_RANGE]: MINIMAL_DM_VAT_TU,
+      },
+    });
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges,
+      checkAccess: vi.fn(),
+    };
+    const { moduleRef, service } = await buildService(sheetFeed);
+
+    await service.getMainWarehouse(user);
+    const report = await service.getMonthlyDepartmentReport(user);
+
+    expect(fetchSheetRanges).toHaveBeenCalledTimes(1);
+    expect(report.status).toBe('OK');
+
+    await moduleRef.close();
+  });
 });

@@ -769,4 +769,64 @@ describe('SheetConfigService + KvSheetConfigAdapter', () => {
       }),
     ).toThrow();
   });
+
+  it('supports optional mainWarehouse departmentUsageSpreadsheetId and AA1:AF range with fallback to retailWarehouse', async () => {
+    process.env.SPREADSHEET_RETAIL_ID = 'r-id';
+    const kv = createMemoryKv();
+    const { service, cache } = await buildTestingContext();
+
+    await workerEnvStorage.run({ env: { MED_CONFIG_KV: kv } }, async () => {
+      const defaults = await service.getSettings();
+      expect(defaults.sheets.mainWarehouse.departmentUsageSpreadsheetId).toBe(
+        'r-id',
+      );
+      expect(defaults.sheets.mainWarehouse.departmentUsageRange).toBe(
+        'BC_SU_DUNG_CAC_KHOA_KHO_CHINH!AA1:AF',
+      );
+
+      const updated = await service.updateSettings(
+        updateSheetSettingsSchema.parse({
+          summaryDate: '2026-12-26',
+          sheets: {
+            retailWarehouse: {
+              spreadsheetLinkOrId: 'r-stored',
+              summaryRange: 'XNT_KHOLE!A1:Z',
+              historyRange: 'nhap_su_dung kho le!A1:O',
+            },
+            mainWarehouse: {
+              spreadsheetLinkOrId: 'm-stored',
+              summaryRange: 'TongHop!A1:K',
+              inboundRange: 'NhapKho!A1:L',
+              outboundRange: 'XuatKho!A1:L',
+              catalogRange: 'DM_VatTu!A1:K',
+              departmentUsageSpreadsheetLinkOrId:
+                'https://docs.google.com/spreadsheets/d/1MQ-z01_0atDbBD-y67lmwyrd7Hq-y8Dve5xVhfK8ons/edit?usp=drivesdk',
+              departmentUsageRange: 'BC_SU_DUNG_CAC_KHOA_KHO_CHINH!AA2:AF30',
+            },
+            tenders: {
+              spreadsheetLinkOrId: 't-stored',
+              contractsRange: 'Thông tin gói thầu!A1:S',
+              itemsRange: 'Ban nhap thong tin VTTH!A1:N',
+            },
+          },
+        }),
+      );
+
+      expect(updated.sheets.mainWarehouse.departmentUsageSpreadsheetId).toBe(
+        '1MQ-z01_0atDbBD-y67lmwyrd7Hq-y8Dve5xVhfK8ons',
+      );
+      expect(updated.sheets.mainWarehouse.departmentUsageRange).toBe(
+        'BC_SU_DUNG_CAC_KHOA_KHO_CHINH!AA2:AF30',
+      );
+
+      await cache.del(CONFIG_CACHE_KEY);
+      const reloaded = await service.getSettings();
+      expect(reloaded.sheets.mainWarehouse.departmentUsageSpreadsheetId).toBe(
+        '1MQ-z01_0atDbBD-y67lmwyrd7Hq-y8Dve5xVhfK8ons',
+      );
+      expect(reloaded.sheets.mainWarehouse.departmentUsageRange).toBe(
+        'BC_SU_DUNG_CAC_KHOA_KHO_CHINH!AA2:AF30',
+      );
+    });
+  });
 });
