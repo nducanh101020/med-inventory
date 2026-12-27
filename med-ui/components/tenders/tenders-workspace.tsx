@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import {
   BriefcaseIcon,
+  CheckCircle2Icon,
   DownloadIcon,
   FileSpreadsheetIcon,
   RefreshCwIcon,
@@ -34,6 +35,7 @@ import {
 import { KpiStatCard } from '@/components/shared/kpi-stat-card';
 import { NotConfiguredCard } from '@/components/shared/not-configured-card';
 import { PermissionDeniedCard } from '@/components/shared/permission-denied-card';
+import { ConfirmOrderDialog } from '@/components/tenders/confirm-order-dialog';
 import { TendersCharts } from '@/components/tenders/tenders-charts';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -179,6 +181,7 @@ export function TendersWorkspace({
     Record<string, boolean>
   >({});
   const [isExporting, setIsExporting] = useState(false);
+  const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false);
 
   const selectableItems = useMemo<TenderSelectableItem[]>(() => {
     if (!data || data.status !== 'OK') {
@@ -692,6 +695,16 @@ export function TendersWorkspace({
               </Button>
               <Button
                 type="button"
+                variant="default"
+                size="sm"
+                disabled={isExporting || selectedExportRows.length === 0}
+                onClick={() => setIsConfirmDialogOpen(true)}
+              >
+                <CheckCircle2Icon />
+                Xác nhận gọi hàng ({selectedExportRows.length})
+              </Button>
+              <Button
+                type="button"
                 variant="outline"
                 size="sm"
                 disabled={isExporting || visibleFilteredRows.length === 0}
@@ -781,6 +794,14 @@ export function TendersWorkspace({
           }
         />
       </TenderSelectionContext.Provider>
+      <ConfirmOrderDialog
+        open={isConfirmDialogOpen}
+        onOpenChange={setIsConfirmDialogOpen}
+        category={effectivePreset === 'hcxn' ? 'HCXN' : 'VTTH'}
+        items={selectedExportRows}
+        showChemicalColumns={showChemicalColumns}
+        filePrefix={meta.filePrefix}
+      />
     </div>
   );
 }

@@ -10,7 +10,8 @@ export type SettingsTabKey =
   | 'main'
   | 'tenders'
   | 'chemicalTenders'
-  | 'tenderSources';
+  | 'tenderSources'
+  | 'orderConfirmation';
 
 export interface RangeFieldParts {
   tab: string;
@@ -51,6 +52,8 @@ export interface SettingsFormState {
   chemicalTendersContracts: RangeFieldParts;
   chemicalTendersItems: RangeFieldParts;
   chemicalTendersInvoice: RangeFieldParts;
+  orderConfirmationUrl: string;
+  orderConfirmationRange: RangeFieldParts;
   tenderSources: TenderSourceFormItem[];
 }
 
@@ -67,6 +70,7 @@ const DEFAULT_MAIN_CATALOG_RANGE = 'DM_VatTu!A1:K';
 const DEFAULT_MAIN_DEPT_USAGE_RANGE = 'BC_SU_DUNG_CAC_KHOA_KHO_CHINH!AA1:AF';
 const DEFAULT_TENDERS_INVOICE_RANGE = 'Hoa don - VT!A1:F';
 const DEFAULT_CHEMICAL_TENDERS_INVOICE_RANGE = 'Hoá đơn HC!A1:F';
+const DEFAULT_ORDER_CONFIRMATION_RANGE = 'XacNhanGoiHang!A1:N';
 const DEFAULT_CUSTOM_VTTH_ITEMS_RANGE = 'Ban nhap thong tin VTTH!A1:AA';
 
 const DEFAULT_MODULE_RANGES = {
@@ -267,6 +271,13 @@ export function buildFormStateFromResponse(
       data.sheets.chemicalTenders?.invoiceRange ??
         DEFAULT_CHEMICAL_TENDERS_INVOICE_RANGE,
     ),
+    orderConfirmationUrl:
+      data.sheets.orderConfirmation?.url ||
+      data.sheets.orderConfirmation?.spreadsheetId ||
+      '',
+    orderConfirmationRange: splitA1Range(
+      data.sheets.orderConfirmation?.range ?? DEFAULT_ORDER_CONFIRMATION_RANGE,
+    ),
     tenderSources: (data.sheets.tenderSources ?? []).map((src, index) => ({
       key: `persisted-${src.id}-${index}`,
       id: src.id,
@@ -390,6 +401,23 @@ export function buildUpdatePayloadFromForm(
     };
   }
 
+  const orderConfirmationUrl = form.orderConfirmationUrl.trim();
+  const orderConfirmationRes = joinAndValidateA1Range(
+    'Xác nhận gọi hàng',
+    form.orderConfirmationRange,
+    { defaultRange: DEFAULT_ORDER_CONFIRMATION_RANGE },
+  );
+  if (!orderConfirmationRes.ok) {
+    return {
+      ok: false,
+      error: orderConfirmationRes.error,
+      tab: 'orderConfirmation',
+    };
+  }
+  const hasCustomOrderConfirmation =
+    Boolean(orderConfirmationUrl) ||
+    orderConfirmationRes.value !== DEFAULT_ORDER_CONFIRMATION_RANGE;
+
   const tenderSourcesPayload: UpdateTenderSourcePayload[] = [];
   const seenSourceIds = new Set<string>();
   for (let i = 0; i < form.tenderSources.length; i += 1) {
@@ -498,6 +526,14 @@ export function buildUpdatePayloadFromForm(
             ? { invoiceRange: chemicalTendersInvoiceRes.value }
             : {}),
         },
+        ...(hasCustomOrderConfirmation
+          ? {
+              orderConfirmation: {
+                spreadsheetLinkOrId: orderConfirmationUrl,
+                range: orderConfirmationRes.value,
+              },
+            }
+          : {}),
         tenderSources: tenderSourcesPayload,
       },
     },

@@ -18,6 +18,17 @@ export type SheetAccessResult =
     }
   | { status: 'UNAUTHENTICATED' };
 
+export type SheetAppendCellValue = string | number;
+
+export type SheetAppendResult =
+  | { status: 'OK'; updatedRows: number }
+  | {
+      status: 'PERMISSION_DENIED';
+      spreadsheetId: string;
+      reason: 'FORBIDDEN' | 'NOT_FOUND' | 'INSUFFICIENT_SCOPE';
+    }
+  | { status: 'UNAUTHENTICATED' };
+
 export interface SheetFeedPort {
   fetchSheetRanges(
     accessToken: string,
@@ -29,4 +40,11 @@ export interface SheetFeedPort {
     accessToken: string,
     spreadsheetId: string,
   ): Promise<SheetAccessResult>;
+
+  appendValues?(
+    accessToken: string,
+    spreadsheetId: string,
+    range: string,
+    values: readonly (readonly SheetAppendCellValue[])[],
+  ): Promise<SheetAppendResult>;
 }

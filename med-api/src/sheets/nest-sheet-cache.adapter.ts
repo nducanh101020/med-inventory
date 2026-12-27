@@ -28,7 +28,9 @@ export class NestSheetCacheAdapter implements SheetCachePort {
 
     const fresh = await loader();
     if (fresh !== null && fresh !== undefined) {
-      const ttlMs = this.configService.getOrThrow<AppConfig>('app').cacheTtlMs;
+      const ttlMs =
+        options?.ttlMs ??
+        this.configService.getOrThrow<AppConfig>('app').cacheTtlMs;
       await this.cache.set(namespacedKey, fresh, ttlMs);
     }
     return fresh;

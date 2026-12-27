@@ -60,6 +60,10 @@ export interface StoredSheetConfig {
       itemsRange: string;
       invoiceRange?: string;
     };
+    orderConfirmation?: {
+      spreadsheetId: string;
+      range: string;
+    };
     tenderSources?: StoredTenderSourceConfig[];
   };
 }
@@ -98,6 +102,9 @@ export interface SheetSettingsResponse {
       contractsRange: string;
       itemsRange: string;
       invoiceRange: string;
+    };
+    orderConfirmation: SheetSettingsModuleInfo & {
+      range: string;
     };
     tenderSources: TenderSourceSettingsInfo[];
   };

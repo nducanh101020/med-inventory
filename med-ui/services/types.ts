@@ -92,6 +92,39 @@ export interface TenderSourceSummary {
 
 export type TendersScreen = 'tenders' | 'chemical-tenders' | 'custom-tender';
 
+export type TenderOrderConfirmationCategory = 'VTTH' | 'HCXN';
+
+export interface ConfirmOrderItemPayload {
+  partCode: string;
+  code: string;
+  description: string;
+  tradeName?: string;
+  unit: string;
+  proposedQty: number;
+  unitPriceVnd: number;
+  remainingQty?: number | null;
+  supplier: string;
+}
+
+export interface ConfirmOrderPayload {
+  category: TenderOrderConfirmationCategory;
+  orderCode: string;
+  note?: string;
+  items: ConfirmOrderItemPayload[];
+}
+
+export interface ConfirmOrderResponse {
+  status: 'OK' | 'PERMISSION_DENIED';
+  orderCode: string;
+  appendedRows?: number;
+  confirmedAt?: string;
+  alreadyConfirmed?: boolean;
+  spreadsheetId: string;
+  range: string;
+  reason?: 'FORBIDDEN' | 'NOT_FOUND' | 'INSUFFICIENT_SCOPE';
+  message?: string;
+}
+
 export type TendersResponse =
   | {
       status: 'OK';
@@ -560,6 +593,9 @@ export interface SheetSettingsResponse {
       itemsRange: string;
       invoiceRange?: string;
     };
+    orderConfirmation?: SheetSettingsModuleInfo & {
+      range: string;
+    };
     tenderSources?: TenderSourceSettingsInfo[];
   };
   constants: {
@@ -600,6 +636,10 @@ export interface UpdateSheetSettingsPayload {
       contractsRange: string;
       itemsRange: string;
       invoiceRange?: string;
+    };
+    orderConfirmation?: {
+      spreadsheetLinkOrId: string;
+      range: string;
     };
     tenderSources?: UpdateTenderSourcePayload[];
   };

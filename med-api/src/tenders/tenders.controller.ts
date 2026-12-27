@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query, Req } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query, Req } from '@nestjs/common';
 import {
   type RefreshQuery,
   refreshQuerySchema,
@@ -6,9 +6,12 @@ import {
 import type { AuthenticatedRequest } from '../auth/authenticated-user.interface';
 import { tenderSourceIdSchema } from '../settings/sheet-config.schema';
 import { TendersService } from './tenders.service';
-import type {
-  MonthlyInvoicesResponse,
-  TendersResponse,
+import {
+  type ConfirmOrderDto,
+  type ConfirmOrderResponse,
+  confirmOrderSchema,
+  type MonthlyInvoicesResponse,
+  type TendersResponse,
 } from './tenders.types';
 
 @Controller({ path: 'tenders', version: '1' })
@@ -37,6 +40,14 @@ export class TendersController {
     @Query({ schema: refreshQuerySchema }) query: RefreshQuery,
   ): Promise<MonthlyInvoicesResponse> {
     return this.tendersService.getMonthlyInvoices(request.user, query.refresh);
+  }
+
+  @Post('confirm-order')
+  confirmOrder(
+    @Req() request: AuthenticatedRequest,
+    @Body({ schema: confirmOrderSchema }) body: ConfirmOrderDto,
+  ): Promise<ConfirmOrderResponse> {
+    return this.tendersService.confirmOrder(request.user, body);
   }
 
   @Get('sources/:sourceId')

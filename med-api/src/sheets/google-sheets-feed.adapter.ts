@@ -1,6 +1,8 @@
 import { BadGatewayException, Injectable } from '@nestjs/common';
 import type {
   SheetAccessResult,
+  SheetAppendCellValue,
+  SheetAppendResult,
   SheetFeedPort,
   SheetFetchResult,
 } from './sheet-feed.port';
@@ -10,6 +12,12 @@ interface BatchGetResponse {
     range?: string;
     values?: string[][];
   }>;
+}
+
+interface AppendValuesResponse {
+  updates?: {
+    updatedRows?: number;
+  };
 }
 
 @Injectable()
@@ -87,15 +95,74 @@ export class GoogleSheetsFeedAdapter implements SheetFeedPort {
     return { status: 'GRANTED', spreadsheetId };
   }
 
+  async appendValues(
+    accessToken: string,
+    spreadsheetId: string,
+    range: string,
+    values: readonly (readonly SheetAppendCellValue[])[],
+  ): Promise<SheetAppendResult> {
+    const url = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(
+      spreadsheetId,
+    )}/values/${encodeURIComponent(
+      range,
+    )}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`;
+
+    const response = await this.performFetch(url, accessToken, 'append', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ values }),
+    });
+
+    if (response.status === 401) {
+      return { status: 'UNAUTHENTICATED' };
+    }
+    if (response.status === 404) {
+      return {
+        status: 'PERMISSION_DENIED',
+        spreadsheetId,
+        reason: 'NOT_FOUND',
+      };
+    }
+    if (response.status === 403) {
+      const errorText = await response.text().catch(() => '');
+      const isScopeError =
+        /ACCESS_TOKEN_SCOPE_INSUFFICIENT|insufficient.*permission|insufficient.*scope/i.test(
+          errorText,
+        );
+      return {
+        status: 'PERMISSION_DENIED',
+        spreadsheetId,
+        reason: isScopeError ? 'INSUFFICIENT_SCOPE' : 'FORBIDDEN',
+      };
+    }
+
+    if (!response.ok) {
+      throw new BadGatewayException(
+        `Google Sheets append failed with status ${response.status}`,
+      );
+    }
+
+    const body = await this.parseJson<AppendValuesResponse>(response, 'append');
+    return {
+      status: 'OK',
+      updatedRows: body.updates?.updatedRows ?? values.length,
+    };
+  }
+
   private async performFetch(
     url: string,
     accessToken: string,
     operation: string,
+    init?: RequestInit,
   ): Promise<Response> {
     const doFetch = this.fetchFn;
     try {
       return await doFetch(url, {
-        headers: { Authorization: `Bearer ${accessToken}` },
+        ...init,
+        headers: {
+          ...init?.headers,
+          Authorization: `Bearer ${accessToken}`,
+        },
       });
     } catch (error) {
       throw new BadGatewayException(

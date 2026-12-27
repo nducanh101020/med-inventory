@@ -1,5 +1,9 @@
 import { CacheModule } from '@nestjs/cache-manager';
-import { NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { GOOGLE_TOKEN_VERIFIER } from '../auth/google-token-verifier.port';
@@ -482,5 +486,139 @@ describe('TendersService', () => {
     expect(fetchSheetRanges).toHaveBeenCalledTimes(3);
 
     await moduleRef.close();
+  });
+
+  it('rejects confirmOrder with CONFIRMATION_SHEET_NOT_CONFIGURED when orderConfirmation sheet is unset', async () => {
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges: vi.fn(),
+      checkAccess: vi.fn(),
+      appendValues: vi.fn(),
+    };
+    const { moduleRef, service } = await buildService(sheetFeed);
+
+    await expect(
+      service.confirmOrder(user, {
+        category: 'VTTH',
+        orderCode: 'GH-20261227-01',
+        note: 'Gọi gấp',
+        items: [
+          {
+            partCode: 'NS26',
+            code: '0042',
+            description: 'Dây dẫn nội soi',
+            unit: 'Bộ',
+            proposedQty: 10,
+            unitPriceVnd: 150000,
+            remainingQty: 100,
+            supplier: 'Việt Đông',
+          },
+        ],
+      }),
+    ).rejects.toThrow(BadRequestException);
+
+    await moduleRef.close();
+  });
+
+  it('appends 14-column log rows with auto-header on empty sheet and deduplicates repeated orderCode', async () => {
+    const kv = createMemoryKv();
+    const fetchSheetRanges = vi.fn().mockResolvedValue({
+      status: 'OK',
+      ranges: { 'XacNhanGoiHang!A1:N1': [] },
+    });
+    const appendValues = vi.fn().mockResolvedValue({
+      status: 'OK',
+      updatedRows: 2,
+    });
+
+    const sheetFeed: SheetFeedPort = {
+      fetchSheetRanges,
+      checkAccess: vi.fn(),
+      appendValues,
+    };
+
+    await workerEnvStorage.run(
+      { env: { MED_CONFIG_KV: kv } },
+      async () => {
+        const { moduleRef, service, sheetConfig } =
+          await buildService(sheetFeed);
+
+        await sheetConfig.updateSettings(
+          updateSheetSettingsSchema.parse({
+            summaryDate: '2026-12-27',
+            sheets: {
+              retailWarehouse: {
+                spreadsheetLinkOrId: '',
+                summaryRange: '',
+                historyRange: '',
+              },
+              mainWarehouse: {
+                spreadsheetLinkOrId: '',
+                summaryRange: '',
+                inboundRange: '',
+                outboundRange: '',
+                catalogRange: '',
+              },
+              tenders: {
+                spreadsheetLinkOrId: '',
+                contractsRange: '',
+                itemsRange: '',
+              },
+              orderConfirmation: {
+                spreadsheetLinkOrId: 'order-log-id',
+                range: 'XacNhanGoiHang!A1:N',
+              },
+            },
+          }),
+        );
+
+        const payload = {
+          category: 'HCXN' as const,
+          orderCode: 'GH-20261227-9999',
+          note: 'Đợt tháng 12',
+          items: [
+            {
+              partCode: 'XN26',
+              code: 'XN26-1',
+              description: 'Dung dịch pha loãng',
+              tradeName: 'Cellpack DCL',
+              unit: 'Thùng',
+              proposedQty: 5,
+              unitPriceVnd: 3000000,
+              remainingQty: 60,
+              supplier: 'Hamemy',
+            },
+          ],
+        };
+
+        const first = await service.confirmOrder(user, payload);
+        expect(first).toMatchObject({
+          status: 'OK',
+          orderCode: 'GH-20261227-9999',
+          appendedRows: 1,
+          alreadyConfirmed: false,
+        });
+        expect(appendValues).toHaveBeenCalledTimes(1);
+        const [, , rangeArg, rowsArg] = appendValues.mock.calls[0];
+        expect(rangeArg).toBe('XacNhanGoiHang!A1:N');
+        expect(rowsArg).toHaveLength(2); // Header row + 1 data row
+        expect(rowsArg[0]).toHaveLength(14);
+        expect(rowsArg[1][0]).toBe('GH-20261227-9999');
+        expect(rowsArg[1][2]).toBe('HCXN');
+        expect(rowsArg[1][6]).toBe('Cellpack DCL');
+        expect(rowsArg[1][10]).toBe(15000000);
+        expect(rowsArg[1][12]).toBe('alice@hospital.vn');
+        expect(rowsArg[1][13]).toBe('Đợt tháng 12');
+
+        const duplicate = await service.confirmOrder(user, payload);
+        expect(duplicate).toMatchObject({
+          status: 'OK',
+          orderCode: 'GH-20261227-9999',
+          alreadyConfirmed: true,
+        });
+        expect(appendValues).toHaveBeenCalledTimes(1);
+
+        await moduleRef.close();
+      },
+    );
   });
 });

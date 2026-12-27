@@ -11,12 +11,15 @@ import {
 import { useSWRConfig } from 'swr';
 import {
   refreshGoogleTokenSilently,
+  requestGoogleWriteScope,
   signInWithGoogleInteractive,
 } from './gis-client';
 import {
   clearAuthSession,
   getAuthSessionId,
+  getHasWriteScope,
   hydrateAuthSession,
+  isAuthSessionExpired,
   registerSilentRefreshHandler,
   setAuthSession,
   subscribeAuthSession,
@@ -27,8 +30,10 @@ export type AuthStatus = 'checking' | 'authenticated' | 'unauthenticated';
 interface AuthContextValue {
   status: AuthStatus;
   sessionId: string | null;
+  hasWriteScope: boolean;
   signIn: () => Promise<void>;
   signOut: () => Promise<void>;
+  ensureWriteScope: (forcePrompt?: boolean) => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -38,6 +43,8 @@ const getHydratedClient = () => true;
 const getHydratedServer = () => false;
 const getClientSessionIdSnapshot = () => getAuthSessionId();
 const getServerSessionIdSnapshot = () => null;
+const getClientHasWriteScopeSnapshot = () => getHasWriteScope();
+const getServerHasWriteScopeSnapshot = () => false;
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { mutate } = useSWRConfig();
@@ -52,6 +59,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     getClientSessionIdSnapshot,
     getServerSessionIdSnapshot,
   );
+  const hasWriteScope = useSyncExternalStore(
+    subscribeAuthSession,
+    getClientHasWriteScopeSnapshot,
+    getServerHasWriteScopeSnapshot,
+  );
 
   useEffect(() => {
     hydrateAuthSession();
@@ -60,7 +72,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!refreshed) {
         return null;
       }
-      setAuthSession(refreshed.accessToken, refreshed.expiresInSeconds);
+      setAuthSession(refreshed.accessToken, refreshed.expiresInSeconds, {
+        hasWriteScope: refreshed.hasWriteScope,
+      });
       return refreshed.accessToken;
     });
 
@@ -71,7 +85,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signIn = useCallback(async () => {
     const result = await signInWithGoogleInteractive();
-    setAuthSession(result.accessToken, result.expiresInSeconds);
+    setAuthSession(result.accessToken, result.expiresInSeconds, {
+      hasWriteScope: Boolean(result.hasWriteScope),
+    });
+  }, []);
+
+  const ensureWriteScope = useCallback(async (forcePrompt = false): Promise<boolean> => {
+    if (!forcePrompt && getHasWriteScope() && !isAuthSessionExpired()) {
+      return true;
+    }
+    const result = await requestGoogleWriteScope();
+    const granted = Boolean(result.hasWriteScope);
+    setAuthSession(result.accessToken, result.expiresInSeconds, {
+      hasWriteScope: granted,
+    });
+    return granted;
   }, []);
 
   const signOut = useCallback(async () => {
@@ -89,10 +117,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => ({
       status,
       sessionId,
+      hasWriteScope,
       signIn,
       signOut,
+      ensureWriteScope,
     }),
-    [status, sessionId, signIn, signOut],
+    [status, sessionId, hasWriteScope, signIn, signOut, ensureWriteScope],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -16,6 +16,7 @@ import {
   MAIN_INBOUND_RANGE,
   MAIN_OUTBOUND_RANGE,
   MAIN_SUMMARY_RANGE,
+  ORDER_CONFIRMATION_RANGE,
   RETAIL_HISTORY_RANGE,
   RETAIL_HOSPITAL_REPORT_RANGE,
   RETAIL_NOTE_BADGES,
@@ -113,6 +114,15 @@ export class SheetConfigService {
               },
             }
           : {}),
+        ...(input.sheets.orderConfirmation
+          ? {
+              orderConfirmation: {
+                spreadsheetId:
+                  input.sheets.orderConfirmation.spreadsheetLinkOrId,
+                range: input.sheets.orderConfirmation.range,
+              },
+            }
+          : {}),
         tenderSources: input.sheets.tenderSources.map((src) => ({
           id: src.id,
           name: src.name,
@@ -169,6 +179,8 @@ export class SheetConfigService {
 
     const mainDeptUsageId =
       stored?.sheets.mainWarehouse.departmentUsageSpreadsheetId || retailId;
+    const orderConfirmationId =
+      stored?.sheets.orderConfirmation?.spreadsheetId ?? '';
 
     return {
       source: stored ? 'kv' : 'env-default',
@@ -225,10 +237,18 @@ export class SheetConfigService {
             stored?.sheets.chemicalTenders?.invoiceRange ||
             CHEMICAL_TENDERS_INVOICE_RANGE,
         },
+        orderConfirmation: {
+          spreadsheetId: orderConfirmationId,
+          url: buildSpreadsheetUrl(orderConfirmationId),
+          range:
+            stored?.sheets.orderConfirmation?.range || ORDER_CONFIRMATION_RANGE,
+        },
         tenderSources: (stored?.sheets.tenderSources ?? []).map((src) => {
           const defaults = getTenderSourceDefaultRanges(src.formatPreset);
           const mainDeptUsageId =
       stored?.sheets.mainWarehouse.departmentUsageSpreadsheetId || retailId;
+    const orderConfirmationId =
+      stored?.sheets.orderConfirmation?.spreadsheetId ?? '';
 
     return {
             id: src.id,

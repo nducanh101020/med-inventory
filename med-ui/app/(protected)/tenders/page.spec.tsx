@@ -502,4 +502,208 @@ describe('/tenders Screen 4 end-to-end behavior', () => {
       );
     });
   });
+
+  it('confirms proposed order via dialog, upgrades write scope incrementally, calls POST /tenders/confirm-order and exports Excel with Mã phiếu', async () => {
+    writeXlsxMock.mockClear();
+    const grantedScopes = new Set<string>([
+      'https://www.googleapis.com/auth/spreadsheets.readonly',
+      'openid',
+      'email',
+      'profile',
+    ]);
+    Object.assign(window, {
+      google: {
+        accounts: {
+          oauth2: {
+            initTokenClient: vi.fn((config: {
+              scope: string;
+              callback: (res: { access_token: string; expires_in: number }) => void;
+            }) => ({
+              requestAccessToken: () => {
+                for (const s of config.scope.split(/\s+/)) {
+                  grantedScopes.add(s);
+                }
+                config.callback({
+                  access_token: 'write-upgraded-token',
+                  expires_in: 3600,
+                });
+              },
+            })),
+            hasGrantedAllScopes: vi.fn(
+              (_res: unknown, first: string, ...rest: string[]) =>
+                [first, ...rest].every((s) => grantedScopes.has(s)),
+            ),
+          },
+        },
+      },
+    });
+
+    const fetchSpy = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      if (url.includes('/settings/sheets')) {
+        return new Response(
+          JSON.stringify({
+            source: 'kv',
+            updatedAt: null,
+            summaryDate: '2026-12-27',
+            sheets: {
+              retailWarehouse: { spreadsheetId: '', url: '', summaryRange: '', historyRange: '' },
+              mainWarehouse: { spreadsheetId: '', url: '', summaryRange: '', inboundRange: '', outboundRange: '' },
+              tenders: { spreadsheetId: 't-id', url: '', contractsRange: '', itemsRange: '' },
+              orderConfirmation: {
+                spreadsheetId: 'confirm-sheet-id',
+                url: 'https://docs.google.com/spreadsheets/d/confirm-sheet-id/edit',
+                range: 'XacNhanGoiHang!A1:N',
+              },
+            },
+            constants: {
+              lowStockThreshold: 10,
+              criticalExpiryDays: 90,
+              warningExpiryDays: 180,
+              cacheTtlMs: 90000,
+              defaultDepartments: [],
+              noteBadges: [],
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (url.includes('/tenders/confirm-order') && init?.method === 'POST') {
+        const parsed = JSON.parse(String(init.body));
+        return new Response(
+          JSON.stringify({
+            status: 'OK',
+            orderCode: parsed.orderCode,
+            appendedRows: parsed.items.length,
+            confirmedAt: '2026-12-27T02:00:00.000Z',
+            alreadyConfirmed: false,
+            spreadsheetId: 'confirm-sheet-id',
+            range: 'XacNhanGoiHang!A1:N',
+          }),
+          { status: 201, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(JSON.stringify(tendersOkFixture), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    globalThis.fetch = fetchSpy;
+
+    const user = userEvent.setup();
+    renderTendersScreen();
+
+    await waitFor(() => {
+      expect(screen.getByText('Dây dẫn nội soi can thiệp')).toBeInTheDocument();
+    });
+
+    await user.type(screen.getByLabelText('Số lượng đề xuất 0042'), '12');
+
+    const confirmTrigger = screen.getByRole('button', {
+      name: /xác nhận gọi hàng \(1\)/i,
+    });
+    await user.click(confirmTrigger);
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('button', { name: /ghi sheet & xuất excel/i }),
+      ).toBeInTheDocument();
+    });
+
+    await user.type(screen.getByLabelText(/ghi chú/i), 'Giao gấp thứ 2');
+    await user.click(
+      screen.getByRole('button', { name: /ghi sheet & xuất excel/i }),
+    );
+
+    await waitFor(() => {
+      expect(writeXlsxMock).toHaveBeenCalledTimes(1);
+    });
+
+    const postCall = fetchSpy.mock.calls.find(
+      ([u, init]) => String(u).includes('/tenders/confirm-order') && init?.method === 'POST',
+    );
+    expect(postCall).toBeDefined();
+    const sentBody = JSON.parse(String(postCall?.[1]?.body));
+    expect(sentBody.category).toBe('VTTH');
+    expect(sentBody.note).toBe('Giao gấp thứ 2');
+    expect(sentBody.items[0]).toMatchObject({ code: '0042', proposedQty: 12 });
+
+    const [workbookData] = writeXlsxMock.mock.calls[0] as unknown as [
+      Array<Array<{ value: unknown }>>,
+    ];
+    expect(workbookData[0][0]?.value).toBe('Mã phiếu');
+    expect(workbookData[1][0]?.value).toBe(sentBody.orderCode);
+  });
+
+  it('shows link to /settings in ConfirmOrderDialog when backend returns CONFIRMATION_SHEET_NOT_CONFIGURED', async () => {
+    writeXlsxMock.mockClear();
+    setAuthSession('valid-token', 3600, { hasWriteScope: true });
+
+    globalThis.fetch = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      if (url.includes('/settings/sheets')) {
+        return new Response(
+          JSON.stringify({
+            source: 'kv',
+            updatedAt: null,
+            summaryDate: '2026-12-27',
+            sheets: {
+              retailWarehouse: { spreadsheetId: '', url: '', summaryRange: '', historyRange: '' },
+              mainWarehouse: { spreadsheetId: '', url: '', summaryRange: '', inboundRange: '', outboundRange: '' },
+              tenders: { spreadsheetId: 't-id', url: '', contractsRange: '', itemsRange: '' },
+              orderConfirmation: { spreadsheetId: '', url: '', range: 'XacNhanGoiHang!A1:N' },
+            },
+            constants: {
+              lowStockThreshold: 10,
+              criticalExpiryDays: 90,
+              warningExpiryDays: 180,
+              cacheTtlMs: 90000,
+              defaultDepartments: [],
+              noteBadges: [],
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      if (url.includes('/tenders/confirm-order') && init?.method === 'POST') {
+        return new Response(
+          JSON.stringify({
+            code: 'CONFIRMATION_SHEET_NOT_CONFIGURED',
+            message: 'Chưa cấu hình Google Sheet xác nhận gọi hàng trong Cài đặt.',
+          }),
+          { status: 400, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(JSON.stringify(tendersOkFixture), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+
+    const user = userEvent.setup();
+    renderTendersScreen();
+
+    await waitFor(() => {
+      expect(screen.getByText('Dây dẫn nội soi can thiệp')).toBeInTheDocument();
+    });
+
+    await user.type(screen.getByLabelText('Số lượng đề xuất 0042'), '5');
+    await user.click(
+      screen.getByRole('button', { name: /xác nhận gọi hàng \(1\)/i }),
+    );
+    await user.click(
+      await screen.findByRole('button', { name: /ghi sheet & xuất excel/i }),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /Chưa cấu hình Google Sheet xác nhận gọi hàng/i,
+      );
+    });
+    expect(screen.getByRole('link', { name: /cài đặt/i })).toHaveAttribute(
+      'href',
+      '/settings',
+    );
+    expect(writeXlsxMock).not.toHaveBeenCalled();
+  });
 });

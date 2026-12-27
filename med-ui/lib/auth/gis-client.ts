@@ -7,9 +7,12 @@ export const GOOGLE_REQUIRED_SCOPES = [
   'profile',
 ] as const;
 
+export const GOOGLE_WRITE_SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
+
 export interface GoogleTokenResult {
   accessToken: string;
   expiresInSeconds: number;
+  hasWriteScope?: boolean;
 }
 
 interface GisTokenResponse {
@@ -28,6 +31,7 @@ interface GoogleOAuth2Namespace {
     client_id: string;
     scope: string;
     prompt?: string;
+    include_granted_scopes?: boolean;
     callback: (response: GisTokenResponse) => void;
     error_callback?: (error: { type?: string; message?: string }) => void;
   }) => GisTokenClient;
@@ -59,6 +63,9 @@ const DEFAULT_SILENT_REFRESH_TIMEOUT_MS = 8000;
 function requestToken(options: {
   prompt: string;
   timeoutMs?: number;
+  scopes?: readonly string[];
+  missingScopeMessage?: string;
+  includeGrantedScopes?: boolean;
 }): Promise<GoogleTokenResult> {
   const oauth2 = getOAuth2Namespace();
   if (!oauth2) {
@@ -68,7 +75,8 @@ function requestToken(options: {
   }
 
   const clientId = requireGoogleClientId();
-  const [firstScope, ...restScopes] = GOOGLE_REQUIRED_SCOPES;
+  const requiredScopes = options.scopes ?? GOOGLE_REQUIRED_SCOPES;
+  const [firstScope, ...restScopes] = requiredScopes;
 
   return new Promise<GoogleTokenResult>((resolve, reject) => {
     let settled = false;
@@ -92,7 +100,8 @@ function requestToken(options: {
 
     const client = oauth2.initTokenClient({
       client_id: clientId,
-      scope: GOOGLE_REQUIRED_SCOPES.join(' '),
+      scope: requiredScopes.join(' '),
+      ...(options.includeGrantedScopes ? { include_granted_scopes: true } : {}),
       callback: (response) => {
         if (response.error || !response.access_token) {
           finish(() =>
@@ -116,12 +125,18 @@ function requestToken(options: {
           finish(() =>
             reject(
               new Error(
-                'Bạn cần cấp quyền xem Google Sheets (chỉ đọc) để sử dụng hệ thống.',
+                options.missingScopeMessage ||
+                  'Bạn cần cấp quyền xem Google Sheets (chỉ đọc) để sử dụng hệ thống.',
               ),
             ),
           );
           return;
         }
+
+        const hasWriteScope = oauth2.hasGrantedAllScopes(
+          response,
+          GOOGLE_WRITE_SCOPE,
+        );
 
         finish(() =>
           resolve({
@@ -130,6 +145,7 @@ function requestToken(options: {
               typeof response.expires_in === 'number' && response.expires_in > 0
                 ? response.expires_in
                 : 3600,
+            hasWriteScope,
           }),
         );
       },
@@ -165,4 +181,15 @@ export async function refreshGoogleTokenSilently(): Promise<GoogleTokenResult | 
   } catch {
     return null;
   }
+}
+
+/** Incrementally request Google Sheets write scope without breaking the active user session. */
+export function requestGoogleWriteScope(): Promise<GoogleTokenResult> {
+  return requestToken({
+    prompt: 'consent',
+    scopes: [GOOGLE_WRITE_SCOPE, ...GOOGLE_REQUIRED_SCOPES],
+    includeGrantedScopes: true,
+    missingScopeMessage:
+      'Bạn cần cấp quyền ghi Google Sheets để xác nhận gọi hàng.',
+  });
 }

@@ -1,5 +1,10 @@
 import { apiRequest } from '@/lib/api/api-client';
-import type { MonthlyInvoicesResponse, TendersResponse } from './types';
+import type {
+  ConfirmOrderPayload,
+  ConfirmOrderResponse,
+  MonthlyInvoicesResponse,
+  TendersResponse,
+} from './types';
 
 export const tendersService = {
   getTenders(refresh = false): Promise<TendersResponse> {
@@ -27,5 +32,11 @@ export const tendersService = {
         query: refresh ? { refresh: true } : undefined,
       },
     );
+  },
+  confirmOrder(payload: ConfirmOrderPayload): Promise<ConfirmOrderResponse> {
+    return apiRequest<ConfirmOrderResponse>('/tenders/confirm-order', {
+      method: 'POST',
+      body: payload,
+    });
   },
 };

@@ -908,4 +908,65 @@ describe('/settings dynamic sheet config page', () => {
       departmentUsageRange: 'BC_SU_DUNG_CAC_KHOA_KHO_CHINH!AA2:AF',
     });
   });
+
+  it('allows configuring orderConfirmation Google Sheet link and range and submits it in PUT /settings/sheets', async () => {
+    const fetchSpy = vi.fn<typeof fetch>(async (input, init) => {
+      const url = String(input);
+      if (url.includes('/settings/sheets') && init?.method === 'PUT') {
+        const body = JSON.parse(String(init.body));
+        return new Response(
+          JSON.stringify({
+            ...defaultSettingsFixture,
+            source: 'kv',
+            updatedAt: '2026-12-27T02:00:00.000Z',
+            sheets: {
+              ...defaultSettingsFixture.sheets,
+              orderConfirmation: {
+                spreadsheetId: 'confirm-sheet-123',
+                url: 'https://docs.google.com/spreadsheets/d/confirm-sheet-123/edit',
+                range: body.sheets.orderConfirmation.range,
+              },
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(JSON.stringify(defaultSettingsFixture), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    globalThis.fetch = fetchSpy;
+
+    const user = userEvent.setup();
+    renderSettingsPage();
+
+    await waitFor(() => {
+      expect(screen.getByText('Mặc định hệ thống')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('tab', { name: 'Xác nhận gọi hàng' }));
+    await user.type(
+      screen.getByLabelText('Link hoặc ID Google Sheet Xác nhận gọi hàng'),
+      'https://docs.google.com/spreadsheets/d/confirm-sheet-123/edit',
+    );
+    const tabInput = screen.getByLabelText('Tên tab Xác nhận gọi hàng');
+    await user.clear(tabInput);
+    await user.type(tabInput, 'NhatKyGoiHang');
+
+    await user.click(screen.getByRole('button', { name: /lưu cấu hình/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Đang dùng cấu hình KV')).toBeInTheDocument();
+    });
+
+    const putCall = fetchSpy.mock.calls.find(
+      ([, init]) => init?.method === 'PUT',
+    );
+    const parsedBody = JSON.parse(String(putCall?.[1]?.body));
+    expect(parsedBody.sheets.orderConfirmation).toEqual({
+      spreadsheetLinkOrId:
+        'https://docs.google.com/spreadsheets/d/confirm-sheet-123/edit',
+      range: 'NhatKyGoiHang!A1:N',
+    });
+  });
 });

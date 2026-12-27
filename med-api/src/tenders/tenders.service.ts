@@ -1,4 +1,11 @@
-import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import type { AuthenticatedUser } from '../auth/authenticated-user.interface';
 import { TokenSessionService } from '../auth/token-session.service';
 import {
@@ -25,12 +32,61 @@ import {
   buildTendersDataset,
 } from './tenders.parser';
 import type {
+  ConfirmOrderDto,
+  ConfirmOrderResponse,
   MonthlyInvoiceSourceMeta,
   MonthlyInvoicesResponse,
   TenderSourceSummary,
   TendersResponse,
   TendersScreen,
 } from './tenders.types';
+import type { SheetAppendCellValue } from '../sheets/sheet-feed.port';
+
+const ORDER_CONFIRMATION_TTL_MS = 300_000;
+const VN_UTC_OFFSET_MS = 7 * 3_600_000;
+const ORDER_CONFIRMATION_HEADERS: SheetAppendCellValue[] = [
+  'Mã phiếu',
+  'Ngày giờ xác nhận',
+  'Phân nhóm',
+  'Phần / Gói',
+  'Mã',
+  'Tên danh mục',
+  'Tên thương mại',
+  'ĐVT',
+  'SL đề xuất',
+  'Đơn giá',
+  'Thành tiền',
+  'Nhà cung cấp',
+  'Người xác nhận',
+  'Ghi chú',
+];
+
+function resolveConfirmationHeaderRange(range: string): string {
+  const bangIndex = range.indexOf('!');
+  if (bangIndex === -1) {
+    return 'A1:N1';
+  }
+  return `${range.slice(0, bangIndex)}!A1:N1`;
+}
+
+function formatVnDateTime(date = new Date()): string {
+  return new Date(date.getTime() + VN_UTC_OFFSET_MS)
+    .toISOString()
+    .replace('T', ' ')
+    .slice(0, 19);
+}
+
+function buildDeniedConfirmationMessage(
+  reason?: 'FORBIDDEN' | 'NOT_FOUND' | 'INSUFFICIENT_SCOPE',
+): string {
+  if (reason === 'INSUFFICIENT_SCOPE') {
+    return 'Tài khoản Google chưa cấp quyền ghi Google Sheets.';
+  }
+  if (reason === 'NOT_FOUND') {
+    return 'Không tìm thấy Google Sheet hoặc tab xác nhận gọi hàng.';
+  }
+  return 'Tài khoản chưa có quyền ghi vào Google Sheet xác nhận gọi hàng.';
+}
 
 export {
   CHEMICAL_TENDERS_CONTRACTS_RANGE,
@@ -390,5 +446,155 @@ export class TendersService {
         },
       };
     }
+  }
+
+  /**
+   * Append confirmed order proposal rows to the configured confirmation Google Sheet,
+   * automatically prepending the 14-column header when row 1 is empty and deduplicating
+   * repeated submissions by `orderCode` per user within a 5-minute window.
+   */
+  async confirmOrder(
+    user: AuthenticatedUser,
+    dto: ConfirmOrderDto,
+  ): Promise<ConfirmOrderResponse> {
+    const settings = await this.sheetConfig.getSettings();
+    const target = settings.sheets.orderConfirmation;
+    if (!target.spreadsheetId.trim()) {
+      throw new BadRequestException({
+        code: 'CONFIRMATION_SHEET_NOT_CONFIGURED',
+        message: 'Chưa cấu hình Google Sheet xác nhận gọi hàng trong Cài đặt.',
+      });
+    }
+
+    let isFreshAppend = false;
+    let nonOkResult: ConfirmOrderResponse | null = null;
+
+    const cached =
+      await this.sheetCache.getOrLoadForUser<ConfirmOrderResponse | null>(
+        user.sub,
+        `confirm-order:${dto.orderCode}`,
+        async () => {
+          isFreshAppend = true;
+          const outcome = await this.executeOrderConfirmation(
+            user,
+            dto,
+            target.spreadsheetId,
+            target.range,
+          );
+          if (outcome.status !== 'OK') {
+            nonOkResult = outcome;
+            return null;
+          }
+          return outcome;
+        },
+        { ttlMs: ORDER_CONFIRMATION_TTL_MS },
+      );
+
+    if (nonOkResult) {
+      return nonOkResult;
+    }
+    if (!cached) {
+      throw new InternalServerErrorException(
+        'Không thể ghi xác nhận gọi hàng.',
+      );
+    }
+    if (!isFreshAppend) {
+      return {
+        ...cached,
+        alreadyConfirmed: true,
+      };
+    }
+    return cached;
+  }
+
+  private async executeOrderConfirmation(
+    user: AuthenticatedUser,
+    dto: ConfirmOrderDto,
+    spreadsheetId: string,
+    range: string,
+  ): Promise<ConfirmOrderResponse> {
+    if (!this.sheetFeed.appendValues) {
+      throw new InternalServerErrorException(
+        'Sheet feed adapter does not support appendValues.',
+      );
+    }
+
+    const headerRange = resolveConfirmationHeaderRange(range);
+    const headerCheck = await this.sheetFeed.fetchSheetRanges(
+      user.accessToken,
+      spreadsheetId,
+      [headerRange],
+    );
+    if (headerCheck.status === 'UNAUTHENTICATED') {
+      return this.tokenSessions.invalidateAndThrow(user.accessToken);
+    }
+    if (headerCheck.status === 'PERMISSION_DENIED') {
+      return {
+        status: 'PERMISSION_DENIED',
+        orderCode: dto.orderCode,
+        spreadsheetId,
+        range,
+        reason: headerCheck.reason,
+        message: buildDeniedConfirmationMessage(headerCheck.reason),
+      };
+    }
+
+    const existingHeader = headerCheck.ranges[headerRange]?.[0] ?? [];
+    const hasHeader = existingHeader.some(
+      (cell) => String(cell ?? '').trim().length > 0,
+    );
+
+    const now = new Date();
+    const vnTimestamp = formatVnDateTime(now);
+    const dataRows: SheetAppendCellValue[][] = dto.items.map((item) => [
+      dto.orderCode,
+      vnTimestamp,
+      dto.category,
+      item.partCode,
+      item.code,
+      item.description,
+      item.tradeName ?? '',
+      item.unit,
+      item.proposedQty,
+      item.unitPriceVnd,
+      Math.round(item.proposedQty * item.unitPriceVnd),
+      item.supplier,
+      user.email,
+      dto.note ?? '',
+    ]);
+
+    const rowsToAppend = hasHeader
+      ? dataRows
+      : [ORDER_CONFIRMATION_HEADERS, ...dataRows];
+
+    const appendResult = await this.sheetFeed.appendValues(
+      user.accessToken,
+      spreadsheetId,
+      range,
+      rowsToAppend,
+    );
+    if (appendResult.status === 'UNAUTHENTICATED') {
+      return this.tokenSessions.invalidateAndThrow(user.accessToken);
+    }
+    if (appendResult.status === 'PERMISSION_DENIED') {
+      return {
+        status: 'PERMISSION_DENIED',
+        orderCode: dto.orderCode,
+        spreadsheetId,
+        range,
+        reason: appendResult.reason,
+        message: buildDeniedConfirmationMessage(appendResult.reason),
+      };
+    }
+
+    return {
+      status: 'OK',
+      orderCode: dto.orderCode,
+      appendedRows: dto.items.length,
+      confirmedAt: now.toISOString(),
+      alreadyConfirmed: false,
+      spreadsheetId,
+      range,
+    };
   }
 }

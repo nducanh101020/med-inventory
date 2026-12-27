@@ -886,4 +886,60 @@ describe('SheetConfigService + KvSheetConfigAdapter', () => {
       );
     });
   });
+
+  it('defaults and persists optional orderConfirmation spreadsheetId and range', async () => {
+    const kv = createMemoryKv();
+    const { service, cache } = await buildTestingContext();
+
+    await workerEnvStorage.run({ env: { MED_CONFIG_KV: kv } }, async () => {
+      const defaults = await service.getSettings();
+      expect(defaults.sheets.orderConfirmation).toEqual({
+        spreadsheetId: '',
+        url: '',
+        range: 'XacNhanGoiHang!A1:N',
+      });
+
+      const updated = await service.updateSettings(
+        updateSheetSettingsSchema.parse({
+          summaryDate: '2026-12-27',
+          sheets: {
+            retailWarehouse: {
+              spreadsheetLinkOrId: '',
+              summaryRange: '',
+              historyRange: '',
+            },
+            mainWarehouse: {
+              spreadsheetLinkOrId: '',
+              summaryRange: '',
+              inboundRange: '',
+              outboundRange: '',
+              catalogRange: '',
+            },
+            tenders: {
+              spreadsheetLinkOrId: '',
+              contractsRange: '',
+              itemsRange: '',
+            },
+            orderConfirmation: {
+              spreadsheetLinkOrId:
+                'https://docs.google.com/spreadsheets/d/order-log-sheet-1/edit',
+              range: 'NhatKyGoiHang!A1:N',
+            },
+          },
+        }),
+      );
+
+      expect(updated.sheets.orderConfirmation).toEqual({
+        spreadsheetId: 'order-log-sheet-1',
+        url: 'https://docs.google.com/spreadsheets/d/order-log-sheet-1/edit',
+        range: 'NhatKyGoiHang!A1:N',
+      });
+
+      await cache.del(CONFIG_CACHE_KEY);
+      const reloaded = await service.getSettings();
+      expect(reloaded.sheets.orderConfirmation).toEqual(
+        updated.sheets.orderConfirmation,
+      );
+    });
+  });
 });

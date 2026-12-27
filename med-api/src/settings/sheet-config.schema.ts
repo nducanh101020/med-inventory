@@ -9,6 +9,7 @@ import {
   MAIN_INBOUND_RANGE,
   MAIN_OUTBOUND_RANGE,
   MAIN_SUMMARY_RANGE,
+  ORDER_CONFIRMATION_RANGE,
   RETAIL_HISTORY_RANGE,
   RETAIL_HOSPITAL_REPORT_RANGE,
   RETAIL_SUMMARY_RANGE,
@@ -434,6 +435,9 @@ export const updateSheetSettingsSchema = z
             invoiceRange: CHEMICAL_TENDERS_INVOICE_RANGE,
           },
         ).optional(),
+        orderConfirmation: createModuleSheetUpdateSchema({
+          range: ORDER_CONFIRMATION_RANGE,
+        }).optional(),
         tenderSources: tenderSourcesUpdateArraySchema,
       })
       .strict(),
@@ -478,6 +482,12 @@ export const storedSheetConfigSchema = z.object({
         contractsRange: z.string(),
         itemsRange: z.string(),
         invoiceRange: z.string().optional(),
+      })
+      .optional(),
+    orderConfirmation: z
+      .object({
+        spreadsheetId: z.string(),
+        range: z.string(),
       })
       .optional(),
     tenderSources: z

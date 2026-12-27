@@ -80,4 +80,75 @@ describe('GoogleSheetsFeedAdapter', () => {
       status: 'UNAUTHENTICATED',
     });
   });
+
+  it('appends rows via Sheets values:append and differentiates INSUFFICIENT_SCOPE vs FORBIDDEN on 403', async () => {
+    const mockFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            spreadsheetId: 'sheet-log',
+            updates: { updatedRows: 2 },
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 403,
+              status: 'PERMISSION_DENIED',
+              details: [{ reason: 'ACCESS_TOKEN_SCOPE_INSUFFICIENT' }],
+            },
+          }),
+          { status: 403, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response('The caller does not have permission', { status: 403 }),
+      );
+
+    const adapter = new GoogleSheetsFeedAdapter(mockFetch);
+
+    await expect(
+      adapter.appendValues('write-token', 'sheet-log', 'XacNhanGoiHang!A1:N', [
+        ['GH-01', '2026-12-27 10:00:00'],
+        ['GH-01', '2026-12-27 10:00:00'],
+      ]),
+    ).resolves.toEqual({
+      status: 'OK',
+      updatedRows: 2,
+    });
+
+    const [url, init] = mockFetch.mock.calls[0];
+    expect(url).toBe(
+      'https://sheets.googleapis.com/v4/spreadsheets/sheet-log/values/XacNhanGoiHang!A1%3AN:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS',
+    );
+    expect(init?.method).toBe('POST');
+    expect(init?.headers).toMatchObject({
+      Authorization: 'Bearer write-token',
+      'Content-Type': 'application/json',
+    });
+
+    await expect(
+      adapter.appendValues('ro-token', 'sheet-log', 'XacNhanGoiHang!A1:N', [
+        ['GH-02'],
+      ]),
+    ).resolves.toEqual({
+      status: 'PERMISSION_DENIED',
+      spreadsheetId: 'sheet-log',
+      reason: 'INSUFFICIENT_SCOPE',
+    });
+
+    await expect(
+      adapter.appendValues('write-token', 'sheet-log', 'XacNhanGoiHang!A1:N', [
+        ['GH-03'],
+      ]),
+    ).resolves.toEqual({
+      status: 'PERMISSION_DENIED',
+      spreadsheetId: 'sheet-log',
+      reason: 'FORBIDDEN',
+    });
+  });
 });

@@ -349,6 +349,9 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
               <TabsTrigger value="main">Kho Chính</TabsTrigger>
               <TabsTrigger value="tenders">Thầu &amp; Tiếp Liệu</TabsTrigger>
               <TabsTrigger value="chemicalTenders">Hóa chất XN (HCXN)</TabsTrigger>
+              <TabsTrigger value="orderConfirmation">
+                Xác nhận gọi hàng
+              </TabsTrigger>
               <TabsTrigger value="tenderSources">Nguồn Thầu mở rộng</TabsTrigger>
             </TabsList>
 
@@ -624,6 +627,47 @@ function SettingsEditor({ initialData, onSaved }: SettingsEditorProps) {
                 hasSpreadsheet={false}
                 onChange={(chemicalTendersInvoice) =>
                   setForm((prev) => ({ ...prev, chemicalTendersInvoice }))
+                }
+              />
+            </TabsContent>
+
+            <TabsContent value="orderConfirmation" className="mt-4 space-y-4">
+              <div>
+                <Label
+                  htmlFor="order-confirmation-url"
+                  className="mb-1.5 block text-xs text-muted-foreground"
+                >
+                  Link hoặc ID Google Sheet Xác nhận gọi hàng
+                </Label>
+                <Input
+                  id="order-confirmation-url"
+                  aria-label="Link hoặc ID Google Sheet Xác nhận gọi hàng"
+                  value={form.orderConfirmationUrl}
+                  placeholder="https://docs.google.com/spreadsheets/d/..."
+                  onChange={(event) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      orderConfirmationUrl: event.target.value,
+                    }))
+                  }
+                  className="font-mono text-xs"
+                />
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  Dùng chung cho cả VTTH và HCXN. Hệ thống chỉ ghi nối dòng
+                  (append-only) vào tab đã cấu hình khi người dùng bấm Xác nhận
+                  gọi hàng.
+                </p>
+              </div>
+              <RangeFieldRow
+                title="Tab nhật ký xác nhận gọi hàng"
+                validationLabel="Xác nhận gọi hàng"
+                tabLabel="Tên tab Xác nhận gọi hàng"
+                fromLabel="Từ ô Xác nhận gọi hàng"
+                toLabel="Đến ô Xác nhận gọi hàng"
+                value={form.orderConfirmationRange}
+                hasSpreadsheet={Boolean(form.orderConfirmationUrl.trim())}
+                onChange={(orderConfirmationRange) =>
+                  setForm((prev) => ({ ...prev, orderConfirmationRange }))
                 }
               />
             </TabsContent>

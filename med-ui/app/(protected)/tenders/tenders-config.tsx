@@ -22,6 +22,10 @@ export type ProposedTenderExportRow = TenderSelectableItem & {
   proposedQty: number;
 };
 
+export type ConfirmedTenderExportRow = ProposedTenderExportRow & {
+  orderCode: string;
+};
+
 export function clampProposedQty(
   rawValue: string,
   remainingQty: number | null,
@@ -483,3 +487,16 @@ export const PROPOSED_CHEMICAL_TENDERS_EXCEL_COLUMNS: readonly ExcelColumn<Propo
       minWidth: 20,
     },
   ];
+
+const ORDER_CODE_EXCEL_COLUMN: ExcelColumn<ConfirmedTenderExportRow> = {
+  header: 'Mã phiếu',
+  kind: 'text',
+  getValue: (row) => row.orderCode,
+  minWidth: 18,
+};
+
+export const CONFIRMED_TENDERS_EXCEL_COLUMNS: readonly ExcelColumn<ConfirmedTenderExportRow>[] =
+  [ORDER_CODE_EXCEL_COLUMN, ...PROPOSED_TENDERS_EXCEL_COLUMNS];
+
+export const CONFIRMED_CHEMICAL_TENDERS_EXCEL_COLUMNS: readonly ExcelColumn<ConfirmedTenderExportRow>[] =
+  [ORDER_CODE_EXCEL_COLUMN, ...PROPOSED_CHEMICAL_TENDERS_EXCEL_COLUMNS];

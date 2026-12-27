@@ -5,6 +5,7 @@ export const CUSTOM_VTTH_ITEMS_RANGE = 'Ban nhap thong tin VTTH!A1:AA';
 export const CHEMICAL_TENDERS_CONTRACTS_RANGE = 'Thông tin gói thầu!A1:T';
 export const CHEMICAL_TENDERS_ITEMS_RANGE = 'Ban nhap thong tin HCXN!A1:U';
 export const CHEMICAL_TENDERS_INVOICE_RANGE = 'Hoá đơn HC!A1:F';
+export const ORDER_CONFIRMATION_RANGE = 'XacNhanGoiHang!A1:N';
 
 export const RETAIL_SUMMARY_RANGE = 'XNT_KHOLE!A1:Z';
 export const RETAIL_HISTORY_RANGE = 'nhap_su_dung kho le!A1:O';

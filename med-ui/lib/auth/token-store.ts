@@ -2,6 +2,7 @@ export interface AuthSession {
   sessionId: string;
   accessToken: string;
   expiresAt: number;
+  hasWriteScope?: boolean;
 }
 
 export type AuthFailureReason = 'expired' | null;
@@ -41,6 +42,7 @@ function readStoredSession(): AuthSession | null {
           : createSessionId(),
       accessToken: parsed.accessToken,
       expiresAt: parsed.expiresAt,
+      hasWriteScope: Boolean(parsed.hasWriteScope),
     };
   } catch {
     return null;
@@ -96,6 +98,10 @@ export function getAuthSessionId(): string | null {
   return getAuthSession()?.sessionId ?? null;
 }
 
+export function getHasWriteScope(): boolean {
+  return Boolean(getAuthSession()?.hasWriteScope);
+}
+
 export function isAuthSessionExpired(session: AuthSession | null = getAuthSession()): boolean {
   if (!session) {
     return true;
@@ -107,13 +113,19 @@ export function getAuthFailureReason(): AuthFailureReason {
   return authFailureReason;
 }
 
-/** Persist active Google token; preserves `sessionId` across silent refreshes of the same login. */
-export function setAuthSession(accessToken: string, expiresInSeconds = 3600): AuthSession {
+/** Persist active Google token; preserves `sessionId` across silent refreshes and scope upgrades. */
+export function setAuthSession(
+  accessToken: string,
+  expiresInSeconds = 3600,
+  options?: { hasWriteScope?: boolean },
+): AuthSession {
   const existing = memorySession ?? readStoredSession();
   const session: AuthSession = {
     sessionId: existing?.sessionId ?? createSessionId(),
     accessToken,
     expiresAt: Date.now() + Math.max(expiresInSeconds, 1) * 1000,
+    hasWriteScope:
+      options?.hasWriteScope ?? existing?.hasWriteScope ?? false,
   };
   authFailureReason = null;
   memorySession = session;
